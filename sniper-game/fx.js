@@ -15,16 +15,16 @@ const FX = T => {
       gl_FragColor=vec4(vec3(clamp(1.-o/12.*2.3,0.,1.)),1.);}`, { d: null, nr: 1, fr: 1, px: new V2(), tn: new V2() });
   const br = mk('varying vec2 u;uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int x=-1;x<=1;x+=2)for(int y=-1;y<=1;y+=2)c+=min(texture2D(t,u+vec2(x,y)*px).rgb,vec3(12.));c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.95,2.4,l),1.);}', { t: null, px: new V2() });
   const bl = mk('varying vec2 u;uniform sampler2D t;uniform vec2 dr;void main(){vec3 c=texture2D(t,u).rgb*.196;c+=(texture2D(t,u+dr*1.41).rgb+texture2D(t,u-dr*1.41).rgb)*.297;c+=(texture2D(t,u+dr*3.29).rgb+texture2D(t,u-dr*3.29).rgb)*.094;c+=(texture2D(t,u+dr*5.2).rgb+texture2D(t,u-dr*5.2).rgb)*.011;gl_FragColor=vec4(c,1.);}', { t: null, dr: new V2() });
-  const out = mk(`varying vec2 u;uniform sampler2D t,a,b1,b2;uniform vec2 px;uniform float tm,ca,vg;
+  const out = mk(`varying vec2 u;uniform sampler2D t,a,b1,b2;uniform vec2 px;uniform float tm,ca,vg,th;
     void main(){vec2 k=u-.5;vec3 c=texture2D(t,u).rgb;
       if(ca>0.){c.r=texture2D(t,u+k*ca).r;c.b=texture2D(t,u-k*ca).b;}
       float o=0.;vec2 g0=(floor(u/px-.5)+.5)*px;for(int x=-1;x<3;x++)for(int y=-1;y<3;y++)o+=texture2D(a,g0+vec2(x,y)*px).r;
       c*=mix(1.,o/16.,.85);c+=texture2D(b1,u).rgb*.35+texture2D(b2,u).rgb*.4;
       float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.9);c*=mix(vec3(.93,1.,1.06),vec3(1.05,1.,.95),smoothstep(0.,.8,l));
-      c*=1.-vg*dot(k,k)*1.1;gl_FragColor=vec4(c,1.);
+      if(th>0.){float h=smoothstep(3.2,6.,l),q=pow(clamp(l*.35,0.,1.),.6);c=mix(vec3(.03,.05,.12)+vec3(.13,.2,.34)*q,mix(vec3(1.5,.35,.08),vec3(2.2,1.7,.9),smoothstep(4.5,7.,l)),h);}c*=1.-vg*dot(k,k)*1.1;gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-      float n=fract(sin(dot(gl_FragCoord.xy+tm,vec2(12.9898,78.233)))*43758.5453);gl_FragColor.rgb+=(n-.5)*.022;}`, { t: null, a: null, b1: null, b2: null, px: new V2(), tm: 0, ca: 0, vg: 1 });
+      float n=fract(sin(dot(gl_FragCoord.xy+tm,vec2(12.9898,78.233)))*43758.5453);gl_FragColor.rgb+=(n-.5)*.022;}`, { t: null, a: null, b1: null, b2: null, px: new V2(), tm: 0, ca: 0, vg: 1, th: 0 });
   let rt, ra, b = [], W = 0, H = 0;
   const tgt = (w, h) => new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, depthBuffer: false });
   function size(w, h) {
@@ -40,7 +40,7 @@ const FX = T => {
     br.uniforms.t.value = rt.texture; br.uniforms.px.value.set(1 / W, 1 / H); pass(gl, br, b[0]);
     const blur = (i, j) => { bl.uniforms.t.value = b[i].texture; bl.uniforms.dr.value.set(1 / b[i].width, 0); pass(gl, bl, b[j]); bl.uniforms.t.value = b[j].texture; bl.uniforms.dr.value.set(0, 1 / b[i].height); pass(gl, bl, b[i]); };
     blur(0, 1); bl.uniforms.t.value = b[0].texture; bl.uniforms.dr.value.set(2 / W, 0); pass(gl, bl, b[2]); blur(2, 3); blur(2, 3);
-    v = out.uniforms; v.t.value = rt.texture; v.a.value = ra.texture; v.b1.value = b[0].texture; v.b2.value = b[2].texture; v.px.value.set(2 / W, 2 / H); v.tm.value = performance.now() % 997; v.ca.value = o.scope ? .0025 : 0; v.vg.value = o.scope ? 0 : 1;
+    v = out.uniforms; v.t.value = rt.texture; v.a.value = ra.texture; v.b1.value = b[0].texture; v.b2.value = b[2].texture; v.px.value.set(2 / W, 2 / H); v.tm.value = performance.now() % 997; v.ca.value = o.scope ? .0025 : 0; v.vg.value = o.scope ? 0 : 1; v.th.value = o.th ? 1 : 0;
     pass(gl, out, null); gl.shadowMap.autoUpdate = sh;
   };
 };

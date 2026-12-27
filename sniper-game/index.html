@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>นัดเดียว ชิงตัวประกัน</title>
-<meta name="claude:search" content="เกมสไนเปอร์ 3 มิติภาษาไทย มีเนื้อเรื่อง 5 บท คัตซีน เลือกปืนได้ 4 กระบอก และเล็งด้วยไจโรสโคปบนมือถือ ผู้เล่นอ่านลม เผื่อกระสุนตก ช่วยตัวประกันในธนาคาร โรงแรมริมน้ำ ตึกร้าง ท่าเรือ และดาดฟ้ากลางคืน มีโหมดแข่งคะแนนและดวล 2 คน ภาพสูงสุด 4K. A 3D sniper hostage rescue shooting game with story campaign, gun selection, gyro aiming and bullet cam.">
+<meta name="claude:search" content="เกมสไนเปอร์ 3 มิติภาษาไทย เนื้อเรื่อง 5 บท คนร้ายยิงสวนและขู่ยิงตัวประกัน ผู้เล่นต้องหมอบหลบ มีการเจรจาเลือกคำตอบ พลซุ่มยิงฝ่ายตรงข้าม กล้องจับความร้อน ปืน 4 กระบอก อัปเกรด ยศ เหรียญ 3 ระดับความยาก ดนตรีเปลี่ยนตามสถานการณ์ เล็งด้วยไจโรบนมือถือ โหมดแข่งและดวล 2 คน ภาพสูงสุด 4K. A 3D sniper hostage rescue game with story, return fire, negotiation, upgrades and gyro aiming.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -13,7 +13,12 @@
 <canvas id="scope" hidden></canvas>
 <i id="dot" hidden></i>
 <div id="marks"></div>
+<div id="intel"></div>
+<div id="thb" hidden></div>
+<div id="hurt"></div>
 <div id="flash"></div>
+<i id="hm"></i>
+<i id="thr" hidden></i>
 
 <section id="hud" hidden>
   <div class="tl"><b id="hTime">0:00</b><span id="hMis"></span></div>
@@ -26,7 +31,8 @@
     <div><span>ลม</span><b><i id="hArr">➜</i> <em id="hWind"></em></b></div>
     <div><span>เผื่อลม</span><b id="hWi">–</b></div>
   </div>
-  <div class="br"><b id="hAmmo"></b><span id="hZoom"></span></div>
+  <div class="br"><b id="hAmmo"></b><span id="hZoom"></span><span id="hTh"></span></div>
+  <div id="hpb" role="img" aria-label="พลังชีวิต"><i></i></div>
   <div id="breath"><i></i></div>
   <p id="call"></p>
   <p id="res"></p>
@@ -38,6 +44,8 @@
 <section id="touch" hidden>
   <button id="tPause" type="button">พัก</button>
   <button id="tGy" type="button" aria-pressed="false">ไจโร</button>
+  <button id="tTh" type="button" aria-pressed="false">ความร้อน</button>
+  <button id="tDuck" type="button">หมอบ</button>
   <button id="tZi" type="button" aria-label="ซูมเข้า">+</button>
   <button id="tZo" type="button" aria-label="ซูมออก">−</button>
   <button id="tScope" type="button">สโคป</button>
@@ -49,10 +57,11 @@
   <div id="menu" class="scr">
     <div class="hero">
       <h1>นัดเดียว<br>ชิงตัวประกัน</h1>
-      <p>ผู้สอบบัญชีถูกจับเพราะรู้ว่างบปลอม คุณคือพลซุ่มยิงที่ต้องพาเธอกลับมา 5 บท 5 สถานที่ ตั้งแต่ธนาคารยามเช้าจนถึงดาดฟ้าตอนเที่ยงคืน</p>
+      <p>ผู้สอบบัญชีถูกจับเพราะรู้ว่างบปลอม คุณคือพลซุ่มยิงที่ต้องพาเธอกลับมา ต่อรองกับคนร้าย ยิงให้แม่น และหมอบให้ทันเมื่อพวกมันยิงสวน</p>
       <div class="row">
         <button class="go" id="b0" type="button" disabled>กำลังโหลด…</button>
         <button id="bC" type="button">เลือกบท</button>
+        <button id="bU" type="button">อัปเกรด</button>
         <button id="b1" type="button" disabled>แข่งคะแนน</button>
         <button id="b2" type="button" disabled>ดวล 2 คน</button>
       </div>
@@ -62,12 +71,17 @@
       <label>ความละเอียด
         <select id="sQ"><option value="auto">อัตโนมัติ</option><option value="4k">4K (3840 × 2160)</option><option value="2k">2K (2560 × 1440)</option><option value="hd">Full HD</option><option value="lo">ประหยัด</option></select>
       </label>
+      <label>ความยาก
+        <select id="sD"><option value="easy">ง่าย</option><option value="mid" selected>ปกติ</option><option value="hard">ยาก (คะแนน ×1.3)</option></select>
+      </label>
       <label>ความไวเมาส์ <input id="sS" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
       <div class="gy"><button id="bG" type="button" aria-pressed="false">เปิดไจโร</button><label>ความไวไจโร <input id="sG" type="range" min="0.3" max="2.5" step="0.1" value="1"></label><span id="gyS" role="status">เล็งด้วยการขยับมือถือ</span></div>
       <label class="ck"><input id="sA" type="checkbox" checked> ผู้ช่วยเล็ง (ปิดแล้วคะแนน ×1.2)</label>
       <label class="ck"><input id="sC" type="checkbox" checked> กล้องตามกระสุน</label>
       <label class="ck"><input id="sV" type="checkbox" checked> เสียง</label>
-      <p class="keys"><kbd>คลิกซ้าย</kbd> ยิง <kbd>คลิกขวา</kbd> สโคป <kbd>ล้อเมาส์</kbd> ซูม <kbd>Shift</kbd> กลั้นหายใจ <kbd>R</kbd> บรรจุ <kbd>Esc</kbd> พัก</p>
+      <label>ดนตรี <input id="sM" type="range" min="0" max="1" step="0.05" value="0.6"></label>
+      <label class="ck"><input id="sN" type="checkbox"> เสียงพากย์ (เสียงสังเคราะห์)</label>
+      <p class="keys"><kbd>คลิกซ้าย</kbd> ยิง <kbd>คลิกขวา</kbd> สโคป <kbd>ล้อเมาส์</kbd> ซูม <kbd>Shift</kbd> กลั้นหายใจ <kbd>C</kbd> หมอบ <kbd>T</kbd> กล้องความร้อน <kbd>R</kbd> บรรจุ <kbd>Esc</kbd> พัก</p>
       <p id="px"></p>
     </form>
   </div>
@@ -77,6 +91,8 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="story.js"></script>
 <script src="fx.js"></script>
+<script src="people.js"></script>
+<script src="audio.js"></script>
 <script src="world.js"></script>
 <script src="game.js"></script>
 </body>
