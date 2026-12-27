@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ธารภาษี</title>
-<meta name="claude:search" content="Thai accounting and tax workspace for individuals and companies. Plan personal income tax with deduction sliders, compute corporate tax adjustments, prepare VAT PP.30 and audit tax invoices, calculate withholding tax with journal entries, compare business structures and follow a filing calendar. Liquid glass cards refract a karst bay that turns from morning to night. โปรแกรมบัญชีภาษี วางแผนภาษี.">
+<meta name="claude:search" content="Thai accounting and tax workspace for individuals and companies. Plan personal income tax with deduction sliders, compute corporate tax adjustments, prepare VAT PP.30 and audit tax invoices, calculate withholding tax with journal entries, compare business structures and follow a filing calendar. Anime characters guide each page, with monthly quests and a tax quiz game, on liquid glass cards over a karst bay. โปรแกรมบัญชีภาษี วางแผนภาษี.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
@@ -25,6 +25,7 @@
       <label class="who"><span class="sr">ลูกค้า</span><select id="client"></select></label>
       <button id="cedit" class="ic" type="button" aria-label="แก้ไขข้อมูลลูกค้า"><svg><use href="#i-pen"/></svg></button>
       <button id="cadd" class="ic" type="button" aria-label="เพิ่มลูกค้า"><svg><use href="#i-plus"/></svg></button>
+      <button id="full" class="ic" type="button" aria-pressed="false" aria-label="แสดงข้อกฎหมายและรายละเอียด" title="แสดงข้อกฎหมายและรายละเอียด"><svg><use href="#i-book"/></svg></button>
       <button id="sky" class="sky" type="button" role="switch" aria-checked="false" aria-label="สลับเช้าและค่ำ"><i></i></button>
       <claude-share></claude-share>
     </div>
@@ -49,6 +50,7 @@
 <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.500-5-2-8-1.500V18c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V4.500C17 4 14 4.500 12 6zM12 6v13.500"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
 <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.500M12 17v.5"/></symbol>
@@ -56,6 +58,7 @@
 </defs></svg>
 <script src="tax.js"></script>
 <script src="glass.js"></script>
+<script src="art.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

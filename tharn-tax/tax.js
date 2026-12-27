@@ -100,8 +100,10 @@ const PLAN = {
 function planPIT(p, budget) {
   const base = calcPIT(p), out = [];
   for (const k in PLAN) {
-    const put = Math.min(base.room[k], budget == null ? Infinity : budget); if (put < 1) continue;
-    const t = calcPIT({ ...p, ded: { ...p.ded, [k]: base.used[k] + put } }).tax;
+    let put = Math.min(base.room[k], budget == null ? Infinity : budget); if (put < 1) continue;
+    const at = v => calcPIT({ ...p, ded: { ...p.ded, [k]: base.used[k] + v } }).tax, t = at(put);
+    // ใส่ถึงจุดที่ภาษีต่ำสุดก็พอ ไม่เสนอให้จ่ายเกินจำเป็น
+    if (t < base.tax && at(put - 1) === t) { let lo = 0, hi = put; while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (at(m) === t) hi = m; else lo = m; } put = hi; }
     if (base.tax - t > 0) out.push({ k, t: DEDUCT.find(x => x.k === k).t, put, to: base.used[k] + put, save: base.tax - t, note: PLAN[k] });
   }
   return out.sort((a, b) => b.save / b.put - a.save / a.put || b.save - a.save);

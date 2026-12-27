@@ -52,3 +52,11 @@ test('ปฏิทิน', () => {
   a.equal(T.deadlines({ type: 'co', vat: 0, fye: 3 }, 2027).filter(e => e.form === 'ภ.ง.ด.51')[0].paper, '2027-11-30');
 });
 test('เทียบโครงสร้าง', () => { const r = T.compareForm({ revenue: 5e6, expense: 2e6, person: 'actual', compliance: 60000 }); a.ok(r.company.total < r.person); const s = T.compareForm({ revenue: 5e6, expense: 2e6, person: 'actual', compliance: 60000 }, 0); a.ok(r.company.total <= s.company.total); });
+
+test('แผนลดหย่อนไม่เสนอให้จ่ายเกินจุดที่ภาษีเป็นศูนย์', () => {
+  const p = { inc: { i1: 400000 }, ded: {} }, r = T.planPIT(p).find(x => x.k === 'rmf' || x.k === 'esg');
+  if (!r) return a.fail('ไม่มีข้อเสนอ');
+  const tax = v => T.calcPIT({ ...p, ded: { [r.k]: v } }).tax;
+  a.equal(tax(r.to), T.calcPIT(p).tax - r.save);
+  a.ok(tax(r.to - 100) > tax(r.to));
+});
