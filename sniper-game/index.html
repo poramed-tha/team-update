@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>นัดเดียว ชิงตัวประกัน</title>
-<meta name="claude:search" content="เกมสไนเปอร์ 3 มิติภาษาไทย แข่งวัดความแม่นและช่วยตัวประกัน 5 ภารกิจ ผู้เล่นเล็งผ่านสโคป ชดเชยลมและระยะกระสุนตก แข่งคะแนนกับคู่แข่ง AI หรือสลับเล่น 2 คน ภาพเมืองสมจริงตั้งแต่เช้าถึงกลางคืน เลือกความละเอียดได้ถึง 4K. A 3D sniper hostage rescue shooting game with scope, wind, bullet cam and leaderboard.">
+<meta name="claude:search" content="เกมสไนเปอร์ 3 มิติภาษาไทย มีเนื้อเรื่อง 5 บท คัตซีน เลือกปืนได้ 4 กระบอก และเล็งด้วยไจโรสโคปบนมือถือ ผู้เล่นอ่านลม เผื่อกระสุนตก ช่วยตัวประกันในธนาคาร โรงแรมริมน้ำ ตึกร้าง ท่าเรือ และดาดฟ้ากลางคืน มีโหมดแข่งคะแนนและดวล 2 คน ภาพสูงสุด 4K. A 3D sniper hostage rescue shooting game with story campaign, gun selection, gyro aiming and bullet cam.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -17,7 +17,7 @@
 
 <section id="hud" hidden>
   <div class="tl"><b id="hTime">0:00</b><span id="hMis"></span></div>
-  <div class="tc"><span id="hTak"></span><span id="hHos"></span></div>
+  <div class="tc"><span id="hTak"></span><span id="hHos"></span><em id="hObj"></em></div>
   <div class="tr"><b id="hScore">0</b><span id="hWho"></span></div>
   <ol id="feed" aria-live="polite"></ol>
   <div class="bl">
@@ -32,8 +32,12 @@
   <p id="res"></p>
 </section>
 
+<p id="sub" hidden></p>
+<section id="cut" hidden aria-label="ฉากเนื้อเรื่อง แตะเพื่อไปต่อ"><h2 id="cT"></h2><button id="cS" type="button">ข้าม</button></section>
+
 <section id="touch" hidden>
   <button id="tPause" type="button">พัก</button>
+  <button id="tGy" type="button" aria-pressed="false">ไจโร</button>
   <button id="tZi" type="button" aria-label="ซูมเข้า">+</button>
   <button id="tZo" type="button" aria-label="ซูมออก">−</button>
   <button id="tScope" type="button">สโคป</button>
@@ -45,9 +49,11 @@
   <div id="menu" class="scr">
     <div class="hero">
       <h1>นัดเดียว<br>ชิงตัวประกัน</h1>
-      <p>แข่งวัดความแม่น 5 ภารกิจ ระยะ 90 ถึง 300 เมตร อ่านลม เผื่อกระสุนตก แล้วยิงคนร้ายโดยไม่ให้โดนตัวประกัน</p>
+      <p>ผู้สอบบัญชีถูกจับเพราะรู้ว่างบปลอม คุณคือพลซุ่มยิงที่ต้องพาเธอกลับมา 5 บท 5 สถานที่ ตั้งแต่ธนาคารยามเช้าจนถึงดาดฟ้าตอนเที่ยงคืน</p>
       <div class="row">
-        <button class="go" id="b1" type="button" disabled>กำลังโหลด…</button>
+        <button class="go" id="b0" type="button" disabled>กำลังโหลด…</button>
+        <button id="bC" type="button">เลือกบท</button>
+        <button id="b1" type="button" disabled>แข่งคะแนน</button>
         <button id="b2" type="button" disabled>ดวล 2 คน</button>
       </div>
       <p id="best"></p>
@@ -57,6 +63,7 @@
         <select id="sQ"><option value="auto">อัตโนมัติ</option><option value="4k">4K (3840 × 2160)</option><option value="2k">2K (2560 × 1440)</option><option value="hd">Full HD</option><option value="lo">ประหยัด</option></select>
       </label>
       <label>ความไวเมาส์ <input id="sS" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+      <div class="gy"><button id="bG" type="button" aria-pressed="false">เปิดไจโร</button><label>ความไวไจโร <input id="sG" type="range" min="0.3" max="2.5" step="0.1" value="1"></label><span id="gyS" role="status">เล็งด้วยการขยับมือถือ</span></div>
       <label class="ck"><input id="sA" type="checkbox" checked> ผู้ช่วยเล็ง (ปิดแล้วคะแนน ×1.2)</label>
       <label class="ck"><input id="sC" type="checkbox" checked> กล้องตามกระสุน</label>
       <label class="ck"><input id="sV" type="checkbox" checked> เสียง</label>
@@ -68,6 +75,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="story.js"></script>
+<script src="fx.js"></script>
 <script src="world.js"></script>
 <script src="game.js"></script>
 </body>
