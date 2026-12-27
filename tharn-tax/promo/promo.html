@@ -1,0 +1,90 @@
+<!DOCTYPE html><html lang="th"><meta charset="utf-8"><title>คลิปโปรโมทธารภาษี</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;width:1080px;height:1920px;overflow:hidden;position:relative;background:#33203f;font-family:Anuphan,sans-serif;color:#33203f}
+.sc{position:absolute;inset:0;overflow:hidden}.ray{position:absolute;left:-600px;top:-200px;width:2280px;height:2280px;background:repeating-conic-gradient(#ffffff42 0 9deg,transparent 9deg 18deg);border-radius:50%}
+.dots{position:absolute;inset:auto 0 0;height:900px;background:radial-gradient(circle,#ffffff80 0 9px,transparent 10px) 0 0/44px 44px;-webkit-mask:linear-gradient(transparent,#000)}
+.cap{position:absolute;left:60px;right:60px;top:128px;text-align:center;z-index:5}.cap b{display:block;font-size:98px;line-height:1.16;font-weight:700;letter-spacing:-1px;white-space:nowrap}
+.cap b span,.cap i{display:inline-block}.cap i{font-style:normal;font-weight:600;font-size:50px;line-height:1.3;background:#33203f;color:#fff;border-radius:26px;padding:12px 34px;margin-top:16px;white-space:nowrap}
+.pan{position:absolute;left:72px;top:440px;width:936px;height:984px;border:7px solid #33203f;border-radius:54px;overflow:hidden;background:#9fc9cf;box-shadow:0 18px 0 #33203f38;z-index:2}.pan iframe{border:0;width:390px;height:410px;transform:scale(2.3641);transform-origin:0 0}
+.who{position:absolute;width:1060px;height:702px;bottom:-6px;z-index:4;transform-origin:50% 100%}.who svg{width:100%;height:100%;overflow:visible;display:block}
+.chips{position:absolute;z-index:5;display:grid;gap:18px;bottom:220px}.chip{font-size:42px;font-weight:700;background:#fff;border:6px solid #33203f;border-radius:30px;padding:10px 28px;white-space:nowrap;justify-self:start}
+.tap{position:absolute;width:104px;height:104px;margin:-52px;border-radius:50%;border:8px solid #33203f;background:#ffffffb0;z-index:6}
+.fx{position:absolute;z-index:5;left:0;top:0}.fx .st{width:100%;height:100%;display:block;overflow:visible}.note{position:absolute;top:66px;left:0;right:0;text-align:center;font-size:28px;font-weight:500;z-index:9;opacity:.75}
+.big{position:absolute;left:0;right:0;text-align:center;font-weight:700;z-index:6;white-space:nowrap}
+.char,.bob,.bob2,.hop,.head,.ahoge,.sway{transform-box:fill-box}.head{animation:breath 1s ease-in-out infinite}.char{transform-origin:50% 100%}.bob{animation:bob 2s ease-in-out infinite}.bob2{animation:bob 2s -1s ease-in-out infinite}.hop{animation:hop 2s ease-in-out infinite;transform-origin:50% 100%}.ahoge{animation:sway 1s ease-in-out infinite;transform-origin:20% 100%}.sway{animation:sway2 2s ease-in-out infinite;transform-origin:50% 0}.blink{animation:blink 2.6s infinite}
+@keyframes breath{50%{transform:translateY(4px)}}@keyframes bob{50%{transform:translateY(-9px) rotate(5deg)}}@keyframes hop{0%,55%,100%{transform:none}62%{transform:scale(1.1,.88)}75%{transform:translateY(-20px) scale(.94,1.08)}90%{transform:scale(1.08,.92)}}@keyframes sway{50%{transform:rotate(12deg)}}@keyframes sway2{50%{transform:skewX(-2.4deg)}}@keyframes blink{0%,92%,100%{transform:none}96%{transform:scaleY(.08)}}
+</style><body><script src="../art.js"></script><script>
+const Q = (s, r = document) => r.querySelector(s), cl = x => Math.max(0, Math.min(1, x)), io = x => { x = cl(x); return x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2; };
+const pop = x => { x = cl(x); return x === 0 ? 0 : 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2; };
+const T = (e, x = 0, y = 0, s = 1, r = 0) => e.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`;
+const rnd = i => { const x = Math.sin(i * 127.1 + 3) * 43758.5; return x - Math.floor(x); };
+const chr = (p, m) => { const d = document.createElement('div'); d.innerHTML = Art.scene(p, m); const s = d.firstChild; s.querySelector(':scope>ellipse').remove(); s.querySelector(':scope>g[clip-path]').remove(); [...s.querySelectorAll(':scope>g')].slice(0, 3).forEach(g => g.remove()); return s.outerHTML; };
+/* act: [เวลา, ฟังก์ชัน(win,$)], tap: [เวลา, ตัวเลือก], scr: [[เวลา, y]...] */
+const val = (w, id, v) => { const e = w.document.getElementById(id); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); };
+const clk = s => (w, $) => $(s)?.click();
+const SC = [
+  { d: 3, bg: '#ff9f86', k: 'hook' }, { d: 5.5, bg: '#8edbe0', k: 'title' },
+  { d: 4.5, bg: '#ffc2cf', p: 'person', m: 'smile', c: ['กรอกเงินได้ เห็นภาษีไหล', 'บุคคลธรรมดา ภ.ง.ด.90/91/94'], chip: ['คำนวณทุกขั้น', 'แนะนำลดหย่อน'], x: -140, cx: 640, cli: 'demo-pe',
+    act: [[1, w => val(w, 'pit.inc.i1', '1600000')], [1.7, w => val(w, 'pit.inc.i1', '2400000')], [2.9, clk('[data-a=best]')]], m2: [2.9, 'joy'] },
+  { d: 4, bg: '#a9d8f5', p: 'company', m: 'smile', c: ['งบเข้า ภาษีออก', 'นิติบุคคล ภ.ง.ด.50/51'], chip: ['บวกกลับ ม.65 ตรี', 'เช็กเกณฑ์ 25%'], x: 180, cx: 60, scr: [[0, 0], [.7, 0], [1.5, 300], [2, 300], [2.7, 1229]] },
+  { d: 4, bg: '#c9c4fb', p: 'compare', m: 'smile', c: ['บุคคล หรือ บริษัท?', 'หาจุดคุ้มทุนให้ทันที'], chip: ['ภาษีรวมทั้งสองแบบ', 'เงินเดือนกรรมการ'], x: -140, cx: 600, scr: [[0, 0], [1.7, 0], [2.4, 456]], drag: ['cmp.revenue-r', .6, 1.6] },
+  { d: 5.5, bg: '#b5ecd8', p: 'vat', m: 'worry', c: ['AI อ่านใบกำกับให้', 'PDF หรือภาพ คุณตรวจก่อนบันทึก'], c2: [2.3, 'ใบซ้ำ ยอดเพี้ยน มีเตือน', 'พร้อมสรุป ภ.พ.30 และ JE'], chip: ['กระทบยอด GL', 'นำเข้า Excel'], x: 180, cx: 60, scr: [[0, 0], [2.1, 0], [2.7, 640], [3.9, 700], [4.5, 2729]], rc: 1, m2: [3.8, 'joy'] },
+  { d: 4, bg: '#ffcbb2', p: 'wht', m: 'smile', c: ['หัก ณ ที่จ่าย ฉับเดียว', 'ทะเบียน ภ.ง.ด.3/53/54'], chip: ['หักหรือออกให้', 'ได้ JE ทันที'], x: -140, cx: 640, scr: [[0, 0], [1.5, 0], [2.1, 508]], act: [[.8, w => val(w, 'wq.amount', '50,000')]], snip: 2.2 },
+  { d: 4, bg: '#ffe28f', p: 'calendar', m: 'smile', c: ['ไม่พลาดกำหนดยื่น', 'ปฏิทินภาษีทั้งปี'], chip: ['ติ๊กปั๊ม ยื่นแล้ว', 'คิดเงินเพิ่มให้'], x: 180, cx: 60, scr: [[0, 0], [1, 0], [1.6, 464]], act: [2, 2.35, 2.7, 3.05].map((t, i) => [t, (w, $) => w.document.querySelectorAll('input[data-done]')[i].click()]), m2: [3.05, 'joy'], tick: 1 },
+  { d: 4, bg: '#dcc4ff', p: 'game', m: 'smile', c: ['เกม หักได้ไหม?', 'ทายรายจ่ายต้องห้าม'], chip: ['เฉลยพร้อมมาตรา', 'สะสมสถิติ'], x: -140, cx: 610, game: 1, m2: [1.7, 'joy'] },
+  { d: 2.5, bg: '#b3e6f7', p: 'assistant', m: 'smile', c: ['สงสัยตรงไหน ถามเลย', 'ผู้ช่วยอิงตัวเลขของลูกค้า'], chip: ['สรุปความเสี่ยง', 'ร่างอีเมลขอเอกสาร'], x: 180, cx: 60, scr: [[0, 200], [1, 200]] },
+  { d: 4, bg: '#ffd59a', k: 'end' }
+];
+let a0 = 0; SC.forEach((s, i) => { s.i = i; s.t = a0; a0 += s.d; }); const END = a0;
+const cap = (c, k = '') => `<div class="cap ${k}"><b><span>${c[0]}</span></b><i>${c[1]}</i></div>`;
+function build(s) {
+  const e = s.el = document.createElement('div'); e.className = 'sc'; e.style.background = s.bg; e.style.zIndex = s.i;
+  let h = '<div class="ray"></div><div class="dots"></div>';
+  if (s.p) h += cap(s.c, 'one') + (s.c2 ? cap(s.c2.slice(1), 'two') : '') + `<div class="pan"><iframe src="../index.html#${s.p}"></iframe></div><div class="who" style="left:${s.x}px">${chr(s.p, s.m)}</div><div class="chips" style="left:${s.cx}px">${s.chip.map(x => `<div class="chip">${x}</div>`).join('')}</div><div class="tap"></div>`;
+  if (s.k === 'hook') h += cap(['สิ้นปีทีไร', 'ภาษีกองท่วมหัว']) + `<div class="who" style="left:-200px;width:1480px;height:980px;bottom:200px">${chr('vat', 'worry')}</div>` + [...Array(46)].map((_, i) => `<div class="fx rain">${Art.st(['receipt', 'receipt', 'calendar', 'alert', 'receipt'][i % 5])}</div>`).join('');
+  if (s.k === 'title') h += `<div class="big" style="top:104px;font-size:210px;line-height:1.1" id="tt">ธารภาษี</div><div class="cap" style="top:366px"><i>บัญชีภาษี สำหรับบุคคลและนิติบุคคล</i></div><div class="pan" style="left:30px;width:1020px;height:1030px;top:480px"><img id="gl" style="width:100%;display:block"></div><div class="who" style="left:10px;height:702px">${chr('overview', 'joy')}</div>`;
+  if (s.k === 'end') h += `<div class="big" style="top:170px;font-size:230px;line-height:1.1" id="et">ธารภาษี</div><div class="cap" style="top:450px"><b style="font-size:84px"><span>ภาษีครบ จบในที่เดียว</span></b></div><div class="fx grid"></div>` + ['pig', 'building', 'scale', 'receipt', 'scissors', 'calendar', 'laptop', 'pad'].map((k, i) => `<div class="fx orb" style="width:230px;height:290px;text-align:center;font-size:34px;font-weight:700;background:#fff;border:6px solid #33203f;border-radius:40px;padding:18px 0"><div style="height:170px;width:170px;margin:auto">${Art.st(k)}</div>${['บุคคล', 'นิติบุคคล', 'เทียบแบบ', 'VAT', 'หัก ณ ที่จ่าย', 'ปฏิทิน', 'ผู้ช่วย AI', 'เกม'][i]}</div>`).join('') + `<div class="who wa" style="left:-250px;width:1200px;height:795px">${chr('overview', 'joy')}</div><div class="who wb" style="left:190px;width:1200px;height:795px;z-index:3">${chr('company', 'joy')}</div>`;
+  if (s.rc) h += [...Array(9)].map(() => `<div class="fx rc" style="width:190px;height:190px">${Art.st('receipt')}</div>`).join('') + `<div class="fx lens" style="width:420px;height:420px">${Art.st('glass')}</div>`;
+  if (s.snip) h += `<div class="fx snipx" style="width:420px;height:420px">${Art.st('scissors')}</div>`;
+  h += [...Array(36)].map((_, i) => `<div class="fx cf" style="width:${20 + i % 3 * 8}px;height:${18 + i % 2 * 8}px;border-radius:80% 10% 80% 30%;background:${['#ff6f86', '#ffd23f', '#fff', '#2fb7bd'][i % 4]};display:none"></div>`).join('');
+  h += '<div class="note">ตัวเลขในคลิปเป็นข้อมูลตัวอย่าง</div>'; e.innerHTML = h; document.body.append(e); s.done = {};
+}
+const conf = (s, t, x, y) => s.el.querySelectorAll('.cf').forEach((e, i) => { if (t < 0 || t > 1.4) { if (t > 1.4 || !s.cfOn) e.style.display = 'none'; return; } s.cfOn = 1; e.style.display = 'block'; const a = rnd(i) * 6.28, d = 200 + rnd(i + 50) * 520, u = 1 - (1 - cl(t / .9)) ** 3; T(e, x + Math.cos(a) * d * u, y + Math.sin(a) * d * u - 160 * u + t * t * 420, 1 - cl((t - 1) / .4), t * 400 + i * 40); });
+const once = (s, k, t, at, f) => { if (t >= at && !s.done[k]) { s.done[k] = 1; f(); } };
+function scene(s, t) {
+  const e = s.el, $ = x => Q(x, e), beat = Math.abs(Math.sin((s.t + t) * Math.PI * 2 / 2 * 1)), kick = Math.exp(-((s.t + t) % .5) * 9);
+  T($('.ray'), 0, 0, 1, (s.t + t) * 9);
+  if (s.i) { const r = io(t / .5) * 2300; e.style.clipPath = t < .5 ? `circle(${r}px at ${s.i % 2 ? 860 : 220}px 1500px)` : 'none'; }
+  const C = (el, t0) => { if (!el) return; const b = Q('b span', el), i = Q('i', el); if (b) T(b, 0, (1 - pop(t0 / .4)) * 60, pop(t0 / .4), (1 - cl(t0 / .4)) * -5); if (i) T(i, 0, 0, pop((t0 - .2) / .35)); };
+  if (s.p) {
+    const f = $('iframe'), w = f.contentWindow, q = x => w.document.querySelector(x), P = $('.pan');
+    C($('.one'), t - .15); if (s.c2) { const z = s.c2[0]; $('.one').style.display = t < z ? '' : 'none'; $('.two').style.display = t < z ? 'none' : ''; C($('.two'), t - z); }
+    T(P, 0, (1 - pop((t - .1) / .5)) * 900 + kick * 5, 1, Math.sin(t * 1.3 + s.i) * .7);
+    T($('.who'), (1 - pop((t - .2) / .5)) * (s.x > 0 ? 900 : -900), 0, 1 + kick * .012);
+    e.querySelectorAll('.chip').forEach((c, i) => T(c, 0, 0, pop((t - .8 - i * .5) / .35), i ? 2 : -2));
+    if (s.scr) { let y = s.scr[0][1]; for (let i = 1; i < s.scr.length; i++) { const [a, b] = s.scr[i - 1], [c, d] = s.scr[i]; if (t >= a) y = b + (d - b) * io((t - a) / (c - a)); } w.scrollTo({ top: y, behavior: 'instant' }); }
+    if (s.drag) { const r = w.document.getElementById(s.drag[0]), u = io((t - s.drag[1]) / (s.drag[2] - s.drag[1])); if (s.v0 == null) s.v0 = +r.value; if (u > 0 && s.lu !== u) { s.lu = u; val(w, s.drag[0], s.v0 + (Math.min(+r.max, 24e6) - s.v0) * u * .75); } const b = r.getBoundingClientRect(), k = (r.value - r.min) / (r.max - r.min); tapAt(s, b.left + 10 + (b.width - 20) * k, b.top + b.height / 2, t > s.drag[1] - .2 && t < s.drag[2] + .2 ? 1 : 0); }
+    if (s.game) { const Z = s.game === 1 ? w.document.querySelector('.play h2').innerText : ''; once(s, 'g', t, 1.7, () => { const x = /เงินเดือนพนักงาน|เช่าสำนักงาน|โฆษณา|ซื้อสินค้ามาขาย|ขาดทุนสุทธิ|ค่าไฟ/.test(Z) ? 1 : 0; q(`[data-a=ans][data-v="${x}"]`).click(); }); if (t < 1.7) { const x = /เงินเดือนพนักงาน|เช่าสำนักงาน|โฆษณา|ซื้อสินค้ามาขาย|ขาดทุนสุทธิ|ค่าไฟ/.test(Z) ? 1 : 0, b = q(`[data-a=ans][data-v="${x}"]`).getBoundingClientRect(); tapAt(s, b.left + b.width / 2, b.top + b.height / 2, cl((t - 1.2) / .2) * (1 - .3 * cl((t - 1.55) / .12))); } else tapAt(s, 0, 0, 0); conf(s, t - 1.7, 540, 900); }
+    (s.act || []).forEach(([at, fn], i) => once(s, 'a' + i, t, at, () => fn(w, q)));
+    if (s.p === 'person') { once(s, 'tt', t, 3, () => { const n = q('#toast').textContent.match(/ลดภาษี ([\d,]+)/); if (n) e.querySelectorAll('.chip')[1].textContent = 'ลดได้อีก ' + n[1]; }); conf(s, t - 2.9, 540, 900); }
+    if (s.tick) { const n = [2, 2.35, 2.7, 3.05].findIndex(x => t < x + .12); const b = n >= 0 && t > 1.75 && w.document.querySelectorAll('input[data-done]')[n]?.getBoundingClientRect(); b ? tapAt(s, b.left + b.width / 2, b.top + b.height / 2, 1 - .3 * cl(1 - Math.abs(t - [2, 2.35, 2.7, 3.05][n]) / .1)) : tapAt(s, 0, 0, 0); conf(s, t - 3.05, 540, 1000); }
+    if (!s.drag && !s.game && !s.tick) tapAt(s, 0, 0, 0);
+    if (s.rc) { e.querySelectorAll('.rc').forEach((c, i) => { const u = cl((t - .45 - i * .13) / .6); c.style.display = u > 0 && u < 1 ? '' : 'none'; const x = i % 2 ? -200 : 1100, y = 500 + rnd(i) * 700; T(c, x + (445 - x) * io(u), y + (800 - y) * io(u) - Math.sin(u * 3.14) * 200, 1.25 - .9 * io(u), (i % 2 ? 1 : -1) * (1 - u) * 180); }); const L = cl((t - .3) / .3) * (1 - cl((t - 2.1) / .25)); T($('.lens'), 330 + Math.sin(t * 3.4) * 210, 720 + Math.cos(t * 2.3) * 120, L, 0); conf(s, t - 4.5, 540, 900); }
+    if (s.snip) { const u = cl((t - s.snip + .5) / .5), o = 1 - cl((t - s.snip - .1) / .3); const x = $('.snipx'); T(x, 1000 - 660 * io(u), 640, o * pop(u), -90 + Math.sin(t * 40) * 6 * u); }
+    if (s.m2) once(s, 'm', t, s.m2[0], () => { $('.who').innerHTML = chr(s.p, s.m2[1]); });
+    if (s.m2 && t > s.m2[0]) { const j = cl((t - s.m2[0]) / .5); $('.who').style.transform = `translate(0,${-Math.sin(j * 3.14) * 90}px) scale(${1 + kick * .012})`; }
+  }
+  if (s.k === 'hook') { C($('.cap'), t + .3); T($('.who'), Math.sin(t * 38) * 4 * cl(t), io((t - 1.6) / 1.2) * 90); e.querySelectorAll('.rain').forEach((c, i) => { const u = cl((t + .35 - i * .055) / .75), z = 190 + rnd(i) * 110; c.style.width = c.style.height = z + 'px'; const row = Math.floor(i / 7), y = 1760 - row * 118 - rnd(i + 9) * 40; T(c, (i % 7) * 158 - 60 + rnd(i + 20) * 60, -400 + (y + 400) * u * u - Math.sin(cl((u - .9) * 10) * 3.14) * 12, 1, (rnd(i + 5) - .5) * 80 + (1 - u) * 200); }); }
+  if (s.k === 'title') { T($('#tt'), 0, (1 - pop((t - .2) / .5)) * -300, pop((t - .2) / .5) + kick * .02); C($('.cap'), t - .4); T($('.pan'), 0, (1 - pop((t - .3) / .6)) * 1300, 1, Math.sin(t) * .6); T($('.who'), 0, (1 - pop((t - .7) / .5)) * 800, 1 + kick * .012); $('#gl').src = 'gl/' + String(Math.min(164, Math.max(0, Math.round(t * 30)))).padStart(3, '0') + '.jpg'; conf(s, t - .5, 540, 420); }
+  if (s.k === 'end') { T($('#et'), 0, 0, pop((t - .2) / .5) + kick * .03); C($('.cap'), t - .6); e.querySelectorAll('.orb').forEach((c, i) => T(c, 50 + i % 4 * 250, 640 + (i >> 2) * 315 + Math.sin(t * 4 + i) * 10, pop((t - .7 - i * .1) / .4), Math.sin(t * 3 + i) * 3)); T($('.wa'), (1 - pop((t - .3) / .5)) * -900, -Math.abs(Math.sin(t * 6.28)) * 30); T($('.wb'), (1 - pop((t - .5) / .5)) * 900, -Math.abs(Math.sin(t * 6.28 + 1.57)) * 30); conf(s, t - 1.5, 540, 700); }
+}
+function tapAt(s, x, y, o) { const e = Q('.tap', s.el), k = 2.3641; e.style.opacity = o ? 1 : 0; e.style.left = 72 + 7 + x * k + 'px'; e.style.top = 440 + 7 + y * k + 'px'; T(e, 0, 0, o || 0); }
+/* นาฬิกาจำลองขับแอนิเมชัน CSS ทั้งหน้านี้และในแอป */
+const age = new WeakMap(), wins = () => [window, ...[...document.querySelectorAll('iframe')].map(f => f.contentWindow)];
+function step(ms) { for (const w of wins()) { w.__tick?.(ms); for (const a of w.document.getAnimations()) { const n = (age.get(a) ?? -ms) + ms; age.set(a, n); a.pause(); const end = a.effect.getComputedTiming().endTime; if (n >= end) a.finish(); else a.currentTime = n; } } }
+async function prep(from) { const i = Math.max(0, SC.findLastIndex(s => s.t <= from) - 1); let j = i; window.use = SC.filter(s => s.i >= i); return SC[i].t; }
+const HIDE = 'nav,header,.side,.top{display:none!important}.main,main,#page{padding-top:0!important}.hero{position:absolute!important;visibility:hidden;left:0;top:0;width:390px;height:200px}html{scrollbar-width:none;scroll-behavior:auto!important}#toast{visibility:hidden!important}';
+async function mount(s) { build(s); const f = Q('iframe', s.el); if (!f) return; await new Promise(r => f.onload = r); const w = f.contentWindow; const st = w.document.createElement('style'); st.textContent = HIDE; w.document.head.append(st); for (let i = 0; i < 40; i++) { w.__tick(33); await new Promise(r => __st(r, 4)); } const c = w.document.querySelector('#client'); c.value = s.cli || 'demo-co'; c.dispatchEvent(new w.Event('change', { bubbles: true })); for (let i = 0; i < 40; i++) { w.__tick(33); await new Promise(r => __st(r, 4)); } }
+async function at(t) { for (const s of SC) { const on = t >= s.t && t < s.t + s.d + .55; if (on && !s.el) await mount(s); if (!on && s.el && t > s.t) { s.el.remove(); s.el = null; s.t = 1e9; } if (on) scene(s, t - s.t); } step(1000 / 30); await Promise.all([...document.querySelectorAll('img')].map(i => i.decode().catch(() => 0))); }
+</script></body></html>
