@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="th" class="flat">
+<head>
+<meta charset="utf-8">
+<title>ธารภาษี</title>
+<meta name="claude:search" content="Thai accounting and tax workspace for individuals and companies. Plan personal income tax with deduction sliders, compute corporate tax adjustments, prepare VAT PP.30 and audit tax invoices, calculate withholding tax with journal entries, compare business structures and follow a filing calendar. Liquid glass cards refract a karst bay that turns from morning to night. โปรแกรมบัญชีภาษี วางแผนภาษี.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<aside class="side fixed glass">
+  <a class="brand" href="#overview"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="b1" d="M20 3c7 9 12 15 12 21.500a12 12 0 0 1-24 0C8 18 13 12 20 3z"/><path class="b2" d="M9 25c4-3 7-3 11 0s7 3 11.500 0A12 12 0 0 1 9 25z"/></svg><b>ธารภาษี</b></a>
+  <button id="palbtn" class="find" type="button"><svg><use href="#i-find"/></svg><span>ค้นหา</span><kbd>Ctrl K</kbd></button>
+  <nav id="nav" aria-label="เมนูหลัก"></nav>
+  <button id="aibtn" class="cta" type="button"><svg><use href="#i-scan"/></svg><span>อ่านใบกำกับภาษี</span></button>
+  <p id="store" class="store" role="status"></p>
+</aside>
+<main id="main">
+  <header class="top">
+    <div class="ttl"><h1 id="h1">ธารภาษี</h1><p id="sub">กำลังเตรียมข้อมูล</p></div>
+    <div class="pill fixed glass">
+      <label class="who"><span class="sr">ลูกค้า</span><select id="client"></select></label>
+      <button id="cedit" class="ic" type="button" aria-label="แก้ไขข้อมูลลูกค้า"><svg><use href="#i-pen"/></svg></button>
+      <button id="cadd" class="ic" type="button" aria-label="เพิ่มลูกค้า"><svg><use href="#i-plus"/></svg></button>
+      <button id="sky" class="sky" type="button" role="switch" aria-checked="false" aria-label="สลับเช้าและค่ำ"><i></i></button>
+      <claude-share></claude-share>
+    </div>
+  </header>
+  <div id="page" class="page"></div>
+  <footer class="foot">ประมาณการเพื่อวางแผน ไม่ใช่แบบแสดงรายการ อ้างอิงกฎหมาย ณ 28 ธ.ค. 2569 ควรสอบทานประกาศล่าสุดที่ <a href="https://www.rd.go.th" target="_blank" rel="noopener">rd.go.th</a> ก่อนยื่นจริง</footer>
+</main>
+<dialog id="dlg"></dialog>
+<dialog id="pal" aria-label="ค้นหาและสั่งงาน"><input id="palq" type="text" placeholder="พิมพ์ชื่อหน้า ลูกค้า หรือคำสั่ง" autocomplete="off"><div id="pall" role="listbox"></div></dialog>
+<div id="toast" role="status"></div>
+<div id="tip" aria-hidden="true"></div>
+<svg width="0" height="0" class="sr" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/></symbol>
+<symbol id="i-company" viewBox="0 0 24 24"><path d="M5 20V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15M15 10h3a1 1 0 0 1 1 1v9M3 20h18M8.500 8h3M8.500 12h3M8.500 16h3"/></symbol>
+<symbol id="i-compare" viewBox="0 0 24 24"><path d="M12 4v16M5 7h14M5 7l-2.500 6a2.700 2.700 0 0 0 5 0zM19 7l-2.500 6a2.700 2.700 0 0 0 5 0zM8 20h8"/></symbol>
+<symbol id="i-vat" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9.500 14.500l5-6"/><circle cx="9.700" cy="9" r=".9"/><circle cx="14.300" cy="14" r=".9"/></symbol>
+<symbol id="i-wht" viewBox="0 0 24 24"><circle cx="6.500" cy="7" r="2.500"/><circle cx="6.500" cy="17" r="2.500"/><path d="M8.700 8.300L20 16M8.700 15.700L20 8"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.500 3v4M15.500 3v4M9 15l2 2 4-4"/></symbol>
+<symbol id="i-assistant" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.500 9.500h7M8.500 12.500h4"/></symbol>
+<symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.500 15.500L20 20"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.500M12 17v.5"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.4"/></symbol>
+</defs></svg>
+<script src="tax.js"></script>
+<script src="glass.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
