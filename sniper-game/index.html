@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>นัดเดียว ชิงตัวประกัน</title>
+<meta name="claude:search" content="เกมสไนเปอร์ 3 มิติภาษาไทย แข่งวัดความแม่นและช่วยตัวประกัน 5 ภารกิจ ผู้เล่นเล็งผ่านสโคป ชดเชยลมและระยะกระสุนตก แข่งคะแนนกับคู่แข่ง AI หรือสลับเล่น 2 คน ภาพเมืองสมจริงตั้งแต่เช้าถึงกลางคืน เลือกความละเอียดได้ถึง 4K. A 3D sniper hostage rescue shooting game with scope, wind, bullet cam and leaderboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-label="ฉากเกมสามมิติ"></canvas>
+<canvas id="scope" hidden></canvas>
+<i id="dot" hidden></i>
+<div id="marks"></div>
+<div id="flash"></div>
+
+<section id="hud" hidden>
+  <div class="tl"><b id="hTime">0:00</b><span id="hMis"></span></div>
+  <div class="tc"><span id="hTak"></span><span id="hHos"></span></div>
+  <div class="tr"><b id="hScore">0</b><span id="hWho"></span></div>
+  <ol id="feed" aria-live="polite"></ol>
+  <div class="bl">
+    <div><span>ระยะ</span><b id="hRng">–</b></div>
+    <div><span>ยกเผื่อตก</span><b id="hEl">–</b></div>
+    <div><span>ลม</span><b><i id="hArr">➜</i> <em id="hWind"></em></b></div>
+    <div><span>เผื่อลม</span><b id="hWi">–</b></div>
+  </div>
+  <div class="br"><b id="hAmmo"></b><span id="hZoom"></span></div>
+  <div id="breath"><i></i></div>
+  <p id="call"></p>
+  <p id="res"></p>
+</section>
+
+<section id="touch" hidden>
+  <button id="tPause" type="button">พัก</button>
+  <button id="tZi" type="button" aria-label="ซูมเข้า">+</button>
+  <button id="tZo" type="button" aria-label="ซูมออก">−</button>
+  <button id="tScope" type="button">สโคป</button>
+  <button id="tHold" type="button">กลั้นหายใจ</button>
+  <button id="tFire" type="button">ยิง</button>
+</section>
+
+<main id="ui">
+  <div id="menu" class="scr">
+    <div class="hero">
+      <h1>นัดเดียว<br>ชิงตัวประกัน</h1>
+      <p>แข่งวัดความแม่น 5 ภารกิจ ระยะ 90 ถึง 300 เมตร อ่านลม เผื่อกระสุนตก แล้วยิงคนร้ายโดยไม่ให้โดนตัวประกัน</p>
+      <div class="row">
+        <button class="go" id="b1" type="button" disabled>กำลังโหลด…</button>
+        <button id="b2" type="button" disabled>ดวล 2 คน</button>
+      </div>
+      <p id="best"></p>
+    </div>
+    <form class="set" onsubmit="return false">
+      <label>ความละเอียด
+        <select id="sQ"><option value="auto">อัตโนมัติ</option><option value="4k">4K (3840 × 2160)</option><option value="2k">2K (2560 × 1440)</option><option value="hd">Full HD</option><option value="lo">ประหยัด</option></select>
+      </label>
+      <label>ความไวเมาส์ <input id="sS" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+      <label class="ck"><input id="sA" type="checkbox" checked> ผู้ช่วยเล็ง (ปิดแล้วคะแนน ×1.2)</label>
+      <label class="ck"><input id="sC" type="checkbox" checked> กล้องตามกระสุน</label>
+      <label class="ck"><input id="sV" type="checkbox" checked> เสียง</label>
+      <p class="keys"><kbd>คลิกซ้าย</kbd> ยิง <kbd>คลิกขวา</kbd> สโคป <kbd>ล้อเมาส์</kbd> ซูม <kbd>Shift</kbd> กลั้นหายใจ <kbd>R</kbd> บรรจุ <kbd>Esc</kbd> พัก</p>
+      <p id="px"></p>
+    </form>
+  </div>
+  <div id="panel" class="scr" hidden></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
