@@ -94,7 +94,7 @@ function heroMat(tex, o) {
       vec3 c0=diffuseColor.rgb;float mx=max(c0.r,max(c0.g,c0.b)),mn=min(c0.r,min(c0.g,c0.b));float gold=smoothstep(.12,.4,c0.g-c0.b)*smoothstep(.45,.8,c0.r);
       if(uH>.5){float sat=mx-mn;float skin=smoothstep(.0,.12,c0.r-c0.g)*smoothstep(.45,.6,c0.g);diffuseColor.rgb=mix(c0.brg,c0,max(skin,max(gold,1.-smoothstep(.08,.2,sat))));}
       if(uS>.5){float l=dot(c0,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(.05,.02,.1),vec3(.42,.24,.72),l*l);gold=0.;}`)
-      .replace('#include <specularmap_fragment>', 'float specularStrength=.05+gold*.9;')
+      .replace('#include <specularmap_fragment>', 'float specularStrength=.04+gold*.55;')
       .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `float fr=pow(1.-min(1.,abs(dot(normalize(vViewPosition),normal))),3.);outgoingLight+=uR*fr*(.38+uS*.9);outgoingLight=mix(outgoingLight,vec3(1.,.97,.9),uF*.6);gl_FragColor=vec4(outgoingLight,diffuseColor.a);`);
   }; return m;
 }
@@ -115,7 +115,7 @@ const WGEO = {}; function weapon(k) {
   if (k === 'lotus') { A(() => lathe([[-.3, 0], [-.3, .012], [.12, .012], [.12, 0]]), '#4f8a4a', 20); for (let r = 0; r < 3; r++) for (let i = 0; i < 8; i++) { const a = (i + r * .5) / 8 * 6.283, t = .2 + r * .42; A(() => new T.SphereGeometry(1, 8, 6).scale(.036, .012, .1).translate(0, 0, .08).rotateX(-t).rotateZ(a).translate(0, 0, .11), ['#ffd3e8', '#ff9ac8', '#f06aa8'][r], 40, ['#6a3048', '#5a2040', '#4a1030'][r]); } A(() => new T.SphereGeometry(.03, 8, 6).translate(0, 0, .15), '#ffe27a', 60, '#a06a10'); }
   if (k === 'fan') { const N = 11; for (let i = 0; i < N; i++) { const a = (i / (N - 1) - .5) * 2.5; A(() => flat([[.02, .006], [.14, .012], [.36, .052], [.4, 0], [.36, -.052], [.14, -.012], [.02, -.006]], .004).rotateY(a), i % 2 ? '#c2366f' : '#e0568a', 40, '#3a0a1c'); A(() => flat([[.3, .046], [.33, .05], [.33, -.05], [.3, -.046]], .008).rotateY(a), AU, 90); } A(() => new T.SphereGeometry(.025, 8, 6), AU, 90); }
   if (k === 'bow') { const cv = s => new T.CatmullRomCurve3([[0, .0], [.2, .06], [.44, .02], [.62, -.13], [.72, -.12], [.78, -.03]].map(([z, y]) => new T.Vector3(0, -y, z * s))); for (const s of [1, -1]) { A(() => new T.TubeGeometry(cv(s), 24, .022, 7), AU, 90, '#3a2404'); for (const z of [.2, .44]) A(() => new T.OctahedronGeometry(.045).scale(.7, 1.3, 1).translate(0, z === .2 ? -.075 : -.03, z * s), AU, 100); A(() => new T.ConeGeometry(.03, .12, 7).rotateX(s > 0 ? Math.PI / 2 : -Math.PI / 2).translate(0, .02, .82 * s), AU, 100); } A(() => lathe([[-.09, .02], [-.08, .034], [.08, .034], [.09, .02]]), '#7a1f1f', 30); A(() => new T.CylinderGeometry(.004, .004, 1.3, 4).rotateX(Math.PI / 2).translate(0, .125, 0), '#fff6d0', 10, '#c8b060'); }
-  return G;
+  if (k === 'bow') G.scale.setScalar(.88); return G;
 }
 const _q = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ'), _q2 = new T.Quaternion();
 class Model {
