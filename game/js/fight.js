@@ -57,7 +57,7 @@ class Fighter {
     const F = this.F, p = this.m.world(o.low ? 'sp' : 'hd'); p.x -= this.dir * -.12; p.y -= .08;
     if (this.dead) return false; if (o.low && this.up) { F.emit('word', { f: this, w: 'กระโดดหลบ!', c: '#fff' }); return false; }
     if (this.h.id === 'inda' && o.kind !== 'sp' && this.inv <= 0 && this.st !== 'stun' && F.rng() < .15) { this.inv = .3; F.emit('word', { f: this, w: 'ร่างเงา!', c: '#d9b3ff' }); FX.burst(p, '#b27bff', 24, 4); FX.zig(p, '#e6ccff', 1.2); FX.zig(p, '#e6ccff', 1.2); Snd.play('zap'); return false; }
-    if (this.inv > 0 && !o.sure) { if (!this.evT) { this.evT = .5; F.emit('word', { f: this, w: 'หลบได้!', c: '#fff' }); this.power(12); if (this.h.id === 'sud') this.crit = 1; } return false; }
+    if (this.inv > 0 && !o.sure) { if (!this.evT && this.st !== 'fall') { this.evT = .5; F.emit('word', { f: this, w: 'หลบได้!', c: '#fff' }); this.power(12); if (this.h.id === 'sud') this.crit = 1; } return false; }
     let d = a.atk * mul * (.94 + F.rng() * .12); const A = CLASSES[a.h.cls], B = CLASSES[this.h.cls];
     if (A.beats === this.h.cls) d *= 1.15; else if (B.beats === a.h.cls) d *= .9;
     if (a.stat.fury) d *= 1.25; if (a.h.id === 'phaen' && a.hp < a.max * .3) d *= 1.3; if (a.h.id === 'hanu') d *= 1 + Math.min(.5, a.combo * .05); if (this.h.id === 'rama') d *= .88; if (this.stat.armor) d *= .7;
@@ -181,7 +181,7 @@ class Fight {
     this.a.update(dt); this.b.update(dt); this.place(); FX.update(dt);
   }
   place() {
-    const { a, b } = this, need = GAP - (b.x - a.x); held = a.st === 'held' || b.st === 'held'; if (need > 0 && !a.dead && !b.dead && !held) { a.x -= need / 2; b.x += need / 2; }
+    const { a, b } = this, need = GAP - (b.x - a.x); const held = a.st === 'held' || b.st === 'held'; if (need > 0 && !a.dead && !b.dead && !held) { a.x -= need / 2; b.x += need / 2; }
     a.x = Math.max(-HALF, Math.min(HALF - GAP, a.x)); b.x = Math.min(HALF, Math.max(-HALF + GAP, b.x)); if (b.x - a.x > 6) { const o = b.x - a.x - 6; a.x += o / 2; b.x -= o / 2; }
     if (b.x - a.x < GAP && !a.dead && !b.dead && !held) { if (a.x <= -HALF) b.x = a.x + GAP; else a.x = b.x - GAP; }
     a.m.root.position.x = a.x; b.m.root.position.x = b.x; for (const f of [a, b]) f.m.root.rotation.y = f.dir * Math.PI / 2 * (f.st === 'win' ? .45 : 1);
