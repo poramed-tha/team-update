@@ -6,7 +6,7 @@ const Snd = (() => {
     if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
-      const cp = ac.createDynamicsCompressor(), g = ac.createGain(); cp.threshold.value = -14; cp.ratio.value = 5; cp.attack.value = .002; cp.release.value = .14; g.gain.value = .9; cp.connect(g); g.connect(ac.destination);
+      const cp = ac.createDynamicsCompressor(), g = ac.createGain(); cp.threshold.value = -14; cp.ratio.value = 5; cp.attack.value = .002; cp.release.value = .14; g.gain.value = .74; cp.connect(g); g.connect(ac.destination);
       bus = ac.createGain(); bus.connect(cp); mus = ac.createGain(); mus.gain.value = .8; mus.connect(cp);
       // เสียงก้องลานประลอง
       const n = ac.sampleRate * 1.5 | 0, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { lp += (Math.random() * 2 - 1 - lp) * .35; d[i] = lp * Math.pow(1 - i / n, 3.2); } }
