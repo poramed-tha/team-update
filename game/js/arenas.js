@@ -10,9 +10,8 @@ const ARENAS = {
   storm: { n: 'ประตูเมฆลงกา', fl: 'f_marble', hz: .64, sky: '#1a1030', fog: '#3a2860', key: '#e8dcff', amb: '#6a5c90', rim: '#a878ff', tint: '#b0a8d0', mote: ['#c8a8ff', .14, .4] },
 };
 const ART = {}, artImg = {}; function artData(k, src) { ART[k] = src; const i = artImg[k] = new Image(); i.src = src; }
-const artT = {}, artTex = (k, rep) => { if (artT[k]) return artT[k]; const t = artT[k] = new T.Texture(artImg[k]); t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.repeat.set(rep, rep * .4); } const i = artImg[k]; if (i) { if (i.complete) t.needsUpdate = true; else i.addEventListener('load', () => { t.needsUpdate = true; }); } return t; };
+const artT = {}, artTex = (k, rep) => { if (artT[k]) return artT[k]; const t = artT[k] = new T.Texture(artImg[k]); t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.repeat.set(rep, rep * .8); } const i = artImg[k]; if (i) { if (i.complete) t.needsUpdate = true; else i.addEventListener('load', () => { t.needsUpdate = true; }); } return t; };
 function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return new T.CanvasTexture(c); }
-let _fade = null;
 function buildArena(id) {
   const S = ARENAS[id], s = new T.Scene(); s.userData.tick = []; s.background = new T.Color(S.sky); s.fog = new T.Fog(S.fog, 14, 34);
   s.add(new T.HemisphereLight(S.key, S.amb, .64)); const L = new T.DirectionalLight(S.key, .62); L.position.set(-3, 7, 6); L.castShadow = true; L.shadow.mapSize.set(1024, 1024); Object.assign(L.shadow.camera, { left: -7, right: 7, top: 6, bottom: -3, near: 1, far: 20 }); L.shadow.bias = -.003; L.shadow.radius = 3; s.add(L);
@@ -20,8 +19,9 @@ function buildArena(id) {
   // ฉากหลังโค้งเล็กน้อย ให้มีมิติเวลากล้องเลื่อน
   const w = 46, h = w * 576 / 1344, g = new T.PlaneGeometry(w, h, 24, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, x * x * .012); }
   const b = new T.Mesh(g, new T.MeshBasicMaterial({ map: artTex(id), fog: false, depthWrite: false })); b.position.set(0, 1.3 + (S.hz - .5) * h, -15); b.renderOrder = -2; s.add(b);
-  _fade = _fade || canvasTex(4, 256, (c, a, d) => { const q = c.createLinearGradient(0, 0, 0, d); q.addColorStop(0, '#000'); q.addColorStop(.42, '#fff'); q.addColorStop(1, '#fff'); c.fillStyle = q; c.fillRect(0, 0, a, d); });
-  const fg = new T.PlaneGeometry(40, 17), f = new T.Mesh(fg, new T.MeshPhongMaterial({ map: artTex(S.fl, 7), alphaMap: _fade, color: S.tint, transparent: true, depthWrite: false, shininess: S.fl === 'f_marble' ? 60 : 12, specular: S.fl === 'f_marble' ? '#554a60' : '#221c18' })); f.rotation.x = -Math.PI / 2; f.position.set(0, 0, -3); f.receiveShadow = true; f.renderOrder = -1; s.add(f);
+  const fg = new T.PlaneGeometry(40, 32), f = new T.Mesh(fg, new T.MeshPhongMaterial({ map: artTex(S.fl, 9), color: S.tint, transparent: true, depthWrite: false, shininess: S.fl === 'f_marble' ? 60 : 12, specular: S.fl === 'f_marble' ? '#554a60' : '#221c18' })); f.material.onBeforeCompile = q => { // พื้นค่อย ๆ จางเข้าฉากหลัง
+    q.vertexShader = 'varying float vFar;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFar=position.y;'); q.fragmentShader = 'varying float vFar;\n' + q.fragmentShader.replace('#include <alphamap_fragment>', 'diffuseColor.a*=1.-smoothstep(8.5,14.9,vFar);'); };
+  f.rotation.x = -Math.PI / 2; f.position.set(0, 0, 4.5); f.receiveShadow = true; f.renderOrder = -1; s.add(f);
   const [mc, rate, vy] = S.mote; s.userData.tick.push(() => { if (Math.random() < rate) FX.p((Math.random() - .5) * 13, vy < 0 ? 4.5 : Math.random() * 2.5, -3 + Math.random() * 4, (Math.random() - .5) * .5, vy + Math.random() * .3, 0, mc, 3, .05 + Math.random() * .07); });
   // หรี่ฉากตอนปล่อยท่าพิเศษ ให้แสงอาคมเด่นเหมือนในชีต
   let D = 1, fl = 1; const tint = new T.Color(S.tint); s.userData.dim = (k, dt) => { D += (k - D) * Math.min(1, dt * 8); b.material.color.setScalar(D * fl); f.material.color.copy(tint).multiplyScalar(.25 + D * .75); }; s.userData.tick.push(() => s.userData.dim(D, 0));
