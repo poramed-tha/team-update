@@ -88,14 +88,18 @@ function heroMat(tex, o) {
   const m = new T.MeshPhongMaterial({ map: tex, skinning: !o.stiff, shininess: 46, specular: '#ffe2a0', side: T.DoubleSide }); m.userData.u = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = 'attribute float cloth;uniform float uT,uD;\n' + s.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+    s.vertexShader = 'attribute float cloth;uniform float uT,uD;varying float vHd;\n' + s.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      vHd=0.;
+      #ifdef USE_SKINNING
+      vHd=dot(skinWeight,vec4(1.)-step(.5,abs(skinIndex-3.)));
+      #endif
       transformed.x+=sin(uT*2.6+position.y*6.+position.z*4.)*.04*cloth;transformed.z+=(cos(uT*2.1+position.y*5.+position.x*3.)*.04-uD)*cloth;transformed.y+=abs(uD)*.4*cloth;`);
-    s.fragmentShader = 'uniform float uF,uS,uH;uniform vec3 uR;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    s.fragmentShader = 'uniform float uF,uS,uH;uniform vec3 uR;varying float vHd;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       vec3 c0=diffuseColor.rgb;float mx=max(c0.r,max(c0.g,c0.b)),mn=min(c0.r,min(c0.g,c0.b));float gold=smoothstep(.12,.4,c0.g-c0.b)*smoothstep(.45,.8,c0.r);
-      if(uH>.5){float sat=mx-mn;float skin=smoothstep(.0,.12,c0.r-c0.g)*smoothstep(.45,.6,c0.g);diffuseColor.rgb=mix(c0.brg,c0,max(skin,max(gold,1.-smoothstep(.08,.2,sat))));}
+      if(uH>.5){float d=mx-mn,sa=d/(mx+.001),h=(c0.g-c0.b)/(d+.001),warm=step(c0.g,c0.r)*step(c0.b,c0.g),l=dot(c0,vec3(.3,.59,.11));float au=warm*smoothstep(.5,.66,sa)*smoothstep(.36,.5,h)*smoothstep(.35,.55,mx);float red=smoothstep(.1,.2,d)*(1.-warm*smoothstep(.14,.26,h))*step(c0.g,mx-.02);diffuseColor.rgb=mix(mix(mix(c0,c0.bgr,red),vec3(.8,.95,1.2)*l*1.05,au),c0,smoothstep(.3,.7,vHd));}
       if(uS>.5){float l=dot(c0,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(.05,.02,.1),vec3(.42,.24,.72),l*l);gold=0.;}`)
       .replace('#include <specularmap_fragment>', 'float specularStrength=.04+gold*.55;')
-      .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `float fr=pow(1.-min(1.,abs(dot(normalize(vViewPosition),normal))),3.);outgoingLight+=uR*fr*(.38+uS*.9);outgoingLight=mix(outgoingLight,vec3(1.,.97,.9),uF*.6);gl_FragColor=vec4(outgoingLight,diffuseColor.a);`);
+      .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `float fr=pow(1.-min(1.,abs(dot(normalize(vViewPosition),normal))),3.);outgoingLight+=uR*fr*(.38*(1.-.75*smoothstep(.3,.7,vHd))+uS*.9);outgoingLight=mix(outgoingLight,vec3(1.,.97,.9),uF*.6);gl_FragColor=vec4(outgoingLight,diffuseColor.a);`);
   }; return m;
 }
 // ---------- อาวุธ (แกนยาวชี้ +z จุดจับอยู่ที่ 0) ----------
