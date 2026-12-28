@@ -30,6 +30,7 @@ const Snd = (() => {
     parry: () => { tone(900, 1800, .22, .3, 'triangle'); tone(1350, 2700, .3, .2); }, dash: () => hiss(.18, .2, 700),
     cast: () => { tone(200, 900, .5, .25, 'sawtooth'); hiss(.5, .2, 1800); }, boom: () => { tone(90, 22, .8, 1); hiss(.6, .7, 420, 'lowpass'); },
     zap: () => { hiss(.18, .6, 4200, 'highpass'); tone(1400, 90, .16, .2, 'sawtooth'); }, ult: () => { [220, 330, 440, 660].forEach((f, i) => tone(f, f * 1.5, .9, .16, 'sawtooth', ac.currentTime + i * .07)); tone(70, 25, 1, .9); },
+    splash: () => { hiss(.5, .5, 900, 'lowpass'); hiss(.35, .3, 2600); tone(320, 90, .3, .2); }, bow: () => { tone(300, 90, .12, .4, 'triangle'); hiss(.2, .35, 3200); }, chime: () => [880, 1320, 1760].forEach((f, i) => tone(f, f, .4, .1, 'sine', ac.currentTime + i * .05)),
     ui: () => tone(620, 880, .08, .14, 'triangle'), ko: () => { tone(80, 20, 1.4, 1); hiss(1, .6, 300, 'lowpass'); },
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .5, .22, 'triangle', ac.currentTime + i * .12)),
   };
