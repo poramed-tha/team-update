@@ -28,7 +28,7 @@ const ALT = { 'swipe.0': ['slam.0'], 'spinslash.0': ['slam.0'], raise: ['win'], 
 // RIG[id][ท่า] = พิกัดข้อต่อ (หน่วยตัวละคร) เรียงตาม JN; ภาพวาดทุกภาพถูกดัดตามโครงเดียวกันนี้ จึงขยับต่อเนื่องระหว่างท่าได้
 const JN = ['hips', 'sp', 'ch', 'hd', 'aN', 'eN', 'hN', 'aF', 'eF', 'hF', 'lN', 'kN', 'fN', 'lF', 'kF', 'fF', 'w0', 'w1'], JI = {}; JN.forEach((j, i) => { JI[j] = i; });
 const JP = [-1, 0, 1, 2, 2, 4, 5, 2, 7, 8, 0, 10, 11, 0, 13, 14, 6, 16], JV = [1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], NJ = 18; // JV = เลื่อนเป็นเวกเตอร์ นอกนั้นหมุนเป็นมุม
-const RIG = {}; function heroRig(d) { for (const id in d) { RIG[id] = {}; for (const n in d[id]) RIG[id][n] = Float32Array.from(d[id][n], v => v / 1000); } }
+const RIG = {}; function heroRig(d) { for (const id in d) { RIG[id] = {}; for (const n in d[id]) RIG[id][n] = Float32Array.from(d[id][n], v => v / 1000); const ro = RIG[id]; for (const [n, b, k] of [['cross.0', 'idle', .5], ['thrust.0', 'idle', .55], ['knee.0', 'idle', .5], ['jab.0', 'idle', .7], ['slashB.0', 'idle', .7], ['elbow.0', 'idle', .6], ['swipe.0', 'slam.0', .1], ['spinslash.0', 'slam.0', .1]]) for (let i = 0; i < NJ * 2; i++) ro[n][i] = ro[b][i] + (ro[n][i] - ro[b][i]) * k; /* ง้างไม่เกินที่ภาพรับได้ */ for (const n in ro) { const r = ro[n]; r.up = /\.0$/.test(n) && n !== 'dive.0' ? Math.max(0, Math.min(r[25], r[31]) - .17) : 0; } } } // up = ส่วนที่ลอยจากพื้นตอนง้าง
 const GX = 24, GY = 32, NV = (GX + 1) * (GY + 1), GUV = new Float32Array(NV * 2), GI = []; for (let y = 0; y <= GY; y++) for (let x = 0; x <= GX; x++) { const i = y * (GX + 1) + x; GUV[i * 2] = x / GX; GUV[i * 2 + 1] = y / GY; if (x < GX && y < GY) GI.push(i, i + 1, i + GX + 1, i + 1, i + GX + 2, i + GX + 1); }
 // กระดูก: [ต้น, ปลาย, รัศมี, น้ำหนัก, มุมบิดสูงสุด, ต่อปลาย]
 const BONE = [[0, 2, .2, .3, 1.3, 0], [2, 3, .17, 1, .5, .3], [4, 5, .08, 1, 2.1, 0], [5, 6, .08, 1.2, 2.6, .1], [7, 8, .08, 1, 1.9, 0], [8, 9, .08, 1.2, 2.4, .1], [10, 11, .12, .8, .9, 0], [11, 12, .1, 1, .9, 0], [13, 14, .12, .8, .9, 0], [14, 15, .1, 1, .9, 0], [12, 12, .13, 1.5, 1, 0], [15, 15, .13, 1.5, 1, 0]], NB = BONE.length;
@@ -77,7 +77,7 @@ if(uH>.5){float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),d=mx-mn,sa=d/(
 float au=w*smoothstep(.5,.66,sa)*smoothstep(.36,.5,h)*smoothstep(.35,.55,mx),rd=smoothstep(.1,.2,d)*(1.-w*smoothstep(.14,.26,h))*step(c.g,mx-.02);
 c=mix(mix(mix(c,c.bgr,rd),vec3(.8,.95,1.2)*l*1.05,au),c0,1.-smoothstep(uHd.z*.8,uHd.z,distance(vP,uHd.xy)));}
 if(uSh>.5){float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(.05,.02,.1),vec3(.5,.28,.86),l*l*1.3);float e=1.-smoothstep(.0,1.,min(min(texture2D(map,vU+vec2(.006,0.)).a,texture2D(map,vU-vec2(.006,0.)).a),texture2D(map,vU+vec2(0.,.006)).a));c+=uR*e*.8;}
-c=mix(c*uAm,vec3(1.,.97,.9),uF*.65);gl_FragColor=vec4(c,t.a*uA);}`;
+c=mix(c*uAm,vec3(1.,.97,.9),uF*.42);gl_FragColor=vec4(c,t.a*uA);}`;
 const pick = (f, j) => f[7][j] || f[7].ch;
 class Model {
   constructor(id, opt = {}) {
@@ -91,7 +91,7 @@ class Model {
   put(m, f) { const F = this.D.fr[f], [s, x, y, w, h, ox, oy, , pu] = F, [W, Hh] = this.D.dim[s], u = m.u; u.map.value = this.D.tex[s]; u.uQ.value.set(-ox / pu, -(h - oy) / pu, w / pu, h / pu); u.uV.value.set(x / W, 1 - (y + h) / Hh, w / W, h / Hh); const q = pick(F, 'hd'); u.uHd.value.set((q[0] - ox) / pu, (oy - q[1]) / pu + .14, this.id === 'thot' ? .5 : .27, 0); m.f = f; }
   // เป้าหมายของข้อต่อในท่านี้ + การขยับตามธรรมชาติ (หายใจ โยกตัว วิ่ง)
   aim(P, dt) {
-    const R = RIG[this.id], g = this.G, f = P.f, t = this.time, A = R[P.a || f] || R.idle, B = P.a ? R[P.b] || R.idle : A, m = P.a ? P.m : 0; for (let i = 0; i < NJ * 2; i++) g[i] = A[i] + (B[i] - A[i]) * m;
+    const R = RIG[this.id], g = this.G, f = P.f, t = this.time, A = R[P.a || f] || R.idle, B = P.a ? R[P.b] || R.idle : A, m = P.a ? P.m : 0, fl = A.up + (B.up - A.up) * m; for (let i = 0; i < NJ * 2; i++) g[i] = A[i] + (B[i] - A[i]) * m - (i & 1 ? fl : 0);
     const mv = (l, x, y) => { for (const j of l) { g[JI[j] * 2] += x; g[JI[j] * 2 + 1] += y; } }, up = ['sp', 'ch', 'hd', 'aN', 'eN', 'hN', 'aF', 'eF', 'hF', 'w0', 'w1'];
     if (f === 'idle' && !P.a || f === 'block' || f === 'power' || f === 'win') { const q = f === 'idle' ? 1 : .55, b = Math.sin(t * 4.2), x = Math.sin(t * 2.1) * .022 * q, y = (-.022 + .022 * b) * q; mv(['hips', ...up, 'lN', 'lF'], x, y); mv(['kN', 'kF'], x * .5 + .012 * q, y * .4); const c = Math.sin(t * 4.2 - .7); mv(up.slice(1), .008 * c, .01 * c * q); mv(this.bow ? ['eN', 'hN'] : ['eN', 'hN', 'w0', 'w1'], .012 * Math.sin(t * 4.2 - 1.3), .018 * c * q); mv(this.bow ? ['eF', 'hF', 'w0', 'w1'] : ['eF', 'hF'], .016 * Math.sin(t * 4.2 - 1.7), .02 * Math.sin(t * 4.2 - 1.2) * q); mv(['w1'], 0, .03 * Math.sin(t * 4.2 - 2) * q); }
     else if (f === 'dashF' || f === 'dashB') { this.ph += dt * 15; for (const [h, k, e, z] of [['lN', 'kN', 'fN', 1], ['lF', 'kF', 'fF', -1]]) { const w = Math.sin(this.ph) * z * .34, X = g[JI[h] * 2], Y = g[JI[h] * 2 + 1], c = Math.cos(w), n = Math.sin(w); for (const j of [k, e]) { const i = JI[j] * 2, x = g[i] - X, y = g[i + 1] - Y; g[i] = X + c * x - n * y; g[i + 1] = Y + n * x + c * y; } } mv(this.bow ? ['eN', 'hN'] : ['eN', 'hN', 'w0', 'w1'], Math.sin(this.ph) * .06, 0); mv(['eF', 'hF'], -Math.sin(this.ph) * .07, 0); }
