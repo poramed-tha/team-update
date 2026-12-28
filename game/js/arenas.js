@@ -13,7 +13,7 @@ const ART = {}, artImg = {}; function artData(k, src) { ART[k] = src; const i = 
 const artT = {}, artTex = (k, rep) => { if (artT[k]) return artT[k]; const t = artT[k] = new T.Texture(artImg[k]); t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.repeat.set(rep, rep * .8); } const i = artImg[k]; if (i) { if (i.complete) t.needsUpdate = true; else i.addEventListener('load', () => { t.needsUpdate = true; }); } return t; };
 function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return new T.CanvasTexture(c); }
 function buildArena(id) {
-  const S = ARENAS[id], s = new T.Scene(); s.userData.tick = []; s.background = new T.Color(S.sky); s.fog = new T.Fog(S.fog, 14, 34);
+  const S = ARENAS[id], s = new T.Scene(); s.userData.tick = []; s.userData.amb = '#' + new T.Color('#ffffff').lerp(new T.Color(S.tint), .16).getHexString(); s.background = new T.Color(S.sky); s.fog = new T.Fog(S.fog, 14, 34);
   s.add(new T.HemisphereLight(S.key, S.amb, .64)); const L = new T.DirectionalLight(S.key, .62); L.position.set(-3, 7, 6); L.castShadow = true; L.shadow.mapSize.set(1024, 1024); Object.assign(L.shadow.camera, { left: -7, right: 7, top: 6, bottom: -3, near: 1, far: 20 }); L.shadow.bias = -.003; L.shadow.radius = 3; s.add(L);
   const R = new T.DirectionalLight(S.rim, .55); R.position.set(4, 4, -7); s.add(R);
   // ฉากหลังโค้งเล็กน้อย ให้มีมิติเวลากล้องเลื่อน
