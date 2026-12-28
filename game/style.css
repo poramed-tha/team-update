@@ -65,3 +65,8 @@ svg.ic{width:22px;height:22px;fill:currentColor;display:block}
 @media(max-width:420px){.hp .n{font-size:14px}.pad button{width:60px;height:60px;font-size:14px}.pad .big{width:80px;height:80px}.pad>div{gap:7px}.pad{padding:0 10px}}
 @media(prefers-reduced-motion:reduce){.banner,.pad .spb.l3{animation:none}}
 .banner.mv{top:max(17%,112px);right:auto;font-size:21px;padding:5px 26px;animation-duration:.18s}.banner.mv.r{left:auto;right:0}.banner.ult{top:auto;bottom:max(17%,112px);font-size:clamp(28px,7vw,54px);padding:4px 14px}
+/* ผู้เล่น 2 คน */
+.title .two{grid-column:1/-1}.score{font-size:52px;line-height:1.1}
+.pad.pad2{gap:14px}.pad2>div{display:grid;grid-template-columns:repeat(3,minmax(0,68px));gap:8px}.pad2 button{width:100%;height:auto;aspect-ratio:1;min-height:0;font-size:14px;padding:0}.pad2 .hit{background:rgba(232,53,63,.92)}.pad2>div+div button{border-color:var(--sun)}.pad2 .spb.l3{border-color:var(--hot)}
+@media(orientation:landscape) and (max-height:620px){.pad2>div{grid-template-columns:repeat(3,58px)}}
+.panel .btn.b,.box .btn.b{background:#14707c}.pad2 .spb{opacity:.85}.pips{color:var(--sun);font-size:18px;line-height:1;letter-spacing:2px}

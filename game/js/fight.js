@@ -6,7 +6,7 @@ class Fighter {
     const h = this.h = H[spec.id]; this.F = F; this.side = side; this.lv = spec.lv || 1; this.shadow = spec.shadow; const k = 1 + .11 * (this.lv - 1);
     this.max = Math.round(BASE_HP * h.hp * k * (spec.hpK || 1)); this.hp = spec.hp ? Math.min(this.max, spec.hp) : this.max; this.atk = BASE_ATK * h.atk * k * (spec.atkK || 1);
     this.x = side * -1.9; this.dir = side; this.pow = spec.pow || 0; this.st = 'idle'; this.t = 0; this.v = 0; this.stat = {}; this.shield = 0; this.shT = 4; this.combo = 0; this.best = 0; this.cT = 0; this.hits = 0; this.inv = 0; this.blk = false; this.blkT = 9; this.safe = 0; this.chain = 0; this.buf = null; this.crit = 0; this.taken = 0;
-    this.m = new Model(spec.id, { shadow: spec.shadow }); this.m.mirror = side < 0; this.m.root.rotation.y = side * Math.PI / 2; this.m.root.position.x = this.x;
+    this.m = new Model(spec.id, { shadow: spec.shadow, alt: spec.alt }); this.m.mirror = side < 0; this.m.root.rotation.y = side * Math.PI / 2; this.m.root.position.x = this.x;
   }
   get foe() { return this.side > 0 ? this.F.b : this.F.a; }
   get gap() { return Math.abs(this.foe.x - this.x); }
@@ -134,7 +134,7 @@ class AI {
 class Fight {
   constructor(o) { // {arena, a, b, ai, auto}
     this.opt = o; this.rng = Math.random; this.scene = o.scene || buildArena(o.arena); FX.attach(this.scene); this.ev = []; this.q = []; this.time = 99; this.stop = 0; this.shake = 0; this.on = false; this.slow = 1; this.cine = null; this.clock = 0; this.over = null; this.overT = 0;
-    this.a = new Fighter(this, o.a, 1); this.b = new Fighter(this, o.b, -1); this.scene.add(this.a.m.root, this.b.m.root); this.ai = [new AI(this.b, o.ai)]; if (o.auto) this.ai.push(new AI(this.a, o.auto));
+    this.a = new Fighter(this, o.a, 1); this.b = new Fighter(this, o.b, -1); this.scene.add(this.a.m.root, this.b.m.root); this.ai = o.two ? [] : [new AI(this.b, o.ai)]; if (o.auto) this.ai.push(new AI(this.a, o.auto));
   }
   emit(k, d) { this.ev.push([k, d]); }
   later(t, fn) { this.q.push({ t, fn }); }
@@ -144,7 +144,8 @@ class Fight {
     if (this.over) { this.overT += raw; if (this.overT > .9) this.slow = Math.min(1, this.slow + raw * 2); const w = this.over === 'win' ? this.a : this.b; if (this.overT > 1.7 && w.st !== 'win') w.set('win'); }
     const dt = Math.min(.05, raw) * this.slow;
     if (this.cine) { this.cine.t -= dt; const c = this.cine.f; c.update(dt); if (this.cine.t <= 0) this.cine = null; this.place(); return FX.update(dt); }
-    if (this.on) { this.time -= dt; if (this.time <= 0) { this.time = 0; const l = this.a.hp / this.a.max >= this.b.hp / this.b.max ? this.b : this.a; l.hp = 0; l.set('ko'); this.ko(l); } for (const a of this.ai) a.update(dt); }
+    if (this.on) { this.time -= dt; if (this.time <= 0 && this.opt.two && Math.abs(this.a.hp / this.a.max - this.b.hp / this.b.max) < .001) { this.time = 10; for (const f of [this.a, this.b]) this.emit('word', { f, w: 'ต่อเวลา!', c: '#ffc21a' }); }
+      if (this.time <= 0) { this.time = 0; const l = this.a.hp / this.a.max >= this.b.hp / this.b.max ? this.b : this.a; l.hp = 0; l.set('ko'); this.ko(l); } for (const a of this.ai) a.update(dt); }
     this.q = this.q.filter(e => (e.t -= dt) > 0 || (this.on && e.fn(), false));
     this.a.update(dt); this.b.update(dt); this.place(); FX.update(dt);
   }

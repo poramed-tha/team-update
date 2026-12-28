@@ -81,6 +81,7 @@ class Model {
   mat(c, glow) {
     const k = c + (glow || ''); if (this.mats[k]) return this.mats[k];
     const col = new T.Color(c); if (this.opt.shadow) col.lerp(SKINC.set('#2a1145'), .82);
+    if (this.opt.alt && c !== this.B.skin && c !== this.B.face) col.offsetHSL(.42, 0, 0); // ชุดสีสำรองของผู้เล่น 2 เมื่อเลือกตัวซ้ำกัน
     const m = glow ? new T.MeshBasicMaterial({ color: this.opt.shadow ? '#d06bff' : c }) : new T.MeshToonMaterial({ color: col, gradientMap: ramp });
     if (this.opt.shadow && !glow) m.emissive.set('#1b0833'); m.userData.em = m.emissive ? m.emissive.clone() : null; return this.mats[k] = m;
   }
