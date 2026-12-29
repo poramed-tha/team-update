@@ -34,4 +34,4 @@ const SAYH = 'สวัสดี{p} ยินดีต้อนรับสู�
 const vkey = (who, raw) => { let h = 2166136261; for (const c of raw) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return who + '.' + h.toString(36); };
 // ผลสอบ (ชื่อวิชาเปลี่ยนได้ เสียงพากย์จึงไม่เอ่ยชื่อวิชา)
 const SAYE = ['ผ่านแล้ว{p}! ผ่านแล้ว! ดีใจที่สุดเลย!', 'ยังไม่ผ่าน{p}…ขาดอีกนิดเดียวเอง'];
-CASTS.sc.forEach((w, i) => SCN[i].w = w); CASTS.ac.forEach((w, i) => ACTS[i].w = w);
+CASTS.sc.forEach((w, i) => SCN[i].w = w); CASTS.ac.forEach((w, i) => ACTS[i].ca = w);

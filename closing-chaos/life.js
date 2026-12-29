@@ -53,7 +53,7 @@ const ACTS = [ // ชื่อ, รายละเอียด, ราคาต�
   { n: 'พบสรรพากรพื้นที่ คลินิกภาษี', d: 'จรรยาบรรณขึ้น ความเสี่ยงงานผิดลดลงสองสัปดาห์', p: 0, c: 0, w: 25, e: { e: 4, r: 1 }, z: 0, k: 'nt', fx: 14, l: [['niti', 'ถามก่อนยื่น ดีกว่าแก้หลังยื่นนะครับ', 'smile'], ['x', 'จดไว้เต็มสมุดเลย{p}', 'happy']] }
 ];
 const actCost = a => a.c + a.p * S.staff.length, actOk = i => (S.day | 0) >= (S.acd[i] || 0);
-function doAct(i) { const a = ACTS[i], c = actCost(a); if (!actOk(i) || cash() < c || S.staff.length < 2) return 0; if (c) spendRaw(c, a.cl ? 5030 : 5080, a.n); S.acd[i] = (S.day | 0) + a.w; const { ...e } = a.e; effect(e); S.ten = clamp(S.ten - a.z, 0, 100); S.st[a.k]++; if (a.ld && rnd() < a.ld) addLead([1, 2, 3], 'มีเพื่อนนักบัญชีแนะนำมา'); if (a.fx) S.safe = (S.day | 0) + a.fx; if (a.off) S.staff.forEach(s => { s.en = 100; s.away = s.away || { e: (S.day | 0) + 2, k: 'out' }; s.job = null; }); HOOK.scene({ t: a.n, l: a.l, w: a.w }); checkStory(); return 1; }
+function doAct(i) { const a = ACTS[i], c = actCost(a); if (!actOk(i) || cash() < c || S.staff.length < 2) return 0; if (c) spendRaw(c, a.cl ? 5030 : 5080, a.n); S.acd[i] = (S.day | 0) + a.w; const { ...e } = a.e; effect(e); S.ten = clamp(S.ten - a.z, 0, 100); S.st[a.k]++; if (a.ld && rnd() < a.ld) addLead([1, 2, 3], 'มีเพื่อนนักบัญชีแนะนำมา'); if (a.fx) S.safe = (S.day | 0) + a.fx; if (a.off) S.staff.forEach(s => { s.en = 100; s.away = s.away || { e: (S.day | 0) + 2, k: 'out' }; s.job = null; }); HOOK.scene({ t: a.n, l: a.l, w: a.ca }); checkStory(); return 1; }
 // ---------- บทเหตุการณ์ ----------
 // ชนิด: con ขัดแย้งในทีม, job ปัญหางานบัญชี, meet การพบปะ | n = ทีมขั้นต่ำ
 const SCN = [
