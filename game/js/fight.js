@@ -32,7 +32,7 @@ class Fighter {
     if (c === 'heavy') { if (canChain) { const n = this.chain; this.start(['sweep', 'sweep', 'uppercut', 'slam'][n] || 'slam', ['low', 'low', 'launch', 'ender'][n] || 'ender'); this.chain = n === 2 ? 1 : 9; return true; } if (!this.free) return false; this.set('charge', { cd: .34 / this.spd }); return true; }
     if (c === 'low') { if (!(this.free || canChain)) return false; this.start('sweep', 'low'); this.chain = 9; return true; }
     if (c === 'launch') { if (!(this.free || canChain)) return false; this.start('uppercut', 'launch'); this.chain = 1; return true; }
-    if (c === 'jump') { if (!(this.free || this.st === 'fwd' || (this.st === 'atk' && this.landed && this.y <= 0))) return false; const v = this.st === 'fwd' ? this.dir * 6 : this.st === 'atk' ? 0 : this.dir * 2.2; this.set('jump'); this.v = v; this.vy = 6.6; this.y = .01; this.sfx('jump'); FX.dust(this.x, 0, 6); FX.ring(V().set(this.x, .05, 0), '#ffffff', 1.1); return true; }
+    if (c === 'jump') { if (!(this.free || this.st === 'fwd' || (this.st === 'atk' && this.landed && this.y <= 0))) return false; const v = this.st === 'fwd' ? this.dir * 6 : this.st === 'atk' ? 0 : this.dir * 2.2; this.set("jump"); this.spj = 0; this.v = v; this.vy = 6.6; this.y = .01; this.sfx('jump'); FX.dust(this.x, 0, 6); FX.ring(V().set(this.x, .05, 0), '#ffffff', 1.1); return true; }
     if (c === 'back') { if (!(this.free || (this.st === 'atk' && this.landed && this.y <= 0))) return false; this.set('back'); this.inv = .26; this.sfx('dash'); FX.dust(this.x, -this.dir, 5); return true; }
     // พุ่งตอนประชิด = จับทุ่ม (ทะลุการ์ด)
     if (c === 'fwd') { if (!this.free) return false; if (this.gap < 1.45) { this.set('grab', { landed: false, done: false }); this.sfx('swing'); return true; } this.set('fwd'); this.sfx('dash'); FX.dust(this.x, this.dir, 5); return true; }
@@ -81,21 +81,21 @@ class Fighter {
   }
   damage(d, by, soft) {
     if (this.shield > 0) { const s = Math.min(this.shield, d); this.shield -= s; d -= s; } if (this.F.tut && this.side > 0) d = Math.min(d, this.hp - 1);
-    this.hp = Math.max(0, this.hp - d); this.taken += d; if (!this.dead && !this.lowSaid && this.hp < this.max * .3) { this.lowSaid = 1; this.F.emit('line', { f: this, k: 'l' }); } if (this.dead) { this.blk = false; this.set('ko'); this.v = -this.dir * 5; this.vy = 4.5; this.y = Math.max(this.y, .02); this.F.ko(this); }
+    this.hp = Math.max(0, this.hp - d); this.taken += d; this.wd = (this.wd || 0) + d; if (!soft && this.wd > this.max * .075) { this.m.hurt(Math.random() < .34 ? 0 : 1 + (Math.random() * 3 | 0), this.wd / this.max); this.wd = 0; } if (!this.dead && !this.lowSaid && this.hp < this.max * .3) { this.lowSaid = 1; this.F.emit('line', { f: this, k: 'l' }); } if (this.dead) { this.blk = false; this.set('ko'); this.v = -this.dir * 5; this.vy = 4.5; this.y = Math.max(this.y, .02); this.F.ko(this); }
   }
   // ฉากปิดท่าพิเศษ
   finish() {
     const s = this.s, f = this.foe, c = s.c || this.h.fx, d = this.dir, g = V().set(f.x, 0, 0), m = V().set(f.x, 1.2, .2), id = this.h.id, flip = d > 0 ? 0 : 1, F = this.F;
-    if (this.n === 3) { FX.vision(id, 3, V().set(f.x, 1.7, .55), 5.2, 1.1, { flip, over: 1, a: .6 }); F.shake = 1; F.flash = c; F.slow = .22; F.focus = { f, t: .8, k: 1 }; FX.ring(g, c, 6, 1, .7); FX.rocks(f.x, 12); Snd.play('boom'); }
+    if (this.n === 3) { FX.vision(this.m, V().set(f.x, 1.7, .55), 5.2, 1.1, { flip, over: 1, a: .6 }); F.shake = 1; F.flash = c; F.slow = .22; F.focus = { f, t: .8, k: 1 }; FX.ring(g, c, 6, 1, .7); FX.rocks(f.x, 12); Snd.play('boom'); }
     const e = s.end; if (!e) return; if (e === 'wave' || e === 'croc' || e === 'horse' || e === 'dragon') { FX.wave(f.x, d, c, this.n === 3 ? 10 : 6, this.n === 3 ? 3.2 : 1.9); this.sfx('splash'); }
-    if (e === 'croc' || e === 'horse') FX.vision(id, 1, V().set(f.x - d * 2.2, 1.6, .5), 5.2, .8, { flip, over: 1, move: d * 3.4 }); if (e === 'pillar') { FX.pillar(g, c, 1.1, .9); FX.spark(m, this.h.el, c, 16, 2); } if (e === 'lotus') { FX.sigil(g, 'lotus', c, 2.8, 1.4, 0, .5); FX.pillar(g, c, .8, .8); FX.float(m, 'petal', c, 26, 3.4, .3, 1.6, .7); FX.float(m, 'heart', '#ff7ac2', id === 'wan' ? 12 : 0, 2.8, .3, 1.3, .2); }
-    if (e === 'naga') { FX.vision(id, 2, V().set(f.x, 1.3, .5), 4.2, 1, { flip, over: 1 }); FX.pillar(g, c, .9, .8); } if (e === 'wind') { FX.sigil(g, 'wave', '#e8f7ff', 3.2, 1.1, 0, -7); FX.float(m, 'leaf', '#dff4ff', 20, 4.4, .2, 1.1, .4); } if (e === 'dragon') FX.float(m, 'note', c, 18, 3.4, .34, 1.4, .2);
+    if (e === 'croc' || e === 'horse') FX.vision(this.m, V().set(f.x - d * 2.2, 1.6, .5), 5.2, .8, { flip, over: 1, move: d * 3.4 }); if (e === 'pillar') { FX.pillar(g, c, 1.1, .9); FX.spark(m, this.h.el, c, 16, 2); } if (e === 'lotus') { FX.sigil(g, 'lotus', c, 2.8, 1.4, 0, .5); FX.pillar(g, c, .8, .8); FX.float(m, 'petal', c, 26, 3.4, .3, 1.6, .7); FX.float(m, 'heart', '#ff7ac2', id === 'wan' ? 12 : 0, 2.8, .3, 1.3, .2); }
+    if (e === 'naga') { FX.vision(this.m, V().set(f.x, 1.3, .5), 4.2, 1, { flip, over: 1 }); FX.pillar(g, c, .9, .8); } if (e === 'wind') { FX.sigil(g, 'wave', '#e8f7ff', 3.2, 1.1, 0, -7); FX.float(m, 'leaf', '#dff4ff', 20, 4.4, .2, 1.1, .4); } if (e === 'dragon') FX.float(m, 'note', c, 18, 3.4, .34, 1.4, .2);
   }
   spStep(dt) {
     const s = this.s, f = this.foe, F = this.F, c = s.c || this.h.fx, n3 = this.n === 3; if (this.phase === 'cast') {
       if (F.rng() < .8) { const a = F.rng() * 6.283; FX.p(this.x + Math.cos(a) * 1.1, .2 + F.rng() * 1.8, Math.sin(a) * 1.1, -Math.cos(a) * 2.2, 1, -Math.sin(a) * 2.2, c, .45, .24); }
       if (F.rng() < .16) FX.spark(V().set(this.x + (F.rng() - .5) * 1.6, .4 + F.rng(), .2), this.h.el, c, 1, .8);
-      if (this.t < this.cast) return; this.phase = 'go'; this.t = 0; this.nx = 0; const id = this.h.id, fw = this.dir > 0 ? 0 : 1; if (n3) { FX.vision(id, 1, V().set((this.x + f.x) / 2, 2, -1.6), 7.5, 1.1, { flip: fw, a: .6 }); if (s.k !== 'rush') FX.vision(id, 2, V().set(f.x, 1.5, -.9), 4.6, 1.5, { flip: fw, a: .55 }); } else if (this.n === 2) FX.vision(id, 1, V().set((this.x + f.x) / 2, 1.8, -1.4), 5.2, .95, { flip: fw, a: .75 }); if (s.k === 'beam') { Snd.play('boom'); const a = this.m.world('hN').setZ(0).setY(1.35), far = V().set(f.x + this.dir * 5, 1.3, 0); a.x += this.dir * .35; FX.beam(a, far, c, .13 * s.h + .25, this.n === 3 ? .5 : .32); }
+      if (this.t < this.cast) return; this.phase = 'go'; this.t = 0; this.nx = 0; const id = this.h.id, fw = this.dir > 0 ? 0 : 1; if (n3) { FX.vision(this.m, V().set((this.x + f.x) / 2, 2, -1.6), 7.5, 1.1, { flip: fw, a: .6 }); if (s.k !== 'rush') FX.vision(this.m, V().set(f.x, 1.5, -.9), 4.6, 1.5, { flip: fw, a: .55 }); } else if (this.n === 2) FX.vision(this.m, V().set((this.x + f.x) / 2, 1.8, -1.4), 5.2, .95, { flip: fw, a: .75 }); if (s.k === 'beam') { Snd.play('boom'); const a = this.m.world('hN').setZ(0).setY(1.35), far = V().set(f.x + this.dir * 5, 1.3, 0); a.x += this.dir * .35; FX.beam(a, far, c, .13 * s.h + .25, this.n === 3 ? .5 : .32); }
     }
     const each = s.d / s.h, sure = this.n === 3; const land = (x = {}) => { const end = this.i >= s.h; if (end) this.finish(); if (f.hitBy(this, each, { kind: 'sp', end, sure, low: s.k === 'quake', ...x }) && s.st && !(f.blk && !sure)) f.give(s.st); };
     if (s.k === 'rush') { if (this.gap > 1.35) { this.x += this.dir * Math.min(17 * dt, this.gap - 1.3); FX.p(this.x, .6 + F.rng() * .9, 0, 0, 0, 0, c, .35, .7); }
@@ -116,13 +116,13 @@ class Fighter {
     }
     if (this.buf && F.on && !this.dead && this.act(this.buf)) this.buf = null;
     let P = POSES.idle, k = 16; const S = this.st; if (this.tnt > 0) this.tnt -= dt;
-    if (S === 'idle' || S === 'block') { this.st = this.blk ? 'block' : 'idle'; P = this.blk ? POSES.block : POSES.idle; k = 22; if (F.tk && F.tk.f === this && F.tk.g) { const a = ANIMS[F.tk.g], q = F.tk.t / 1.7; if (q < 1) { P = sampleAnim(a, Math.min(q * 1.5, a.at / a.d + .14)); k = 14; } else P = POSES.stand; } else if (this.tnt > 0 && !this.blk) { P = sampleAnim(ANIMS[this.h.id === 'thot' || this.h.id === 'hanu' ? 'roar' : 'beckon'], 1 - this.tnt / 1.1); } }
+    if (S === 'idle' || S === 'block') { this.st = this.blk ? 'block' : 'idle'; P = this.blk ? POSES.block : F.ent > 0 && !F.on ? POSES.walk : POSES.idle; k = 22; if (F.tk && F.tk.f === this && F.tk.g) { const a = ANIMS[F.tk.g], q = F.tk.t / 1.7; if (q < 1) { P = sampleAnim(a, Math.min(q * 1.5, a.at / a.d + .14)); k = 14; } else P = POSES.stand; } else if (this.tnt > 0 && !this.blk) { P = sampleAnim(ANIMS[this.h.id === 'thot' || this.h.id === 'hanu' ? 'roar' : 'beckon'], 1 - this.tnt / 1.1); } }
     else if (S === 'fwd') { P = POSES.dashF; k = 24; this.v = this.dir * 9; if (this.t > .22 || this.gap < 1.3) this.set('idle', { v: 0 }); }
     else if (S === 'back') { P = POSES.dashB; k = 24; this.v = -this.dir * 8 * (1 - this.t / .34); if (this.t > .32) this.set('idle', { v: 0 }); }
     else if (S === 'lunge') { P = POSES.dashF; k = 26; this.v = this.dir * 11; if (this.gap < 1.55 || this.t > .5) { this.v = 0; this.start('lunge', 'light'); this.chain = 1; } }
     else if (S === 'charge') { P = POSES[this.h.heavy + '.0']; k = 20; if (F.rng() < .5) { const w = this.m.world('hN'); FX.p(w.x, w.y, w.z, 0, 1, 0, this.h.fx, .3, .35); } if (this.t > this.cd) this.start(this.h.heavy, 'heavy'); }
-    else if (S === 'jump') { P = POSES.jump; k = 24; if (this.y <= 0 && this.t > .1) { this.set('idle', { v: 0 }); FX.ring(V().set(this.x, .05, 0), '#ffffff', .8); } }
-    else if (S === 'air') { P = POSES.fall; k = 22; if (this.y <= 0 && this.t > .06) { this.jug = 0; this.set('fall'); this.t = .32; this.inv = 9; FX.rocks(this.x, 3); } }
+    else if (S === 'jump') { P = this.v * this.dir > 4 && !['thot', 'phip'].includes(this.h.id) || this.spj ? (this.spj = 1, POSES.spinjump) : POSES.jump; k = 24; if (this.y <= 0 && this.t > .1) { this.spj = 0; this.set('idle', { v: 0 }); FX.ring(V().set(this.x, .05, 0), '#ffffff', .8); } }
+    else if (S === 'air') { P = POSES.air; k = 22; if (this.y <= 0 && this.t > .06) { this.jug = 0; this.set('fall'); this.t = .4; this.inv = 9; FX.rocks(this.x, 3); } }
     else if (S === 'grab') { P = this.t < .13 ? POSES.dashF : this.landed ? POSES['slam.0'] : POSES.cast; k = 26; if (!this.done && this.t > .13) { this.done = true; const ok = this.gap < 1.6 && !f.up && !f.dead && f.inv <= 0 && !['sp', 'fall', 'back', 'air', 'jump'].includes(f.st); if (ok) { this.landed = true; f.blk = false; f.set('held'); F.stop = .06; this.sfx('grab'); } }
       if (this.landed && f.st === 'held') { const u = Math.min(1, (this.t - .13) / .28); f.x = this.x + this.dir * (1.1 - u * .5); f.y = u * 1.1; f.vy = 0; if (u >= 1) { this.start('slam', 'throw'); this.t = ANIMS.slam.at / this.spd * .8; this.done = true; this.landed = true; this.chain = 9; f.st = 'idle'; f.y = .9; F.emit('word', { f, w: 'จับทุ่ม!', c: '#ffb627' }); f.hitBy(this, 2.1, { kind: 'heavy', end: 1, sure: 1 }); if (!f.dead) { f.vy = 1; f.v = this.dir * 5.5; } FX.ring(V().set(f.x, .05, 0), this.h.fx, 2.6); FX.rocks(f.x, 7); Snd.play('boom'); F.shake = .6; } } else if (this.t > .5) this.set('idle'); }
     else if (S === 'held') { P = POSES.hit; k = 24; if (this.t > .7) this.set('idle'); }
@@ -137,7 +137,7 @@ class Fighter {
     else if (S === 'hit') { P = POSES[this.hv]; k = this.t < .16 ? 44 : 14; if (this.t > this.dur) this.set('idle'); }
     else if (S === 'bstun') { P = POSES.block; k = 30; if (this.t > this.dur) this.set('idle'); }
     else if (S === 'stun') { P = POSES.stun; k = 14; if (F.rng() < .25) { const w = this.m.world('hd'), a = this.t * 9; FX.p(w.x + Math.cos(a) * .3, w.y + .4, Math.sin(a) * .3, 0, 0, 0, '#ffe45c', .4, .22); } if (this.t > this.dur) this.set('idle'); }
-    else if (S === 'fall') { if (this.t < .32 || this.y > .1) { P = POSES.fall; k = 20; } else if (this.t < .75) { P = POSES.down; k = 24; if (!this.thud) { this.thud = 1; this.sfx('thud'); if (!this.dead && F.on && f.free && (F.tntT || 0) < F.clock) { F.tntT = F.clock + 11; f.tnt = 1.1; F.emit('line', { f, k: 't' }); } FX.dust(this.x, 0, 9, 1.4); F.shake = Math.max(F.shake, .25); } } else { P = POSES.block; k = 12; if (this.t > 1.05) { this.thud = 0; this.jug = 0; this.set('idle'); this.inv = .25; } } }
+    else if (S === 'fall') { if (this.t < .4 || this.y > .1) { P = POSES.fall; k = 20; } else if (this.t < .8) { P = POSES.down; k = 24; if (!this.thud) { this.thud = 1; this.sfx('thud'); if (!this.dead && F.on && f.free && (F.tntT || 0) < F.clock) { F.tntT = F.clock + 11; f.tnt = 1.1; F.emit('line', { f, k: 't' }); } FX.dust(this.x, 0, 9, 1.4); F.shake = Math.max(F.shake, .25); } } else { P = POSES.getup; k = 12; if (this.t > 1.45) { this.thud = 0; this.jug = 0; this.set('idle'); this.inv = .25; } } }
     else if (S === 'ko') { P = this.t < .4 || this.y > .12 ? POSES.fall : POSES.down; k = 15; }
     else if (S === 'win') { P = POSES.win; k = 7; }
     if (!['fwd', 'back', 'lunge', 'jump'].includes(this.st)) this.v *= Math.exp(-6 * dt); this.x += this.v * dt; this.m.lift = this.y / this.m.B.h; this.m.update(dt, P, k); { const l = S === 'atk' && this.an ? this.an.lim : 'eN', wpn = l === 'eN' && this.h.wp && this.h.wp !== 'bow', on = (S === 'atk' && this.an && this.t < this.an.d * .62 && this.t > this.an.at * .35) || (S === 'sp' && this.phase === 'go'); if (l !== this.tl) { this.tl = l; this.tr.cut(); } this.m.world(l === 'kN' ? 'kN' : l === 'eF' ? 'eF' : wpn ? 'hN' : 'eN', this.t0); if (wpn) this.m.tip(this.t1); else this.m.world(l === 'kN' ? 'fN' : l === 'eF' ? 'hF' : 'hN', this.t1); this.tr.push(this.t0, this.t1, on); }
@@ -165,7 +165,7 @@ class AI {
 }
 class Fight {
   constructor(o) { // {arena, a, b, ai, auto}
-    this.opt = o; this.rng = Math.random; this.scene = o.scene || buildArena(o.arena); FX.attach(this.scene); this.ev = []; this.q = []; this.time = 99; this.stop = 0; this.shake = 0; this.on = false; this.slow = 1; this.cine = null; this.clock = 0; this.over = null; this.overT = 0;
+    this.opt = o; this.rng = Math.random; this.scene = o.scene || buildArena(o.arena); FX.attach(this.scene); this.ev = []; this.q = []; this.time = 99; this.stop = 0; this.shake = 0; this.on = false; this.slow = 1; this.cine = null; this.clock = 0; this.ent = 1; this.over = null; this.overT = 0;
     this.a = new Fighter(this, o.a, 1); this.b = new Fighter(this, o.b, -1); this.scene.add(this.a.m.root, this.b.m.root, this.a.tr.m, this.b.tr.m); this.ai = o.two ? [] : [new AI(this.b, o.ai)]; if (o.auto) this.ai.push(new AI(this.a, o.auto));
   }
   emit(k, d) { this.ev.push([k, d]); }
@@ -173,6 +173,7 @@ class Fight {
   ko(f) { if (this.over) return; this.over = f === this.a ? 'lose' : 'win'; this.on = false; this.q = []; this.slow = .22; this.shake = 1; this.emit('ko', { win: this.over === 'win' }); Snd.play('ko'); }
   update(raw) {
     this.hold = Math.max(0, (this.hold || 0) - raw); const n = Math.max(...[this.a, this.b].map(f => f.st === 'sp' ? f.n : 0)); if (n === 3) this.hold = .7; if (this.scene.userData.dim) this.scene.userData.dim(this.hold > 0 ? .3 : n === 2 ? .34 : n ? .46 : 1, raw);
+    if (this.ent > 0) this.ent -= raw / 1.25;
     this.clock += raw; this.shake = Math.max(0, this.shake - raw * 2.6); this.punch = Math.max(0, (this.punch || 0) - raw * 3.2); if (this.stop > 0) { this.stop -= raw; return FX.update(raw * .4); }
     if (this.over) { this.overT += raw; if (this.overT > .9) this.slow = Math.min(1, this.slow + raw * 2); const w = this.over === 'win' ? this.a : this.b; if (this.overT > 1.7 && w.st !== 'win') w.set('win'); }
     const dt = Math.min(.05, raw) * this.slow;
@@ -189,7 +190,7 @@ class Fight {
     const { a, b } = this, need = GAP - (b.x - a.x); const held = a.st === 'held' || b.st === 'held'; if (need > 0 && !a.dead && !b.dead && !held) { a.x -= need / 2; b.x += need / 2; }
     a.x = Math.max(-HALF, Math.min(HALF - GAP, a.x)); b.x = Math.min(HALF, Math.max(-HALF + GAP, b.x)); if (b.x - a.x > 6) { const o = b.x - a.x - 6; a.x += o / 2; b.x -= o / 2; }
     if (b.x - a.x < GAP && !a.dead && !b.dead && !held) { if (a.x <= -HALF) b.x = a.x + GAP; else a.x = b.x - GAP; }
-    a.m.root.position.x = a.x; b.m.root.position.x = b.x; for (const f of [a, b]) f.m.root.rotation.y = f.dir * Math.PI / 2 * (f.st === 'win' ? .45 : 1);
+    const en = this.on ? 0 : Math.max(0, this.ent) * 1.7; a.m.root.position.x = a.x - en; b.m.root.position.x = b.x + en; for (const f of [a, b]) f.m.root.rotation.y = f.dir * Math.PI / 2 * (f.st === "win" ? .45 : .84);
   }
   dispose() { FX.clear(); for (const f of [this.a, this.b]) { this.scene.remove(f.m.root, f.tr.m); f.m.dispose(); f.tr.dispose(); } this.scene.traverse(o => { if (o.isMesh && !Object.values(GEO).includes(o.geometry) ) o.geometry.dispose(); }); }
 }

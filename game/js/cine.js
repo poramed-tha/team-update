@@ -1,88 +1,84 @@
-// ฉากท่าไม้ตาย: ภาพ 4 ช็อตจากสตอรี่บอร์ดของแต่ละตัว + แผนที่ความลึก → กล้องเคลื่อน 2.5 มิติแบบสโลว์โมชัน
-// FEAT[id] = จุดเด่นของช็อต 1-3 ที่กล้องซูมเข้าไปหา [x,y,ซูม]
-// CAM[id] = 4 ช็อต [x0,y0,ซูม0, x1,y1,ซูม1, เอียง(องศา), แรงลึก]  พิกัด 0..1 นับจากซ้ายบน
-const CAM = {
-  krai: [[.46, .32, 2.1, .56, .4, 1.2, -4, 1], [.45, .4, 1.12, .68, .42, 1.75, 2, 1.2], [.42, .42, 1.75, .66, .5, 1.3, -3, 1.3], [.57, .4, 2.3, .55, .55, 1.03, 0, 1.3]],
-  phaen: [[.3, .82, 2, .52, .38, 1.55, -5, 1], [.55, .55, 1.9, .52, .5, 1.08, 5, 1.2], [.57, .7, 1.9, .57, .42, 1.12, 0, 1.2], [.62, .24, 2.1, .55, .5, 1.03, 0, 1.3]],
-  thot: [[.52, .3, 2.2, .5, .38, 1.06, 3, 1], [.49, .72, 2, .5, .4, 1.08, 0, 1.3], [.52, .75, 1.6, .52, .4, 1.2, -2, 1.4], [.51, .2, 2, .51, .55, 1.03, 0, 1.3]],
-  sida: [[.42, .34, 2.1, .62, .42, 1.3, -2, 1], [.52, .85, 2.2, .52, .5, 1.08, 6, 1.2], [.32, .66, 1.6, .56, .55, 1.12, -2, 1.2], [.52, .7, 2.2, .52, .5, 1.03, 0, 1.3]],
-  rama: [[.36, .34, 2.1, .6, .38, 1.15, -3, 1], [.48, .72, 2, .47, .45, 1.1, 0, 1.2], [.28, .66, 1.9, .74, .3, 1.55, 6, 1.6], [.5, .5, 2.3, .5, .5, 1.03, 0, 1.3]],
-  lak: [[.45, .32, 2.1, .6, .38, 1.2, -3, 1], [.22, .72, 1.8, .7, .34, 1.4, 3, 1.4], [.5, .4, 1.8, .5, .48, 1.12, -4, 1.3], [.5, .35, 2.3, .5, .52, 1.03, 0, 1.3]],
-  aphai: [[.4, .32, 2.1, .54, .36, 1.15, -3, 1], [.3, .62, 1.5, .62, .36, 1.35, 3, 1.5], [.5, .5, 1.95, .52, .5, 1.1, 8, 1.3], [.24, .32, 2.1, .5, .5, 1.03, 0, 1.4]],
-  phip: [[.34, .34, 2.1, .52, .38, 1.15, -2, 1], [.5, .7, 2.1, .5, .5, 1.05, 9, 1.1], [.5, .72, 1.8, .5, .5, 1.12, 0, 1.3], [.5, .66, 2.2, .5, .5, 1.03, 0, 1.3]],
-  wan: [[.42, .32, 2.1, .54, .4, 1.15, 3, 1], [.5, .55, 2, .5, .45, 1.08, 0, 1.4], [.34, .5, 1.7, .56, .5, 1.12, -3, 1.3], [.53, .34, 2.4, .5, .52, 1.03, 0, 1.3]],
-  sud: [[.5, .66, 1.9, .54, .5, 1.12, -3, 1.1], [.8, .3, 2.1, .55, .48, 1.1, 2, 1.3], [.45, .4, 1.9, .6, .46, 1.18, -3, 1.4], [.46, .4, 2, .5, .52, 1.03, 0, 1.4]],
-  hanu: [[.56, .24, 2.1, .48, .34, 1.08, 3, 1.1], [.54, .24, 1.8, .6, .34, 1.06, -5, 1.5], [.3, .24, 1.6, .58, .32, 1.06, 3, 1.4], [.5, .8, 2.2, .5, .5, 1.03, 0, 1.4]],
-  inda: [[.36, .32, 2.1, .58, .38, 1.2, 3, 1], [.5, .82, 2, .5, .45, 1.08, 0, 1.3], [.2, .62, 1.9, .66, .42, 1.3, 5, 1.6], [.5, .66, 2.3, .5, .5, 1.03, 0, 1.3]],
-};
-const FEAT = {
-  krai: [[.84, .38, 1.75], [.66, .42, 1.6], [.7, .55, 1.6]], phaen: [[.52, .5, 1.6], [.55, .55, 1.55], [.57, .34, 1.7]], thot: [[.52, .32, 1.75], [.49, .24, 1.7], [.52, .3, 1.7]], sida: [[.72, .36, 1.6], [.52, .62, 1.6], [.58, .62, 1.6]],
-  rama: [[.8, .4, 1.6], [.48, .3, 1.7], [.84, .26, 1.7]], lak: [[.78, .58, 1.65], [.76, .28, 1.7], [.55, .36, 1.6]], aphai: [[.52, .46, 1.7], [.78, .24, 1.6], [.52, .5, 1.6]], phip: [[.62, .34, 1.55], [.5, .6, 1.75], [.5, .5, 1.6]],
-  wan: [[.72, .56, 1.6], [.5, .45, 1.7], [.57, .55, 1.55]], sud: [[.62, .3, 1.55], [.82, .3, 1.7], [.78, .36, 1.6]], hanu: [[.56, .24, 1.8], [.58, .2, 1.65], [.52, .26, 1.6]], inda: [[.8, .52, 1.65], [.5, .34, 1.6], [.86, .3, 1.7]],
-};
-// 5 จังหวะ: ภาพ 1 → ภาพ 2 → ตัวละครออกท่าเต็มจอ → ภาพ 3 → ภาพปิดท่า (วินาที)
-const DUR = [1.75, 1.5, 2.1, 1.45, 1.9], PIC = [0, 1, 2, 2, 3], CINE = DUR.reduce((a, b) => a + b, 0);
+// ฉากท่าไม้ตาย 3 มิติ: กล้องวนรอบตัวละครจริงแบบสโลว์โมชัน 5 จังหวะ
+// หน้า → รวมพลัง → กระโดดหมุน 360° → ฟาดใส่คู่ต่อสู้ → ปิดท่า
+const DUR = [1.75, 1.5, 2.1, 1.45, 1.9], CINE = DUR.reduce((a, b) => a + b, 0);
+// ท่ากระโดดหมุนประจำตัว และท่าปิดฉาก
+const LEAP = { krai: 'spinkick', sud: 'flip', phaen: 'spinslash', wan: 'twirl', aphai: 'twirl', hanu: 'flip', lak: 'spinjump', sida: 'twirl', phip: 'spinjump', rama: 'spinjump', inda: 'flip', thot: 'leapslam' };
 const Cine = (() => {
-  const sc = new T.Scene(), cm = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), s2 = new T.Scene(), c2 = new T.OrthographicCamera(-1, 1, 1, -1, .1, 40); c2.position.set(0, 1, 20);
-  const U0 = v => ({ value: v }), u = { c: U0(null), d: U0(null), uC: U0(new T.Vector3(.5, .5, 1)), uI: U0(0), uA: U0(2), uR: U0(0), uP: U0(new T.Vector2()), uT: U0(0), uB: U0(0), uF: U0(0), uK: U0(0), uM: U0(0), uG: U0(new T.Color()), uH: U0(1), uS: U0(0), uX: U0(0), uW: U0(0), uL: U0(0), uE: U0(new T.Vector3(0, 0, 0)) };
-  sc.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `precision highp float;
-uniform sampler2D c,d;uniform vec3 uC,uG,uE;uniform float uI,uA,uR,uT,uB,uF,uK,uM,uH,uS,uX,uW,uL;uniform vec2 uP;varying vec2 q;float gz;
-vec2 cell(vec2 p){p=clamp(p,.004,.996);return vec2((mod(uI,2.)+p.x)/2.,1.-(floor(uI/2.)+p.y)/2.);}
-float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
-vec3 at(vec2 p){float z=0.;for(int i=0;i<5;i++){z=texture2D(d,cell(p+uP*(z-.45))).r;}gz=z;vec2 o=p+uP*(z-.45);vec3 k=texture2D(c,cell(o)).rgb;float l=smoothstep(.55,1.,max(k.r,max(k.g,k.b)));o+=l*vec2(sin(o.y*46.+uT*5.),cos(o.x*38.-uT*4.4))*.0022;return texture2D(c,cell(o)).rgb*(1.+l*.16*sin(uT*7.+o.x*18.));}
-void main(){vec2 s=vec2(q.x,1.-q.y);float v=abs(s.y-.5)*2.;vec2 p=(s-.5);p.x*=uA;float r=uR;p=vec2(cos(r)*p.x-sin(r)*p.y,sin(r)*p.x+cos(r)*p.y);vec2 sp=p;p.x/=2.111;p=p/uC.z+uC.xy;
-if(v>uH){vec3 g=vec3(0.);for(int i=0;i<8;i++){float f=float(i)*.785;g+=texture2D(c,cell(clamp(vec2(uC.x+(s.x-.5)*.3,s.y)+vec2(cos(f),sin(f))*.05,0.,1.))).rgb;}g/=8.;float e=smoothstep(uH,uH+.012,v);gl_FragColor=vec4(uH>.8?vec3(0.):g*.3*e*(1.-v*.5),1.);return;}
-vec3 k;if(uB>.004){k=vec3(0.);float j=h(q+uT);for(int i=0;i<9;i++){float f=1.-uB*(float(i)+j)/9.;k+=at(uC.xy+(p-uC.xy)*f);}k/=9.;}
-else{k=at(p);float z=gz;vec2 e=vec2(.0016,.0034)/uC.z*1.6;vec3 b=(texture2D(c,cell(p+vec2(e.x,0.))).rgb+texture2D(c,cell(p-vec2(e.x,0.))).rgb+texture2D(c,cell(p+vec2(0.,e.y))).rgb+texture2D(c,cell(p-vec2(0.,e.y))).rgb)*.25;k=clamp(k+(texture2D(c,cell(p)).rgb-b)*.7,0.,1.2);gz=z;}
-if(uK>.001){float z=gz;vec2 e=(p-uC.xy)*uK*.05;k.r=at(p+e).r;k.b=at(p-e).b;gz=z;}
-// ฉากหลังมืดลง ตัวเอกและแสงพลังลอยเด่น
-float l=dot(k,vec3(.3,.59,.11)),fd=length((p-uE.xy)*vec2(2.111,1.)*uC.z),mk=max(smoothstep(.42,.68,gz)*smoothstep(1.15,.35,fd),max(smoothstep(.62,.9,l),smoothstep(.62,.12,fd)*.85));
-k=mix(k,mix(l*mix(vec3(.16),uG*.42,.75),k*1.14,mk),uX);
-k=mix(k,l*l*uG*.75+uG*.05,uW);
-vec2 a=(s-.5)*vec2(uA,1.);float an=atan(a.y,a.x),fa=fract(an*46.),ln=step(.86,h(vec2(floor(an*46.),floor(uT*14.))))*smoothstep(.0,.5,fa)*smoothstep(1.,.5,fa)*smoothstep(.4,1.05,length(a)/max(.6,uA*.5));k+=ln*uS*mix(uG,vec3(1.),.5)*.8;
-if(uL>.01){vec2 y=a*vec2(1.,3.2);y.x+=uT*2.6;float m=h(vec2(floor((a.y+a.x*.16)*38.),floor(uT*1.5)));k+=step(.8,m)*smoothstep(.2,1.,fract(a.x*.35+uT*(2.+m*3.)+m*7.))*mix(uG,vec3(1.),.35)*.55*uL;}
-// สะเก็ดไฟลอย
-for(int i=0;i<2;i++){float f=9.+float(i)*7.;vec2 g=a*f+vec2(sin(uT*.9+float(i))*.6,uT*(1.4+float(i))),n=floor(g);float w=h(n+float(i)*9.);vec2 o=fract(g)-.5-(vec2(h(n+3.),h(n+7.))-.5)*.7;k+=step(.8,w)*mix(uG,vec3(1.),.45)*(.0016/(dot(o,o)+.0012))*(.5+.5*sin(uT*9.+w*50.));}
-// ประกายดาวที่จุดเด่น
-if(uE.z>.01){vec2 e=(p-uE.xy)*vec2(2.111,1.)*uC.z;float n=.0032/(abs(e.x*e.y)*9.+dot(e,e)*.55+.0012);k+=mix(uG,vec3(1.),.6)*min(n,1.6)*uE.z*smoothstep(.75,.0,length(e));}
-k*=1.-smoothstep(.55,1.25,length((s-.5)*vec2(1.5,1.3)))*.75;k=mix(k,k*k*(3.-2.*k),.1)*.96;k=mix(k,vec3(dot(k,vec3(.3,.6,.1))),uM);k=mix(k,mix(uG,vec3(1.),.75),uF);gl_FragColor=vec4(k,1.);}` })));
-  // แสงแวบที่ปลายอาวุธ
-  const gl = [[2.4, .1], [.1, 1.5], [.75, .75]].map(([x, y]) => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: FX.glowTex, transparent: true, blending: T.AdditiveBlending, depthTest: false, depthWrite: false })); m.w = [x, y]; m.renderOrder = 9; s2.add(m); return m; });
-  let S = null, hero = null, gh = []; const box = document.createElement('div'); box.className = 'cine'; box.innerHTML = '<div class="ct"></div><div class="cn"><i></i><b></b></div><div class="sk">แตะเพื่อข้าม</div>';
-  const out = x => 1 - (1 - x) ** 3, cl = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a))), wv = new T.Vector3();
-  const drop = () => { for (const g of gh.splice(0)) { s2.remove(g); g.geometry.dispose(); g.material.dispose(); } if (hero) { s2.remove(hero.root); hero.geo.dispose(); hero.mesh.material.dispose(); hero.sh.material.dispose(); hero = null; } };
-  function stop() { if (!S) return; S = null; drop(); box.remove(); document.body.classList.remove('incine'); }
-  // ตัวละครเต็มจอ: ง้างช้ามาก → ฟาดเร็ว → ค้างให้เห็นปลายอาวุธ
-  function strike(R, x, dt, A, band) {
-    const f = S.f, an = ANIMS[MOVES[f.h.id][3]], hit = an.at / an.d, w = x < .56 ? hit * (.12 + .5 * (x / .56) ** 1.2) : x < .63 ? hit * (.62 + .4 * cl(x, .56, .63)) : hit * 1.02 + (1 - hit) * .42 * cl(x, .63, 1);
-    if (!hero) { hero = new Model(f.h.id, { alt: f.m.opt.alt, shadow: f.m.opt.shadow }); hero.mirror = f.m.mirror; hero.root.position.set(0, 0, 0); s2.add(hero.root); hero.snap(sampleAnim(an, .06)); hero.glow.set(f.h.fx); }
-    hero.update(Math.min(dt, .04), sampleAnim(an, w), 40); const go = x > .56, h = hero.B.h, sg = hero.mirror ? -1 : 1;
-    if (go && x < .72 && (S.gt = (S.gt || 0) - dt) <= 0) { S.gt = .03; const g = hero.ghost(f.h.fx, 2); g.life = 1; s2.add(g); gh.push(g); } for (const g of gh) { g.life = Math.max(0, g.life - dt * 1.5); g.material.uniforms.uA.value = g.life * .5; g.position.x -= sg * dt * .35; }
-    if (go && !S.hit) { S.hit = 1; Snd.play('cineBoom', { el: f.h.el, id: f.h.id, w: f.h.wp }); }
-    const hd = hero.world('hd').clone(), tip = f.h.wp === 'bow' ? hero.world('hF', wv) : hero.tip(wv), z = out(cl(x, .54, .68)), H1 = .56 * h - x * .12, H2 = (A < 1 ? 1.5 : 1.12) * h - cl(x, .68, 1) * .2, half = H1 + (H2 - H1) * z, cx = hd.x * (1 - z) + (tip.x * .5 + hd.x * .2) * z, cy = (hd.y - .1) * (1 - z) + (Math.min(1.35 * h, Math.max(.9 * h, tip.y * .4 + .6 * h))) * z, sh = go ? Math.max(0, 1 - (x - .56) * 5) * .05 : 0, hv = half / (band < 1 ? band : 1);
-    c2.left = -hv * A; c2.right = hv * A; c2.top = hv; c2.bottom = -hv; c2.position.set(cx + (Math.random() - .5) * sh, cy + (Math.random() - .5) * sh, 20); c2.updateProjectionMatrix();
-    const e = go ? Math.max(.0, 1 - Math.abs(x - .7) * 3.2) : .35 * cl(x, .2, .5); for (const m of gl) { m.position.set(tip.x, tip.y, 1); m.scale.set(m.w[0] * (.4 + e) * h, m.w[1] * (.5 + e) * h, 1); m.material.color.set(f.h.fx).lerp(new T.Color('#fff'), .4); m.material.opacity = e; }
-    return go;
-  }
+  const s = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .05, 80), COL = new T.Color(), WH = new T.Color('#fff');
+  const cl = (x, a = 0, b = 1) => Math.min(1, Math.max(0, (x - a) / (b - a))), out = x => 1 - (1 - x) ** 3, mix = (a, b, k) => a + (b - a) * k, sm = x => x * x * (3 - 2 * x);
+  s.add(new T.HemisphereLight('#ffffff', '#4a4660', .52)); const key = new T.DirectionalLight('#fff4e0', .5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -4, right: 4, top: 5, bottom: -2, near: 1, far: 20 }); key.shadow.bias = -.003; key.shadow.radius = 3; s.add(key, key.target); const rimL = new T.DirectionalLight('#fff', .7); s.add(rimL, rimL.target);
+  // โดมพลังรอบทิศ: เมฆอาคม + เส้นความเร็ว
+  const u = { c: { value: COL }, t: { value: 0 }, k: { value: 0 }, f: { value: 0 } };
+  const dome = new T.Mesh(new T.SphereGeometry(30, 48, 32), new T.ShaderMaterial({ uniforms: u, side: T.BackSide, depthWrite: false, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `precision highp float;varying vec3 p;uniform vec3 c;uniform float t,k,f;
+float h(vec2 q){return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5);}float n(vec2 q){vec2 i=floor(q),e=fract(q);e=e*e*(3.-2.*e);return mix(mix(h(i),h(i+vec2(1,0)),e.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),e.x),e.y);}
+void main(){float y=p.y,a=atan(p.z,p.x)/6.2832;vec2 q=vec2(a*24.,y*5.);q.x=mod(q.x,24.);float w=smoothstep(0.,1.5,q.x)*smoothstep(24.,22.5,q.x);float m=n(q+vec2(0.,-t*.35))*.55+n(q*2.3+vec2(3.,-t*.7))*.3+n(q*5.1)*.15;m=mix(.45,m,w);
+vec3 o=mix(vec3(.012,.012,.035),c*.42,exp(-abs(y)*3.2)*(.35+m*.9));o+=c*pow(m,4.)*.8*smoothstep(.8,.0,abs(y));
+float r=h(vec2(floor(a*220.),floor(t*9.)));float l=step(.93,r)*smoothstep(.15,.9,abs(y))*k;o+=mix(c,vec3(1.),.55)*l*.7;
+vec2 g=vec2(a*260.,y*70.);float d=h(floor(g));o+=mix(c,vec3(1.),.6)*step(.99,d)*smoothstep(.3,.0,length(fract(g)-.5))*(.5+.5*sin(t*5.+d*900.));gl_FragColor=vec4(mix(o,mix(c,vec3(1.),.8),f),1.);}` })); dome.renderOrder = -5; s.add(dome);
+  // พื้นเงาสะท้อน + วงอาคม
+  const gu = { c: u.c, t: u.t, r: { value: 0 } }, fl = new T.Mesh(new T.CircleGeometry(16, 64), new T.ShaderMaterial({ uniforms: gu, transparent: true, vertexShader: 'varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `precision highp float;varying vec2 q;uniform vec3 c;uniform float t,r;
+float ring(float d,float a,float w){return smoothstep(w,0.,abs(d-a));}void main(){float d=length(q),a=atan(q.y,q.x);vec3 o=mix(vec3(.05,.045,.08),c*.22,exp(-d*.45));float g=ring(d,1.7,.022)+ring(d,1.55,.012)+ring(d,1.05,.018);float s1=step(.5,fract((a+t*.4)*24./6.2832))*step(1.58,d)*step(d,1.68);float s2=smoothstep(.06,.0,abs(d-(1.3+.2*cos((a-t*.5)*8.))));g+=s1*.6+s2*.55;o+=mix(c,vec3(1.),.35)*g*.75;o+=c*ring(d,r,.28)*1.2*step(.01,r)*smoothstep(12.,2.,r);gl_FragColor=vec4(o,smoothstep(16.,7.,d));}` })); fl.rotation.x = -Math.PI / 2; s.add(fl);
+  const shd = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ opacity: .5 })); shd.rotation.x = -Math.PI / 2; shd.position.y = .004; shd.receiveShadow = true; s.add(shd);
+  // ละอองพลัง
+  const N = 420, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N), P = Array.from({ length: N }, () => ({ l: 0 })), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pos, 3)); pg.setAttribute('color', new T.BufferAttribute(col, 3)); pg.setAttribute('s', new T.BufferAttribute(siz, 1));
+  const pu = { m: { value: FX.glowTex }, h: { value: 800 } }, pts = new T.Points(pg, new T.ShaderMaterial({ uniforms: pu, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'attribute float s;attribute vec3 color;varying vec3 c;uniform float h;void main(){c=color;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(h*.5,s*h/-p.z);}', fragmentShader: 'uniform sampler2D m;varying vec3 c;void main(){gl_FragColor=vec4(c,1.)*texture2D(m,gl_PointCoord).a;}' })); pts.frustumCulled = false; s.add(pts); let ph = 0;
+  const em = (x, y, z, vx, vy, vz, l, sz, g = 0, w = .35) => { const q = P[ph]; ph = (ph + 1) % N; const c = COL.clone().lerp(WH, w); Object.assign(q, { x, y, z, vx, vy, vz, l, L: l, s: sz, g, r: c.r, G: c.g, b: c.b }); };
+  // เสาพลัง + คลื่นกระแทก
+  const add = (g, o = 1, x = {}) => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: COL, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, ...x })); m.visible = false; s.add(m); return m; };
+  const beamT = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); for (let i = 0; i < 60; i++) { const x = Math.random() * 256, w = 2 + Math.random() * 16, q = g.createLinearGradient(0, 0, 0, 128); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(1, `rgba(255,255,255,${.08 + Math.random() * .3})`); g.fillStyle = q; g.fillRect(x, 0, w, 128); } const t = new T.CanvasTexture(c); t.wrapS = T.RepeatWrapping; return t; })();
+  const aura = [.75, 1.05].map((r, i) => { const m = add(new T.CylinderGeometry(r * 1.25, r, 3.6 - i * .8, 40, 1, true), .8, { map: beamT }); m.position.y = 1.7 - i * .4; return m; }), rings = [0, 1, 2].map(() => add(new T.TorusGeometry(1, .007, 6, 90), 1)), flare = [[2.6, .09], [.09, 1.5], [.7, .7]].map(([x, y]) => { const m = add(new T.PlaneGeometry(1, 1), 1, { map: FX.glowTex, depthTest: false }); m.w = [x, y]; m.renderOrder = 9; return m; });
+  let S = null; const box = document.createElement('div'); box.className = 'cine'; box.innerHTML = '<div class="ct"></div><div class="cn"><i></i><b></b></div><div class="sk">แตะเพื่อข้าม</div>';
+  const drop = () => { for (const g of S.gh.splice(0)) killG(g); }, killG = g => { s.remove(g); g.material.dispose(); if (g.userData.sk) g.userData.sk.dispose(); };
+  function stop() { if (!S) return; drop(); for (const m of [S.a, S.b]) { s.remove(m.root); m.dispose(); } S = null; box.remove(); document.body.classList.remove('incine'); }
+  const mk = (f, x, dir) => { const m = new Model(f.h.id, { alt: f.m.opt.alt, shadow: f.m.opt.shadow }); m.root.position.set(x, 0, 0); m.root.rotation.y = dir * Math.PI / 2; s.add(m.root); return m; };
+  const V0 = new T.Vector3(), V1 = new T.Vector3(), look = new T.Vector3(), eye = new T.Vector3();
+  const burst = (v, n, sp, sz) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, e = Math.random() * 2 - 1, q = Math.sqrt(1 - e * e), k = sp * (.3 + Math.random() * .7); em(v.x, v.y, v.z, Math.cos(a) * q * k, e * k + .6, Math.sin(a) * q * k, .5 + Math.random() * .7, sz * (.4 + Math.random()), 3); } };
+  // มุมกล้องรอบตัว: th องศา (0 = ตรงหน้าตัวละคร), ระยะ, สูง
+  const orbit = (c, th, r, y) => { const a = S.dir * Math.PI / 2 + th * D2R; eye.set(c.x + Math.sin(a) * r, y, c.z + Math.cos(a) * r); };
   return {
     get on() { return !!S; }, stop, el: box,
-    start(f, name, flip) { const D = HD[f.h.id]; stop(); document.body.classList.add('incine'); S = { f, t: 0, i: -1, lt: 0, cam: CAM[f.h.id], ft: FEAT[f.h.id], name, D }; u.c.value = D.ult; u.d.value = D.dep; u.uG.value.set(f.h.fx); box.classList.toggle('r', !!flip); box.style.setProperty('--c', f.h.fx); box.querySelector('.cn b').textContent = name; box.querySelector('.cn i').textContent = f.h.n; document.body.append(box); box.classList.remove('nm'); },
-    // t = เวลาที่ผ่านไปในฉาก
+    start(f, name, flip) {
+      stop(); const dir = flip ? -1 : 1; COL.set(f.h.fx); document.body.classList.add('incine'); S = { f, name, dir, i: -1, lt: 0, gh: [], gt: 0, a: mk(f, 0, dir), b: mk(f.foe, dir * 1.65, -dir), wave: 0 }; S.a.glow.set(f.h.fx).multiplyScalar(.6); S.b.root.visible = false; rimL.color.set(f.h.fx).lerp(WH, .25); for (const q of P) q.l = 0; siz.fill(0);
+      box.classList.toggle('r', !!flip); box.style.setProperty('--c', f.h.fx); box.querySelector('.cn b').textContent = name; box.querySelector('.cn i').textContent = f.h.n; document.body.append(box); box.classList.remove('nm', 'st');
+    },
     draw(R, t, W, Hh) {
-      if (!S) return false; let i = 0, a = t; while (i < 4 && a >= DUR[i]) a -= DUR[i++]; const x = Math.min(1, a / DUR[i]), P = PIC[i], q = S.cam[P], dt = Math.max(0, t - S.lt), last = i === 4, st = i === 2, F = last ? [q[3], q[4], 1.1] : S.ft[P]; S.lt = t;
-      if (i !== S.i) { S.i = i; const e = box.querySelector('.ct'); e.textContent = st ? S.name : S.f.h.ult[P]; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; box.classList.toggle('nm', last); box.classList.toggle('st', st); if (!st) drop(); Snd.play(last ? 'cineBoom' : 'cineShot', { el: S.f.h.el, id: S.f.h.id, w: S.f.h.wp, n: P }); }
-      const A = W / Hh, bar = A > 1.9 ? .92 : .86, band = Math.min(1, A / (st ? .8 : 1.2)), va = A / band, z0 = Math.max(1, va / 2.111), inn = Math.max(0, 1 - x * 9), ou = Math.max(0, x * 9 - 8);
-      // เห็นภาพกว้างก่อน → กระชากซูมเข้าจุดเด่น → ไหลช้าแบบสโลว์ (ช็อตปิดท่ากลับกัน: ซูมชิดแล้วระเบิดออก)
-      const sn = out(cl(x, .2, .34)), cr = cl(x, .34, 1), m = last ? out(cl(x, 0, .3)) * .85 + x * .15 : sn; let z, cx, cy;
-      if (last) { z = q[2] + (1.04 - q[2]) * m; cx = q[0] + (q[3] - q[0]) * m; cy = q[1] + (q[4] - q[1]) * m; } else if (st) { z = 1.5 + x * .25; cx = F[0]; cy = F[1]; } else { z = 1.05 + x * .15 + (F[2] - 1.08) * sn + cr * .16; cx = .5 + (F[0] - .5) * (A < 1 ? .35 + .65 * sn : sn); cy = q[4] + (F[1] - q[4]) * sn; }
-      z = Math.max(1, z * (A < 1 ? .86 : 1)) * z0; const hw = va / 2.111 / z / 2, hh = .5 / z * (band >= .999 ? bar : 1); cx = Math.min(1 - hw - .012, Math.max(hw + .012, cx)); cy = Math.min(1 - hh - .012, Math.max(hh + .012, cy)); if (hw > .488) cx = .5;
-      const sp = !last && !st ? cl(x, .2, .27) * (1 - cl(x, .29, .38)) : 0, sh = (last ? Math.max(0, 1 - x * 2.4) : sp) * .012, go = st && x > .56;
-      u.uC.value.set(cx + (Math.random() - .5) * sh, cy + (Math.random() - .5) * sh, z * (band < .999 ? band : 1)); u.uA.value = A; u.uH.value = band >= .999 ? bar : band; u.uI.value = P; u.uR.value = q[6] * D2R * (last ? 1 - m : .35 + sn * .5); u.uP.value.set((x - .5) * .04 * q[7], (.5 - x) * .016 * q[7]); u.uT.value = t;
-      u.uB.value = last ? inn * .45 : st ? .16 : inn * .22 + sp * .4 + ou * .2; u.uK.value = inn * .9 + sp * 1.4 + (last ? (1 - x) * .8 : 0); u.uF.value = Math.max(inn * (i ? .85 : .5), last ? Math.max(0, x * 7 - 6) : 0, st ? Math.max(0, 1 - Math.abs(x - .575) * 26) * .9 : 0); u.uM.value = last && x < .07 ? .8 : 0;
-      u.uS.value = last || go ? 1 : sp + inn * .35; u.uX.value = last || st ? 0 : cl(x, .26, .42) * .92; u.uW.value = st ? 1 : 0; u.uL.value = st ? (go ? 1 : .45) : 0; u.uE.value.set(F[0], F[1], last || st ? 0 : cl(x, .3, .4) * (.55 + .45 * Math.sin(t * 9)) * (1 - cl(x, .85, 1)));
-      R.setRenderTarget(null); R.autoClear = true; R.render(sc, cm);
-      if (st) { strike(R, x, dt, A, band); R.autoClear = false; if (band < .999) { R.setScissorTest(true); const h = Hh * band; R.setScissor(0, (Hh - h) / 2, W, h); } R.render(s2, c2); R.setScissorTest(false); R.autoClear = true; }
-      return true;
+      if (!S) return false; let i = 0, a = t; while (i < 4 && a >= DUR[i]) a -= DUR[i++]; const x = Math.min(1, a / DUR[i]), dt = Math.min(.05, Math.max(0, t - S.lt)), M = S.a, B = S.b, id = S.f.h.id, k = M.B.h, A = W / Hh, port = A < 1, dir = S.dir, u_ = Math.max(0, 1 - x * 9); S.lt = t;
+      if (i !== S.i) {
+        S.i = i; S.hit = 0; const e = box.querySelector('.ct'), pic = [0, 1, 1, 2, 3][i]; e.textContent = i === 2 ? S.name : S.f.h.ult[pic]; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; box.classList.toggle('nm', i === 4); box.classList.toggle('st', i === 2); Snd.play(i === 4 ? 'cineBoom' : 'cineShot', { el: S.f.h.el, id, w: S.f.h.wp, n: pic });
+        drop(); M.root.position.set(0, 0, 0); M.root.rotation.y = dir * Math.PI / 2; M.lift = 0; B.lift = 0; B.root.visible = i >= 3; B.root.position.set(dir * (S.f.h.wp === 'bow' ? 2.7 : 1.5), 0, 0); if (i === 0) M.snap(POSES.idle); if (i === 3) { M.snap(sampleAnim(ANIMS[MOVES[id][3]], 0)); B.snap(POSES.block); }
+      }
+      let lift = 0, fov = 30, spd = 0, aur = 0, flash = u_ * (i ? .7 : .4), roll = 0;
+      if (i === 0) { // ซูมใบหน้า กล้องวนจากด้านข้างมาตรงหน้า
+        M.update(dt * .7, x < .45 ? POSES.idle : POSES.power); const h = M.world('hd', V0), z = sm(cl(x, 0, .8)); look.lerp(h, dt ? 1 - Math.exp(-dt * 14) : 1); if (x < .03) look.copy(h); orbit(look, mix(78, 14, z), mix(2.1, 1.35, z) * k * (port ? 1.35 : 1), look.y + mix(.25, -.04, z)); fov = 28; aur = cl(x, .5, 1) * .5; look.y -= .02;
+        if (Math.random() < .5) em(h.x + (Math.random() - .5) * 1.6, h.y - 1, h.z + (Math.random() - .5) * 1.6, 0, .8 + Math.random(), 0, 1, .06);
+      } else if (i === 1) { // รวมพลัง กล้องต่ำวนรอบตัว
+        M.update(dt * .8, POSES.power); const z = out(x); V0.set(0, 1.02 * k, 0); orbit(V0, mix(-120, 28, z), mix(3.4, 4.1, z) * k * (port ? 1.45 : 1), mix(.25, .62, x)); look.copy(V0); aur = 1; fov = 32; for (let n = 0; n < 4; n++) { const q = Math.random() * 6.283, r = .6 + Math.random() * 1.2; em(Math.cos(q) * r, 0, Math.sin(q) * r, -Math.cos(q) * .4, 2 + Math.random() * 3, -Math.sin(q) * .4, .7, .1); }
+      } else if (i === 2) { // กระโดดหมุนตัวกลางอากาศ กล้องวนครบรอบ
+        const n = LEAP[id], an = ANIMS[n], w = x < .3 ? x * 1.3 : x < .75 ? .39 + (x - .3) * .62 : .669 + (x - .75) * 1.32; lift = Math.sin(Math.PI * cl(x, .12, .9)) * .85; M.lift = lift; if (an) M.update(dt, sampleAnim(an, Math.min(.98, w))); else { M.pt = w * CLIP.spinjump.N / 30 - dt; M.update(dt, { f: 'spinjump' }); }
+        const sp = sm(cl(x, .14, .88)) * 360; if (n !== 'flip') M.root.rotation.y = dir * (Math.PI / 2 + sp * D2R); V0.set(0, (.98 + lift) * k, 0); orbit(V0, mix(62, -200, sm(x)), (port ? 5.4 : 3.9) * k, mix(.5, 1.5, x) + lift * .6); look.copy(V0); fov = 32; spd = 1; aur = .35;
+        if ((S.gt -= dt) <= 0 && x > .15 && x < .9) { S.gt = .07; const g = M.ghost('#' + COL.getHexString()); g.life = 1; s.add(g); S.gh.push(g); } const tp = S.f.h.wp && !M.bow ? M.tip(V1) : M.world('fN', V1); em(tp.x, tp.y, tp.z, 0, .1, 0, .8, .16); em(tp.x, tp.y, tp.z, (Math.random() - .5), (Math.random() - .5), (Math.random() - .5), .6, .09);
+      } else if (i === 3) { // ฟาด: ง้างช้า → เร็ว → ค้าง
+        const an = ANIMS[MOVES[id][3]], h = an.at / an.d, w = x < .5 ? h * (.15 + .5 * x / .5) : x < .58 ? h * (.65 + .36 * cl(x, .5, .58)) : h * 1.02 + (1 - h) * .5 * cl(x, .58, 1), go = x >= .56; M.lift = MOVES[id][3] === 'leapslam' ? Math.sin(Math.PI * cl(x, .1, .58)) * .7 : 0; M.update(dt, sampleAnim(an, w));
+        if (go && !S.hit) { S.hit = 1; S.wave = .01; Snd.play('cineBoom', { el: S.f.h.el, id, w: S.f.h.wp }); B.world('ch', V1); burst(V1, 90, 7, .2); B.pt = 0; B.flash = 1; }
+        const q = cl(x, .56, 1); if (go) { B.lift = Math.sin(Math.min(1, q * .8 + .1) * Math.PI) * .9; B.root.position.x += dir * dt * 2.6; B.update(dt * .55, POSES.air); } else B.update(dt, POSES.block); V0.set(dir * (.55 + q * .5) * (S.f.h.wp === 'bow' ? 1.6 : 1), (1.02 + q * .12) * k, 0); const z = sm(cl(x, 0, .56)); orbit(V0, (['shoot', 'palm', 'kneelshot'].includes(MOVES[id][3]) ? -1 : 1) * dir * (mix(18, 72, z) - q * 14), (port ? 6.6 : 4.1) * (S.f.h.wp === 'bow' ? 1.25 : 1), mix(1.5, 1, z)); look.copy(V0); fov = 32; spd = go ? 1 : .25; roll = go ? 0 : (1 - z) * .06; flash = Math.max(flash, go ? Math.max(0, 1 - q * 9) * .9 : 0); aur = go ? 0 : .5;
+      } else { // ปิดท่า
+        M.update(dt * .8, POSES.win); B.root.visible = false; if (!S.hit) { S.hit = 1; S.wave = .01; V1.set(0, .6, 0); burst(V1, 120, 6, .22); } const z = out(x); M.root.rotation.y = dir * Math.PI / 2; V0.set(0, (port ? .8 : 1) * k, 0); orbit(V0, mix(-55, 12, z), mix(3, 5.2, z) * k * (port ? 1.35 : 1), mix(.4, .85, z)); look.copy(V0); aur = 1; spd = Math.max(0, 1 - x * 3); fov = 32; flash = Math.max(flash, cl(x, .9, 1)); for (let n = 0; n < 3; n++) em((Math.random() - .5) * 5, 0, (Math.random() - .5) * 5, 0, 1.5 + Math.random() * 3, 0, 1.2, .12);
+      }
+      for (const m of [M, B]) m.root.updateMatrixWorld(true); const sh = S.wave && i >= 3 ? Math.max(0, .06 - S.wave * .012) : 0; cam.fov = fov; cam.aspect = A; cam.updateProjectionMatrix(); cam.position.copy(eye); cam.position.x += (Math.random() - .5) * sh; cam.position.y += (Math.random() - .5) * sh; cam.up.set(Math.sin(roll), Math.cos(roll), 0); cam.lookAt(look);
+      // แสงหลักมาจากหน้ากล้องเสมอ ใบหน้าจึงสว่างทุกมุม ส่วนแสงขอบมาจากด้านหลัง
+      key.position.set(eye.x * .9 - 1.5, Math.max(4.5, eye.y + 4), eye.z * .9 + .5); key.target.position.copy(look); rimL.position.set(-eye.x, 3, -eye.z); rimL.target.position.copy(look);
+      for (const g of S.gh) { g.life -= dt * 1.5; g.material.uniforms.uA.value = Math.max(0, g.life) * .4; } S.gh = S.gh.filter(g => g.life > 0 || (killG(g), 0));
+      if (S.wave) S.wave += dt * 9; gu.r.value = S.wave; u.t.value = t; u.k.value = spd; u.f.value = Math.min(1, flash) * .75;
+      aura.forEach((m, n) => { m.visible = aur > .02; m.material.opacity = aur * (.26 - n * .08); m.rotation.y = t * (n ? -2.6 : 1.9); m.scale.set(k, .6 + aur * .5, k); m.position.x = M.root.position.x; m.position.y = (1.7 - n * .4) * m.scale.y; });
+      rings.forEach((m, n) => { const q = S.wave ? cl(S.wave / 9 - n * .1, 0, .7) : 0; m.visible = q > 0 && q < 1; m.position.set(i === 3 ? dir * 1.4 : 0, 1.05 * k, 0); m.quaternion.copy(cam.quaternion); if (n) m.rotateX(n * .9 - .4); m.scale.setScalar(.3 + out(q) * 3.4); m.material.opacity = (1 - q) * .9; });
+      const tp = S.f.h.wp === 'bow' ? M.world('hF', V1) : S.f.h.wp ? M.tip(V1) : M.world(i === 3 ? 'fN' : 'hN', V1), e = i === 3 ? Math.max(.2 * cl(x, .1, .5), 1 - Math.abs(x - .58) * 5) : i === 2 ? .3 : 0; for (const m of flare) { m.visible = e > .02; m.position.copy(tp); m.quaternion.copy(cam.quaternion); m.scale.set(m.w[0] * (.4 + e), m.w[1] * (.5 + e), 1); m.material.opacity = e; }
+      for (let n = 0; n < N; n++) { const q = P[n]; if (q.l <= 0) { siz[n] = 0; continue; } q.l -= dt; q.vy -= q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; const z = Math.max(0, q.l / q.L); pos[n * 3] = q.x; pos[n * 3 + 1] = q.y; pos[n * 3 + 2] = q.z; col[n * 3] = q.r * z; col[n * 3 + 1] = q.G * z; col[n * 3 + 2] = q.b * z; siz[n] = q.s * (.5 + z * .5); } for (const n in pg.attributes) pg.attributes[n].needsUpdate = true; pu.h.value = Hh * R.getPixelRatio() * .9;
+      R.setRenderTarget(null); R.autoClear = true; R.render(s, cam); return true;
+    },
+    // ภาพนิ่งครึ่งตัวสำหรับแถบตัดฉากท่าพิเศษ: วาดลงผืนผ้าใบ 2 มิติทันที
+    shot(R, f, n, g, w, h) {
+      if (S) return; const cv = R.domElement, W = cv.width, H = cv.height, pr = R.getPixelRatio(), M = mk(f, 0, 1), an = ANIMS[(MOVES[f.h.id][n - 1] || MOVES[f.h.id][2])[0]]; COL.set(f.h.fx); M.glow.set(f.h.fx).multiplyScalar(.5); M.snap(sampleAnim(an, an.at / an.d * .55)); S = { dir: 1 }; const hd = M.world('hd', V0); orbit(hd, 52, 2.05 * M.B.h, hd.y + .02); S = null; cam.fov = 21; cam.aspect = w / h; cam.up.set(0, 1, 0); cam.updateProjectionMatrix(); cam.position.copy(eye); cam.lookAt(hd.x + .05, hd.y - .08, hd.z); key.position.set(eye.x, 4.5, eye.z + 1); key.target.position.copy(hd); rimL.position.set(-3, 3, -3); rimL.target.position.copy(hd); rimL.color.set(f.h.fx); aura.concat(rings, flare).forEach(m => { m.visible = false; }); siz.fill(0); pg.attributes.s.needsUpdate = true; u.t.value = 2; u.k.value = 1; u.f.value = 0; gu.r.value = 0;
+      const vw = Math.min(W, w), vh = Math.round(vw * h / w); s.updateMatrixWorld(true); R.setViewport(0, 0, vw / pr, vh / pr); R.setScissor(0, 0, vw / pr, vh / pr); R.setScissorTest(true); R.render(s, cam); g.drawImage(cv, 0, H - vh, vw, vh, 0, 0, w, h); R.setScissorTest(false); R.setViewport(0, 0, W / pr, H / pr); s.remove(M.root); M.dispose();
     },
   };
 })();

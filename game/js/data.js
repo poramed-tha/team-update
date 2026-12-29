@@ -94,7 +94,7 @@ const MOVES = {
   inda: [['skyshot', 'kneelshot', 'shoot'], ['flip', 'elbow', 'spinkick', 'jab', 'axe', 'flip'], ['skyshot', 'shoot', 'skyshot'], 'kneelshot'],
   thot: [['leapslam'], ['roar', 'command', 'roar'], ['leapslam', 'slam'], 'leapslam'],
 };
-// คำบรรยาย 4 ช่องในคัตซีนท่าไม้ตาย (ภาพอยู่ใน art/<id>_ult.webp)
+// คำบรรยาย 4 ช่องในคัตซีนท่าไม้ตาย
 const ULT = {
   krai: 'เรียกพลังแห่งแม่น้ำ|ตรึงชาละวัน|ศรหอกทะลุเกราะ|ปราบชาละวัน',
   phaen: 'เรียกดาบฟ้าฟื้น|ฟันวิชาขุนแผน|บ่วงเสน่ห์มหานิยม|ฟ้าฟื้นผ่าพิภพ',
