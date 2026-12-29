@@ -37,11 +37,11 @@ function eyes(g, L, ex, dx, blink) {
       g.lineWidth = fem ? 4.6 : 3.8; g.beginPath(); g.moveTo(x - 14, y - ry * .62); g.quadraticCurveTo(x, y - ry - 7, x + 14, y - ry * .62); g.stroke(); if (fem) { g.lineWidth = 3; g.beginPath(); g.moveTo(x + s * 13, y - ry * .62); g.lineTo(x + s * 19, y - ry * .85); g.stroke(); } }
     const t = { angry: 7, sad: -7, ouch: 5, shock: -3 }[ex] || 0, by = -193 - (ex === 'shock' ? 6 : 0); g.strokeStyle = L.brow || dk(L.hc, .3); g.lineWidth = fem ? 3.4 : 5; g.beginPath(); g.moveTo(x - s * 13, by + t); g.quadraticCurveTo(x, by - 5, x + s * 13, by + 1 - t * .5); g.stroke(); }
 }
-function mouth(g, ex, dx) { const y = -137; g.strokeStyle = '#6b2f35'; g.lineWidth = 3.4; g.lineCap = 'round'; const open = (w, h) => ink(g, curve([[dx - w, y - 4, 1], [dx, y - 2], [dx + w, y - 4, 1], [dx + w * .62, y + h * .7], [dx, y + h], [dx - w * .62, y + h * .7]]), '#a93745', { sh: 0, lc: '#6b2f35', lw: 3, in: g => { g.fillStyle = '#ff9a9a'; g.fill(ell(dx, y + h, w * .6, h * .45)); } });
-  if (ex === 'happy') open(15, 17); else if (ex === 'shock') ink(g, ell(dx, y + 3, 7, 9), '#a93745', { sh: 0, lc: '#6b2f35', lw: 3 }); else if (ex === 'ouch') { g.beginPath(); g.moveTo(dx - 13, y + 3); for (let i = 1; i < 5; i++) g.lineTo(dx - 13 + i * 6.5, y + (i % 2 ? -4 : 3)); g.stroke(); } else { g.beginPath(); ex === 'sad' || ex === 'angry' ? (g.moveTo(dx - 9, y + 5), g.quadraticCurveTo(dx, y - 5, dx + 9, y + 5)) : (g.moveTo(dx - 10, y - 3), g.quadraticCurveTo(dx, y + 7, dx + 10, y - 3)); g.stroke(); } }
+function mouth(g, ex, dx, m) { const y = -137; g.strokeStyle = '#6b2f35'; g.lineWidth = 3.4; g.lineCap = 'round'; const open = (w, h) => ink(g, curve([[dx - w, y - 4, 1], [dx, y - 2], [dx + w, y - 4, 1], [dx + w * .62, y + h * .7], [dx, y + h], [dx - w * .62, y + h * .7]]), '#a93745', { sh: 0, lc: '#6b2f35', lw: 3, in: g => { g.fillStyle = '#ff9a9a'; g.fill(ell(dx, y + h, w * .6, h * .45)); } });
+  if (m > .12) { open((ex === 'happy' ? 11 : 8) + m * 5, 4 + m * (ex === 'angry' ? 19 : 15)); return; } if (ex === 'happy' && m == null) open(15, 17); else if (ex === 'happy') { g.beginPath(); g.moveTo(dx - 13, y - 4); g.quadraticCurveTo(dx, y + 12, dx + 13, y - 4); g.stroke(); } else if (ex === 'shock') ink(g, ell(dx, y + 3, 7, 9), '#a93745', { sh: 0, lc: '#6b2f35', lw: 3 }); else if (ex === 'ouch') { g.beginPath(); g.moveTo(dx - 13, y + 3); for (let i = 1; i < 5; i++) g.lineTo(dx - 13 + i * 6.5, y + (i % 2 ? -4 : 3)); g.stroke(); } else { g.beginPath(); ex === 'sad' || ex === 'angry' ? (g.moveTo(dx - 9, y + 5), g.quadraticCurveTo(dx, y - 5, dx + 9, y + 5)) : (g.moveTo(dx - 10, y - 3), g.quadraticCurveTo(dx, y + 7, dx + 10, y - 3)); g.stroke(); } }
 // o: {p:ท่า, k:เฟรม 0-1, ex:สีหน้า, mask, blink}
 function drawChar(g, L, o = {}) {
-  const ex = o.ex || 'smile', p = o.p || 'idle', T6 = (o.k || 0) * 6.2832, sw = Math.sin(T6), walk = p === 'walk' || p === 'run', dx = walk ? 15 : p === 'hip' ? 7 : 0, sk = L.skin, tc = L.tc, ac = L.ac, H0 = HAIR[L.hair], run = p === 'run';
+  const e0 = o.ex || 'smile', ex = { cry: 'sad', think: 'smile', love: 'happy', talk: 'smile' }[e0] || e0, p = o.p || 'idle', T6 = (o.k || 0) * 6.2832, sw = Math.sin(T6), walk = p === 'walk' || p === 'run', dx = walk ? 15 : p === 'hip' ? 7 : 0, sk = L.skin, tc = L.tc, ac = L.ac, H0 = HAIR[L.hair], run = p === 'run';
   g.save(); if (run) { g.translate(0, -8); g.rotate(.1); } const bob = walk ? Math.abs(sw) * -5 : p === 'cheer' ? -5 * (o.k ? 1 : 0) : 0; g.translate(0, bob);
   const HX = (path) => path; g.save();
   if (p !== 'type') { // ขา
@@ -68,7 +68,7 @@ function drawChar(g, L, o = {}) {
     g.save(); g.translate(0, 9); g.fillStyle = mix(sk, '#c8604c', .38); g.globalAlpha = .55; g.fill(curve(H0.f())); g.restore();
     if (p === 'tired') { const q = g.createLinearGradient(0, -235, 0, -150); q.addColorStop(0, 'rgba(70,90,160,.55)'); q.addColorStop(1, 'rgba(70,90,160,0)'); g.fillStyle = q; g.fillRect(-90, -240, 180, 100); } } });
   if (L.beard) ink(g, curve([[-60, -148, 1], [-40, -140], [0, -148], [40, -140], [60, -148, 1], [46, -116], [0, -100], [-46, -116]]), lt(L.hc, .35), { lw: 2.6 });
-  g.fillStyle = mix(sk, '#b8543f', .5); g.fill(ell(dx * 1.2, -150, 3, 2)); if (!o.mask) mouth(g, ex, dx * 1.15); if (L.mous && !o.mask) ink(g, curve([[dx - 22, -140, 1], [dx - 10, -150], [dx, -146], [dx + 10, -150], [dx + 22, -140, 1], [dx, -140]]), L.hc, { lw: 2.2, sh: 0 });
+  g.fillStyle = mix(sk, '#b8543f', .5); g.fill(ell(dx * 1.2, -150, 3, 2)); if (!o.mask) mouth(g, ex, dx * 1.15, o.m); if (L.mous && !o.mask) ink(g, curve([[dx - 22, -140, 1], [dx - 10, -150], [dx, -146], [dx + 10, -150], [dx + 22, -140, 1], [dx, -140]]), L.hc, { lw: 2.2, sh: 0 });
   eyes(g, L, p === 'tired' ? 'sad' : ex, dx, o.blink);
   if (o.mask) { ink(g, curve([[dx - 40, -152], [dx, -160], [dx + 40, -152], [dx + 36, -124], [dx, -112], [dx - 36, -124]]), '#eaf6fb', { lw: 2.6, in: g => { g.strokeStyle = '#a9c8d8'; g.lineWidth = 2; for (const y of [-144, -134, -124]) { g.beginPath(); g.moveTo(dx - 34, y); g.quadraticCurveTo(dx, y + 5, dx + 34, y); g.stroke(); } } }); g.strokeStyle = '#cfe0e8'; g.lineWidth = 2.6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(dx + s * 39, -150); g.lineTo(s * 73, -166); g.stroke(); } }
   const FH = curve(H0.f());
@@ -79,7 +79,19 @@ function drawChar(g, L, o = {}) {
   if (L.glasses) { g.lineWidth = 3.6; g.strokeStyle = '#3a3036'; for (const s of [-1, 1]) { const x = s * 32 + dx * .95, q = new Path2D(); q.roundRect(x - 23, -186, 46, 41, 17); g.fillStyle = 'rgba(255,255,255,.2)'; g.fill(q); g.stroke(q); g.beginPath(); g.moveTo(x + s * 23, -170); g.lineTo(s * 73, -175); g.stroke(); } g.beginPath(); g.moveTo(-9 + dx, -170); g.quadraticCurveTo(dx, -176, 9 + dx, -170); g.stroke(); }
   if (run) { ink(g, curve([[dx + 12, -140], [dx + 34, -150], [dx + 58, -138], [dx + 52, -116], [dx + 24, -112]]), '#f3cf92', { sc: '#c98a4a', lw: 3 }); }
   if (p === 'tired' || ex === 'ouch') ink(g, curve([[86, -238, 1], [96, -214], [86, -202], [76, -214]]), '#a9dcf5', { lw: 2.6, sh: 0 });
-  g.restore(); g.restore();
+  if (o.fx != null) emo(g, e0, o.fx, dx); g.restore(); g.restore();
+}
+// สัญลักษณ์อารมณ์รอบหัว ขยับตามเวลา t (วินาที)
+function emo(g, e, t, dx) {
+  g.save(); g.lineCap = 'round'; const heart = (x, y, s) => { ink(g, curve([[x, y + s, 1], [x - s, y], [x - s * .55, y - s * .8], [x, y - s * .25, 1], [x + s * .55, y - s * .8], [x + s, y]]), '#ff6f93', { lw: 2.6 }); }, star = (x, y, s) => { ink(g, curve([[x, y - s, 1], [x + s * .28, y - s * .28, 1], [x + s, y, 1], [x + s * .28, y + s * .28, 1], [x, y + s, 1], [x - s * .28, y + s * .28, 1], [x - s, y, 1], [x - s * .28, y - s * .28, 1]]), '#ffd84a', { lw: 2.4, sh: 0 }); };
+  if (e === 'angry') { const s = 1 + Math.sin(t * 9) * .14; g.translate(60, -240); g.scale(s, s); for (const [c, w] of [['#fff', 11], ['#e0323c', 6]]) { g.strokeStyle = c; g.lineWidth = w; for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * 1.571); g.beginPath(); g.moveTo(5, 17); g.quadraticCurveTo(6, 6, 17, 5); g.stroke(); g.restore(); } } }
+  if (e === 'happy') { star(-84, -262, 10 + Math.sin(t * 5) * 4); star(90, -246, 10 + Math.cos(t * 5) * 4); }
+  if (e === 'love') for (let i = 0; i < 3; i++) { const k = (t * .45 + i / 3) % 1; g.globalAlpha = Math.min(1, (1 - k) * 2.2); heart([-86, 92, 74][i] + Math.sin(t * 2 + i * 2) * 6, -205 - k * 80, 11 + i * 2); }
+  if (e === 'cry') for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const k = (t * .8 + i / 2 + (s > 0 ? .25 : 0)) % 1; g.globalAlpha = Math.min(1, (1 - k) * 2); ink(g, ell(s * 36 + dx, -146 + k * 36, 5.5, 8), '#8fd3f7', { lw: 2.2, sh: 0 }); }
+  if (e === 'sad') { g.strokeStyle = '#6c86c4'; g.lineWidth = 4; g.globalAlpha = .7; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(56 + i * 12, -258 + i * 5); g.lineTo(56 + i * 12, -236 + i * 5 + Math.sin(t * 3 + i) * 5); g.stroke(); } }
+  if (e === 'shock') { g.strokeStyle = '#e0323c'; g.lineWidth = 7; const j = Math.abs(Math.sin(t * 8)) * 5; for (const a of [-.5, 0, .5]) { g.beginPath(); g.moveTo(Math.sin(a) * 105, -190 - Math.cos(a) * (103 + j)); g.lineTo(Math.sin(a) * 124, -190 - Math.cos(a) * (120 + j)); g.stroke(); } }
+  if (e === 'think') for (let i = 0; i < 3; i++) ink(g, ell(70 + i * 17, -262 - i * 5, 5 + Math.max(0, Math.sin(t * 4 - i)) * 3, 5 + Math.max(0, Math.sin(t * 4 - i)) * 3), '#fff', { lw: 2.6, sh: 0 });
+  g.restore();
 }
 function shirt(g, L) { // รายละเอียดเสื้อ
   const c = L.tc, a = L.ac, ln = (x1, y1, x2, y2, w = 2.4, k = dk(c, .35)) => { g.strokeStyle = k; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }, tri = (p, f, l = 1) => { const q = curve(p.map(v => [...v, 1])); g.fillStyle = f; g.fill(q); if (l) { g.strokeStyle = LN; g.lineWidth = 2.2; g.stroke(q); } };

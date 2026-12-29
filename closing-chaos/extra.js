@@ -13,6 +13,8 @@ const SITS = [
 ];
 const HELP = [
   ['พี่คะ หนูทำงานพิเศษได้เดือนละ 8,000 ปีนี้ต้องยื่นภาษีไหมคะ', ['รายได้รวมทั้งปี 96,000 ยังไม่ถึงเกณฑ์ 120,000 ของคนโสดที่มีแต่เงินเดือน แต่เก็บหลักฐานไว้นะ', 1], ['ไม่ต้องสนใจหรอก ยังเด็กอยู่', 0], 'เกณฑ์ยื่นแบบของคนโสดที่มีเงินเดือนอย่างเดียว คือเกิน 120,000 บาทต่อปี (ม.56)'],
+  ['ร้านผมจ่ายค่าเช่าให้เจ้าของตึกซึ่งเป็นบุคคลธรรมดา ผมเป็นบริษัท ต้องหักไหม', ['ต้องหัก ณ ที่จ่าย 5% แล้วนำส่ง ภ.ง.ด.3', 1], ['จ่ายเต็มไปเลย', 0], 'ค่าเช่าที่บริษัทจ่ายให้บุคคลธรรมดา หัก ณ ที่จ่าย 5% ตาม ท.ป.4/2528 และยื่น ภ.ง.ด.3'],
+  ['ลูกจ้างรายวันที่ร้าน ต้องขึ้นประกันสังคมไหมจ๊ะ', ['ต้องขึ้นทะเบียนภายใน 30 วันนับแต่วันรับเข้าทำงาน', 1], ['รายวันไม่ต้องหรอก', 0], 'พ.ร.บ.ประกันสังคม ม.34 นายจ้างต้องขึ้นทะเบียนลูกจ้างภายใน 30 วัน'],
   ['ผมขายของออนไลน์ ยอดทะลุ 1.8 ล้านแล้ว ต้องทำอะไรครับ', ['จด VAT ภายใน 30 วันนับแต่วันที่รายรับเกิน', 1], ['รอสิ้นปีค่อยว่ากัน', 0], 'ม.85/1 ให้จดทะเบียนภายใน 30 วันนับแต่วันที่มีรายรับเกิน 1.8 ล้านบาท'],
   ['สายแล้ว! เจ้านายให้เอาสลิปหัก ณ ที่จ่ายมาส่ง แต่ผมหาไม่เจอว่าใบไหน', ['ใบที่เขียนว่าหนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ)', 1], ['ใบเสร็จร้านกาแฟนั่นแหละ', 0], 'หนังสือรับรองการหักภาษี ณ ที่จ่ายออกตาม ม.50 ทวิ'],
   ['มีคนโทรมาบอกว่าเป็นสรรพากร ให้กดลิงก์คืนภาษีค่ะ', ['อย่ากด วางสาย แล้วโทรถาม 1161 เอง', 1], ['ลองกดดูก่อนก็ได้', 0], 'ลิงก์ขอข้อมูลบัญชีเป็นวิธีของมิจฉาชีพ ศูนย์สารนิเทศสรรพากรโทร 1161'],
@@ -36,17 +38,17 @@ AC[5110] = 'ค่าใช้จ่ายสาขา';
 const mod = (k, d = 1) => S.sit?.m?.[k] ?? d, hasBr = k => !!S.br?.[k];
 function upgradeSave() { S.br = S.br || {}; S.mis = S.mis || []; S.sn = S.sn ?? 6; for (const k of ['col', 'hp', 'sg', 'tea', 'dc', 'sit', 'mg']) S.st[k] = S.st[k] || 0; }
 function sitDay(n) {
-  const D = dateOf(n); if (S.sit && n >= S.sit.e) { const s = SITS.find(s => s.i === S.sit.i); HOOK.toast(`${s.n} ผ่านไปแล้ว`, 'up'); S.sit = null; S.st.sit++; S.sn = 9 + rnd() * 9 | 0; HOOK.dirty(); }
+  const D = dateOf(n); if (S.sit && n >= S.sit.e) { const s = SITS.find(s => s.i === S.sit.i); HOOK.toast(`${s.n} ผ่านไปแล้ว`, 'up'); S.sit = null; S.st.sit++; S.sn = 5 + rnd() * 8 | 0; HOOK.dirty(); }
   const fx = SITS.find(s => s.fix && s.fix[0] === D.d && s.fix[1] === D.m); if (fx && S.clients.length) return startSit(fx.i); if (!S.sit && S.clients.length && --S.sn <= 0) { const L = SITS.filter(s => !s.fix && (!s.mo || s.mo.includes(D.m)) && s.i !== S.ls); startSit(pick(L.filter(s => s.mo).length && rnd() < .65 ? L.filter(s => s.mo) : L).i); }
 }
 function startSit(i) { const s = SITS.find(s => s.i === i); S.sit = { i, e: (S.day | 0) + s.d, m: s.b[1], ask: 1 }; S.ls = i; S.sn = 99; HOOK.sit(i); HOOK.dirty(); }
 function pickSit(i, good) { const s = SITS.find(s => s.i === i), m = good ? s.a[2] : s.b[1]; if (S.sit?.i === i) { S.sit.m = m; S.sit.ask = 0; } const c = good ? s.a[1] : m.c; if (c) spendRaw(c, 5100, `รับมือ${s.n}`); if (m.mood) S.staff.forEach(o => o.mood = clamp(o.mood + m.mood, 0, 100)); if (m.lead) addLead([1, 2], 'รู้จักเราจากโต๊ะปรึกษาฟรี'); HOOK.dirty(); }
-function misDay(n) { for (const m of [...S.mis]) if (n > m.x) S.mis.splice(S.mis.indexOf(m), 1); if (S.mis.length < 3 && n >= (S.mn || 0)) { const L = MT.map((m, i) => i).filter(i => !S.mis.some(m => m.t === i)), t = pick(L), q = MT[t], g = q[2] + rnd() * (q[3] - q[2] + 1) | 0; S.mis.push({ t, g, b: S.st[q[1]], x: n + 24, i: S.nid++ }); S.mn = n + 2; HOOK.dirty(); } }
+function misDay(n) { for (const m of [...S.mis]) if (n > m.x) S.mis.splice(S.mis.indexOf(m), 1); if (S.mis.length < 5 && n >= (S.mn || 0)) { const L = MT.map((m, i) => i).filter(i => !S.mis.some(m => m.t === i) && (MT[i][1] !== 'fs' || [4, 8, 14, 20].some(k => festOf(n + k)?.i === 0)) && (MT[i][1] !== 'ex' || S.ch > 1)), t = pick(L), q = MT[t], g = q[2] + rnd() * (q[3] - q[2] + 1) | 0; S.mis.push({ t, g, b: S.st[q[1]], x: n + 24, i: S.nid++ }); S.mn = n + 1; HOOK.dirty(); } }
 const misV = m => Math.min(m.g, S.st[MT[m.t][1]] - m.b);
 function misCheck() { for (const m of [...S.mis]) if (misV(m) >= m.g) { S.mis.splice(S.mis.indexOf(m), 1); const q = MT[m.t], a = Math.round(q[4] * (1 + S.ch * .25) / 500) * 500; post(`รางวัลภารกิจ ${q[0]}`, [[1010, a, 0], [4020, 0, a]]); addRep(q[5]); HOOK.toast(`ภารกิจสำเร็จ: ${q[0]} ได้ ${a.toLocaleString()} บาท`, 'up'); HOOK.fx('mission'); } }
-function openBr(k) { const b = BRS[k]; if (hasBr(k) || cash() < b.c || S.rep < b.rep) return 0; buy(b.c, 1610, b.n); S.br[k] = 1; addRep(3); return 1; }
+function openBr(k) { const b = BRS[k]; if (hasBr(k) || cash() < b.c || S.rep < b.rep) return 0; buy(b.c, b.sv ? 1620 : 1610, b.n); S.br[k] = 1; addRep(3); return 1; }
 const brUp = k => Math.round(BRS[k].c * .5 * S.br[k] / 5000) * 5000;
-function upBr(k) { const c = brUp(k); if (S.br[k] > 2 || cash() < c) return 0; buy(c, 1610, `ขยาย${BRS[k].n}`); S.br[k]++; return 1; }
+function upBr(k) { const c = brUp(k); if (S.br[k] > 2 || cash() < c) return 0; buy(c, BRS[k].sv ? 1620 : 1610, `ขยาย${BRS[k].n}`); S.br[k]++; return 1; }
 const brNet = k => { const l = S.br[k] || 1, f = 1 + (l - 1) * .55; return [Math.round(BRS[k].rev * f * (.8 + S.rep / 400)), Math.round(BRS[k].ex * f)]; };
 function brMonth(M) { for (const k in S.br) { const [r, e] = brNet(k); post(`รายได้ ${BRS[k].n} ${M}`, [[1010, r * 1.04, 0], [1160, r * .03, 0], [4010, 0, r], [2130, 0, r * .07]]); post(`ค่าใช้จ่าย ${BRS[k].n} ${M}`, [[5110, e, 0], [1010, 0, e]]); } }
 HOOK.sit = () => { };
