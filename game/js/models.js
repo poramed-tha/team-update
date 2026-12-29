@@ -35,7 +35,7 @@ const CLIP = {}; { // แปลงเป็นมุมเทียบกระ�
 // ท่ายืน/เดิน/ฉลองประจำตัว
 const STYLE = {
   krai: { idle: 'idle_kar', stand: 'stand_strong', win: 'win_strong', walk: 'walk_strong' }, sud: { idle: 'idle_guard', stand: 'stand', win: 'win' }, phaen: { idle: 'idle_ready', stand: 'stand', win: 'win' }, wan: { idle: 'idle_lady', stand: 'stand_lady', win: 'win_lady', walk: 'walk_lady' },
-  aphai: { idle: 'idle_guard', stand: 'stand', win: 'win' }, hanu: { idle: 'idle_monkey', stand: 'idle_ready', win: 'win_monkey' }, lak: { idle: 'idle_guard', stand: 'stand', win: 'win' }, sida: { idle: 'idle_lady', stand: 'stand_lady', win: 'win_lady', walk: 'walk_lady' },
+  aphai: { idle: 'idle_guard', stand: 'stand', win: 'win' }, hanu: { idle: 'idle_ready', stand: 'idle_ready', win: 'win' }, lak: { idle: 'idle_guard', stand: 'stand', win: 'win' }, sida: { idle: 'idle_lady', stand: 'stand_lady', win: 'win_lady', walk: 'walk_lady' },
   phip: { idle: 'idle_kar', stand: 'stand_strong', win: 'win_genie', walk: 'walk_strong' }, rama: { idle: 'idle_guard', stand: 'stand_strong', win: 'win' }, inda: { idle: 'idle_guard', stand: 'stand_strong', win: 'win_strong' }, thot: { idle: 'idle_ready', stand: 'stand_strong', win: 'win_strong', walk: 'walk_strong' },
 };
 // ท่า → [คลิป, ความเร็ว, เวลาผสมท่า(วิ), เล่นครั้งเดียว?]
@@ -170,6 +170,10 @@ class Model {
     const sky = an && an.sky ? c01(P.q * 1.6) * (P.q > 1.5 ? 2 - P.q : 1) * .5 : 0;
     for (let i = 0; i < NJ; i++) { const k = PAR[i]; if (k < 0) for (let n = 0; n < 4; n++) G[n] = C[n]; else qmul(G, i * 4, G, k * 4, C, i * 4); if (i === 1) this.turn(1, r[0] * .5 - sky * .5, r[1] * .5); else if (i === 2) this.turn(2, r[0] * .5 - sky * .5, r[1] * .5); else if (i === 4) this.turn(4, r[2] - r[0] * .3, r[3]); }
     for (let i = 0; i < NJ; i++) { qmul(t, 0, G, i * 4, D.al, i * 4); Q[i].set(t[0], t[1], t[2], t[3]); }
+    // เงยหน้ามองคู่ต่อสู้: จำกัดการก้มหัวขณะยืนสู้
+    { const lie = ['down', 'fall', 'air', 'getup', 'flute', 'stun', 'spinjump'].includes(P.f), up = _v.set(0, 1, 0).applyQuaternion(Q[2]).y; this.hk = (this.hk || 0) + ((lie ? 0 : 1) - (this.hk || 0)) * (1 - Math.exp(-dt * 12)); const f = _v.set(0, 0, 1).applyQuaternion(Q[4]), want = this.id === 'thot' ? 0 : -.1, h = Math.hypot(f.x, f.z);
+      if (f.y < want && h > .15) { const g = Math.min(1, (Math.asin(want) - Math.asin(Math.max(-1, f.y)))) * this.hk * c01((up - .35) / .3) * .92; _w.set(-f.z / h, 0, f.x / h); Q[3].premultiply(_q.setFromAxisAngle(_w, g * .4)); Q[4].premultiply(_q.setFromAxisAngle(_w, g)); }
+      this.hy = (this.hy || 0) + ((P.f === 'power' ? 1 : 0) - (this.hy || 0)) * (1 - Math.exp(-dt * 10)); if (this.hy > .01) { f.set(0, 0, 1).applyQuaternion(Q[4]); const g = -Math.atan2(f.x, f.z) * this.hy * .92; _w.set(0, 1, 0); Q[3].premultiply(_q.setFromAxisAngle(_w, g * .5)); Q[4].premultiply(_q.setFromAxisAngle(_w, g)); } }
     this.fk(); if (an && an.kneel) this.kneel(c01(P.q * 2.2) * (P.q > 1.6 ? (2 - P.q) / .4 : 1));
     // วางเท้าให้แตะพื้นพอดี (หรือส่วนที่ต่ำสุดของตัวตอนล้ม)
     let lo = 9; const z = (i, h) => { lo = Math.min(lo, p[i].y - h); }; z(15, R[15].y); z(18, R[18].y); for (const [i, q] of [[15, D.tN], [18, D.tF]]) { _v.copy(q).sub(R[i]).applyQuaternion(Q[i]).add(p[i]); lo = Math.min(lo, _v.y - q.y); } z(0, .15); z(4, .1); z(2, .17); z(8, .05); z(12, .05); z(14, .07); z(17, .07); z(7, .05); z(11, .05);
