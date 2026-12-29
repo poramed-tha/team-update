@@ -43,7 +43,7 @@ float ring(float d,float a,float w){return smoothstep(w,0.,abs(d-a));}void main(
     get on() { return !!S; }, stop, el: box,
     start(f, name, flip) {
       stop(); sweep(); const dir = flip ? -1 : 1; COL.set(f.h.fx); document.body.classList.add('incine'); S = { f, name, dir, i: -1, lt: 0, gh: [], gt: 0, a: mk(f, 0, dir), b: mk(f.foe, dir * 1.65, -dir), wave: 0 }; S.a.glow.set(f.h.fx).multiplyScalar(.6); S.b.root.visible = false; rimL.color.set(f.h.fx).lerp(WH, .25); for (const q of P) q.l = 0; siz.fill(0);
-      box.classList.toggle('r', !!flip); box.style.setProperty('--c', f.h.fx); box.querySelector('.cn b').textContent = name; box.querySelector('.cn i').textContent = f.h.n; document.body.append(box); box.classList.remove('nm', 'st');
+      box.classList.toggle('r', !!flip); box.style.setProperty('--c', f.h.fx); box.querySelector('.cn b').textContent = name; box.querySelector('.cn i').textContent = f.nm; document.body.append(box); box.classList.remove('nm', 'st');
     },
     draw(R, t, W, Hh) {
       if (!S) return false; let i = 0, a = t; while (i < 4 && a >= DUR[i]) a -= DUR[i++]; const x = Math.min(1, a / DUR[i]), dt = Math.min(.05, Math.max(0, t - S.lt)), M = S.a, B = S.b, id = S.f.h.id, k = M.B.h, A = W / Hh, port = A < 1, dir = S.dir, u_ = Math.max(0, 1 - x * 9); S.lt = t;

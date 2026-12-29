@@ -23,7 +23,7 @@ svg.ic{width:22px;height:22px;fill:currentColor;display:block}
 /* แผนที่ด่าน */
 .map{position:absolute;inset:68px 0 0;overflow-y:auto;padding:4px 14px 30px}.map ol{list-style:none;margin:0 auto;padding:0;max-width:1080px;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
 .map button{width:100%;display:grid;grid-template-columns:92px 1fr;text-align:left;background:var(--deep);min-height:92px;align-items:stretch;overflow:hidden}.map button:hover:not([disabled]){background:var(--deep2)}
-.map .fc{width:92px;height:100%}.map .tx{padding:10px 14px;display:grid;align-content:center;gap:1px}.map h3{font-size:18px;font-weight:700}.map small{font-size:14px;color:var(--mut)}.map [disabled]{cursor:default}.map .fc{background:var(--deep2)}.map [disabled] .fc,.lock .fc{filter:brightness(0) opacity(.6)!important}.map [disabled] .tx{opacity:.62}.map .now{box-shadow:inset 0 0 0 4px var(--hot)}
+.map .fc{width:92px;height:104px;align-self:start}.map .tx{padding:10px 14px;display:grid;align-content:center;gap:1px}.map h3{font-size:18px;font-weight:700}.map small{font-size:14px;color:var(--mut)}.map [disabled]{cursor:default}.map .fc{background-color:var(--deep2)}.map [disabled] .fc,.lock .fc{filter:brightness(0) opacity(.6)!important}.map [disabled] .tx{opacity:.62}.map .now{box-shadow:inset 0 0 0 4px var(--hot)}
 .map .shadow .fc{filter:hue-rotate(60deg) saturate(.5) brightness(.45)}
 .st{color:var(--sun);letter-spacing:2px;font-size:16px;line-height:1}.st i{color:#4a5470;font-style:normal}
 /* เลือกตัว */
@@ -122,3 +122,9 @@ q{quotes:none}
 @media(orientation:landscape) and (max-height:480px){.title{gap:7px;padding-bottom:12px}.title h1{font-size:min(6.2vw,12.5vh);white-space:nowrap;line-height:1.25}.title .btn,.title button{min-height:40px;padding-top:7px;padding-bottom:7px}.title .row{gap:7px}}
 
 @media(orientation:landscape) and (max-height:620px){.talk>div{min-height:92px;padding:12px 22px max(12px,env(safe-area-inset-bottom))}.talk p{font-size:17px;line-height:1.45}.talk small{font-size:12px}.talk .in b{font-size:17px;margin-top:-28px;margin-bottom:4px}}
+/* ภารกิจ */
+.mis .who{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:1080px;margin:0 auto 8px}.mis .who button{display:block;min-height:0;height:64px;position:relative;box-shadow:inset 0 0 0 1px var(--line);background:var(--deep2)}.mis .who .fc{width:100%;height:100%;background-size:300% 200%}.mis .who span{position:absolute;right:0;bottom:0;background:var(--deep);color:var(--sun);font-size:13px;line-height:1.3;padding:1px 6px}.mis .who .on{outline:3px solid var(--sun);outline-offset:-1px}
+.mis .wh{max-width:1080px;margin:0 auto 8px;background:var(--deep);padding:8px 14px}.mis .wh b{font-size:19px;color:var(--sun)}.mis .wh em{color:var(--ink);background:var(--gold);font-style:normal;font-weight:700;padding:0 10px}.mis .tx p{font-size:15px;line-height:1.45;margin:2px 0 6px}.gs{display:flex;flex-wrap:wrap;gap:4px 6px}.gl{font-size:13px;line-height:1.35;color:var(--mut);box-shadow:inset 0 0 0 1px #4a5470;padding:2px 8px}.gl.ok{background:var(--sun);color:var(--ink);box-shadow:none;font-weight:600}.box .gs{justify-content:center}
+.mis .who .ic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:26px;opacity:.75}
+.drill{max-width:92vw;font-size:14px;padding:6px 12px}
+@media(orientation:landscape){.mis .who{grid-template-columns:repeat(12,1fr)}.title .row{grid-template-columns:repeat(3,1fr)}.title .row .btn{padding-inline:8px;font-size:15px}}

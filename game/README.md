@@ -12,6 +12,8 @@
 | `js/audio.js` / `js/sounds.js` | เสียงและดนตรี / ตัวอย่างเสียงบันทึกจริง (CC0: Kenney, SFX Kit by Wyzowl, sfxmint, OpenGameArt) |
 | `js/voices.js` | เสียงพูดไทยของตัวละคร (สังเคราะห์) |
 | `js/cine.js` | ฉากท่าไม้ตายสโลว์โมชันจากโมเดล 3 มิติ 5 จังหวะ (หน้า รวมพลัง หมุนตัว โจมตี ปิดท่า) ท่ากระโดดหมุนของแต่ละตัวอยู่ที่ `LEAP` |
+| `js/missions.js` | ภารกิจประจำตัว 12 ตัว ตัวละ 3 ภารกิจ เงื่อนไขดาว และรายชื่อคู่ต่อสู้ของศึกจับเวลา |
+| `js/life.js` | ชีวิตในฉาก: ไฟ โคมลอย นก เรือ กลีบไม้ ควัน ฝน สายฟ้า ธง (ตั้งค่าใน `LIFE`) |
 | `js/arenas.js` / `art/depth.js` | ฉากต่อสู้ 8 ฉาก มีความลึกจากแผนที่ระยะ |
 | `js/main.js` | หน้าจอ กล้อง การควบคุม บันทึกความคืบหน้า (localStorage) |
 | `heroes/<id>.js` | โมเดล 3 มิติของแต่ละตัว (ผิว ลายผิว น้ำหนักกระดูก โซ่ผ้า) |
@@ -41,7 +43,7 @@
 - สีหน้าและภาพใหญ่: ตัดจากชีตตัวละครของเจ้าของโปรเจกต์ ขยายความละเอียดด้วย Real-ESRGAN (BSD-3)
 - โมเดล 3 มิติ: แปลงมุมหน้า ข้าง หลังจากชีตเป็นแนวฟิกเกอร์ด้วย DreamShaper XL Lightning (CreativeML Open RAIL++-M) แล้วขึ้นรูปด้วย Hunyuan3D-2mv **ข้อควรระวัง: Tencent Hunyuan 3D 2.0 Community License ไม่ครอบคลุมสหภาพยุโรป สหราชอาณาจักร และเกาหลีใต้ และมีเงื่อนไขอื่น ต้องอ่านสัญญาอนุญาตก่อนใช้เชิงพาณิชย์**
 - การเคลื่อนไหว: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
-- ภาพฉากหลังและพื้น: DreamShaper XL Lightning (CreativeML Open RAIL++-M)
+- ภาพฉากหลัง พื้น และพื้นผิวชุดรุ่นใหม่: DreamShaper XL Lightning (CreativeML Open RAIL++-M)
 - เสียงพูด: สังเคราะห์ด้วย VoxCPM2 (Apache-2.0) กำกับอารมณ์รายประโยค ไม่ได้เลียนเสียงบุคคลจริง
 
 ## เสียงพากย์และบทท้าทาย

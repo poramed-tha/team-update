@@ -3,7 +3,7 @@ const BASE_HP = 1150, BASE_ATK = 34, MAXP = 300, HALF = 6.2, GAP = 1.05, RANGE =
 const V = () => new T.Vector3();
 class Fighter {
   constructor(F, spec, side) {
-    const h = this.h = H[spec.id]; this.F = F; this.side = side; this.lv = spec.lv || 1; this.shadow = spec.shadow; const k = 1 + .11 * (this.lv - 1);
+    const h = this.h = H[spec.id]; this.F = F; this.side = side; this.lv = spec.lv || 1; this.shadow = spec.shadow; this.nm = spec.nm || (spec.shadow ? 'เงา' : '') + h.n; const k = 1 + .11 * (this.lv - 1);
     this.max = Math.round(BASE_HP * h.hp * k * (spec.hpK || 1)); this.hp = spec.hp ? Math.min(this.max, spec.hp) : this.max; this.atk = BASE_ATK * h.atk * k * (spec.atkK || 1);
     this.x = side * -1.9; this.dir = side; this.pow = spec.pow || 0; this.st = 'idle'; this.t = 0; this.v = 0; this.stat = {}; this.shield = 0; this.shT = 4; this.combo = 0; this.best = 0; this.cT = 0; this.hits = 0; this.inv = 0; this.blk = false; this.blkT = 9; this.safe = 0; this.chain = 0; this.buf = null; this.crit = 0; this.taken = 0; this.y = 0; this.vy = 0; this.jug = 0;
     this.m = new Model(spec.id, { shadow: spec.shadow, alt: spec.alt }); this.m.mirror = side < 0; this.m.root.rotation.y = side * Math.PI / 2; this.m.root.position.x = this.x; this.tr = FX.trail(h.fx); this.t0 = V(); this.t1 = V();
@@ -81,7 +81,7 @@ class Fighter {
   }
   damage(d, by, soft) {
     if (this.shield > 0) { const s = Math.min(this.shield, d); this.shield -= s; d -= s; } if (this.F.tut && this.side > 0) d = Math.min(d, this.hp - 1);
-    this.hp = Math.max(0, this.hp - d); this.taken += d; this.wd = (this.wd || 0) + d; if (!soft && this.wd > this.max * .075) { this.m.hurt(Math.random() < .34 ? 0 : 1 + (Math.random() * 3 | 0), this.wd / this.max); this.wd = 0; } if (!this.dead && !this.lowSaid && this.hp < this.max * .3) { this.lowSaid = 1; this.F.emit('line', { f: this, k: 'l' }); } if (this.dead) { this.blk = false; this.set('ko'); this.v = -this.dir * 5; this.vy = 4.5; this.y = Math.max(this.y, .02); this.F.ko(this); }
+    this.hp = Math.max(this.F.opt.train ? 1 : 0, this.hp - d); this.taken += d; this.wd = (this.wd || 0) + d; if (!soft && this.wd > this.max * .075) { this.m.hurt(Math.random() < .34 ? 0 : 1 + (Math.random() * 3 | 0), this.wd / this.max); this.wd = 0; } if (!this.dead && !this.lowSaid && this.hp < this.max * .3) { this.lowSaid = 1; this.F.emit('line', { f: this, k: 'l' }); } if (this.dead) { this.blk = false; this.set('ko'); this.v = -this.dir * 5; this.vy = 4.5; this.y = Math.max(this.y, .02); this.F.ko(this); }
   }
   // ฉากปิดท่าพิเศษ
   finish() {
@@ -165,12 +165,12 @@ class AI {
 }
 class Fight {
   constructor(o) { // {arena, a, b, ai, auto}
-    this.opt = o; this.rng = Math.random; this.scene = o.scene || buildArena(o.arena); FX.attach(this.scene); this.ev = []; this.q = []; this.time = 99; this.stop = 0; this.shake = 0; this.on = false; this.slow = 1; this.cine = null; this.clock = 0; this.ent = 1; this.over = null; this.overT = 0;
-    this.a = new Fighter(this, o.a, 1); this.b = new Fighter(this, o.b, -1); this.scene.add(this.a.m.root, this.b.m.root, this.a.tr.m, this.b.tr.m); this.ai = o.two ? [] : [new AI(this.b, o.ai)]; if (o.auto) this.ai.push(new AI(this.a, o.auto));
+    this.opt = o; this.rng = Math.random; this.scene = o.scene || buildArena(o.arena); FX.attach(this.scene); this.ev = []; this.q = []; this.time = this.T0 = o.sv || 99; this.cnt = { sp: 0, ult: 0, parry: 0, launch: 0, grab: 0, fin: 0 }; this.stop = 0; this.shake = 0; this.on = false; this.slow = 1; this.cine = null; this.clock = 0; this.ent = 1; this.over = null; this.overT = 0;
+    this.a = new Fighter(this, o.a, 1); this.b = new Fighter(this, o.b, -1); this.scene.add(this.a.m.root, this.b.m.root, this.a.tr.m, this.b.tr.m); this.ai = o.two || o.train ? [] : [new AI(this.b, o.ai)]; if (o.auto) this.ai.push(new AI(this.a, o.auto));
   }
-  emit(k, d) { this.ev.push([k, d]); }
+  emit(k, d) { this.ev.push([k, d]); const c = this.cnt; if (k === 'special' && d.f === this.a) { c.sp++; if (d.n === 3) c.ult++; } else if (k === 'word') { if (d.w === 'ปัดป้อง!' && d.f === this.a) c.parry++; else if (d.w === 'งัดลอย!' && d.f === this.b) c.launch++; else if (d.w === 'จับทุ่ม!' && d.f === this.b) c.grab++; } }
   later(t, fn) { this.q.push({ t, fn }); }
-  ko(f) { if (this.over) return; this.over = f === this.a ? 'lose' : 'win'; this.on = false; this.q = []; this.slow = .22; this.shake = 1; this.emit('ko', { win: this.over === 'win' }); Snd.play('ko'); }
+  ko(f) { if (this.over) return; if (f === this.b && (this.hold > 0 || this.a.st === 'sp' && this.a.n === 3)) this.cnt.fin = 1; this.over = f === this.a ? 'lose' : 'win'; this.on = false; this.q = []; this.slow = .22; this.shake = 1; this.emit('ko', { win: this.over === 'win' }); Snd.play('ko'); }
   update(raw) {
     this.hold = Math.max(0, (this.hold || 0) - raw); const n = Math.max(...[this.a, this.b].map(f => f.st === 'sp' ? f.n : 0)); if (n === 3) this.hold = .7; if (this.scene.userData.dim) this.scene.userData.dim(this.hold > 0 ? .3 : n === 2 ? .34 : n ? .46 : 1, raw);
     if (this.ent > 0) this.ent -= raw / 1.25;
@@ -179,8 +179,9 @@ class Fight {
     const dt = Math.min(.05, raw) * this.slow;
     if (this.cine) { const c = this.cine, h = raw * c.sp; c.t -= h; c.f.update(Math.min(h, .05)); if (c.t <= 0) this.endCine(); this.place(); return FX.update(dt); }
     if (this.focus && (this.focus.t -= raw) <= 0) this.focus = null; if (!this.over && this.slow < 1) this.slow = Math.min(1, this.slow + raw * (this.focus && this.slow < .3 ? .32 : 1.25));
+    if (this.on && this.opt.train) { this.time = 99; this.a.pow = Math.max(this.a.pow, this.a.st === 'sp' ? 0 : 300); this.a.hp = this.a.max; if (this.b.combo === 0 && this.a.cT <= 0) this.b.hp = Math.min(this.b.max, this.b.hp + this.b.max * dt); }
     if (this.on) { this.time -= dt; if (this.time <= 0 && this.opt.two && Math.abs(this.a.hp / this.a.max - this.b.hp / this.b.max) < .001) { this.time = 10; for (const f of [this.a, this.b]) this.emit('word', { f, w: 'ต่อเวลา!', c: '#ffc21a' }); }
-      if (this.time <= 0) { this.time = 0; const l = this.a.hp / this.a.max >= this.b.hp / this.b.max ? this.b : this.a; l.hp = 0; l.set('ko'); this.ko(l); } for (const a of this.ai) a.update(dt); }
+      if (this.time <= 0) { this.time = 0; const l = this.opt.sv || this.a.hp / this.a.max >= this.b.hp / this.b.max ? this.b : this.a; l.hp = 0; l.set('ko'); this.ko(l); } for (const a of this.ai) a.update(dt); }
     this.q = this.q.filter(e => (e.t -= dt) > 0 || (this.on && e.fn(), false));
     this.a.update(dt); this.b.update(dt); this.place(); FX.update(dt);
   }
