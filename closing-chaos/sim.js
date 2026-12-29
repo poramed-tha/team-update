@@ -86,7 +86,7 @@ function newDay(n) {
   if (hasRoom('boss')) addRep(.05);
   for (const s of S.staff) { if (s.room) s.bond += .35; if (s.id !== 'hero' && !s.heart && s.bond > 22 && !S.bub.some(b => b.s === s.id && b.t === 'heart')) bubble({ t: 'heart', s: s.id }); if (s.id !== 'hero' && s.mood < 12) { s.un = (s.un || 0) + 1; if (s.un > 12) { fire(s.id); HOOK.toast(`${stN(s.id)} ลาออก เพราะเหนื่อยเกินไป`, 'bad'); } } else s.un = 0; }
   if (S.clients.length && n % 4 === 0 && S.bub.filter(b => ['quiz', 'bills', 'recon'].includes(b.t)).length < 2) { const s = pick(S.staff.filter(s => s.room)) || S.staff[0], c = pick(S.clients), vt = S.clients.filter(c => cl(c.id).vat); const z = rnd(); if (z < .28 && vt.length) bubble({ t: 'bills', s: s.id, c: pick(vt).id }); else if (z < .48 && vt.length) bubble({ t: 'recon', s: s.id, c: pick(vt).id }); else bubble({ t: 'quiz', s: s.id, c: c.id }); }
-  lifeDay(n); sitDay(n); misDay(n); if (S.clients.length && n % 6 === 2 && !S.bub.some(b => b.t === 'help')) bubble({ t: 'help', k: rnd() * 6 | 0, h: rnd() * HELP.length | 0 });
+  lifeDay(n); sitDay(n); misDay(n); if (S.clients.length && n % 6 === 2 && !S.bub.some(b => b.t === 'help')) { const h = rnd() * HELP.length | 0; bubble({ t: 'help', k: HFK[h], h }); };
   if (--S.ev <= 0 && S.clients.length > 1) { S.ev = 5 + rnd() * 5 | 0; const z = rnd() < .72 ? nextScene() : -1; if (z >= 0) { HOOK.scene({ ...SCN[z], sc: 1 }); return dayEnd(D, last); } const L = EV.map((e, i) => i).filter(i => (!STAFF[EV[i][0]] || has(EV[i][0])) && i !== S.lastEv); if (L.length) HOOK.event(S.lastEv = pick(L)); }
   dayEnd(D, last);
 }
