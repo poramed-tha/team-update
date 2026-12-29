@@ -1,7 +1,7 @@
 // เสียง: ตัวอย่างบันทึกจริง (js/sounds.js) ซ้อนหลายชั้นต่อหนึ่งเหตุการณ์ + ดนตรีวงไทยประกอบกลองศึก
 const Snd = (() => {
-  let ac, bus, wet, mus, timer, noise, step = 0, next = 0, mood = 'menu', on = true, raw = {}, last = {}; const buf = {};
-  const decode = () => { for (const n in raw) { const s = atob(raw[n]), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); delete raw[n]; try { const p = ac.decodeAudioData(u.buffer, b => { buf[n] = b; }, () => {}); if (p && p.catch) p.catch(() => {}); } catch (e) { /* เสียงนี้ถอดไม่ได้ ใช้เสียงอื่นในชุดแทน */ } } };
+  let ac, bus, wet, mus, timer, noise, step = 0, next = 0, mood = 'menu', on = true, raw = {}, last = {}; const buf = {}; let cur = null, want = null;
+  const decode = () => { for (const n in raw) { const s = atob(raw[n]), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); delete raw[n]; try { const p = ac.decodeAudioData(u.buffer, b => { buf[n] = b; if (want && want.k === n && Date.now() - want.t < 4000) say(want.k, want.p); }, () => {}); if (p && p.catch) p.catch(() => {}); } catch (e) { /* เสียงนี้ถอดไม่ได้ ใช้เสียงอื่นในชุดแทน */ } } };
   function init() {
     if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
     try {
@@ -15,6 +15,9 @@ const Snd = (() => {
       if (ac.state !== 'running') ac.resume().catch(() => {}); decode(); next = ac.currentTime + .3; timer = setInterval(music, 60);
     } catch (e) { ac = null; }
   }
+  // เสียงพากย์/บทพูด: เล่นทีละประโยค ประโยคใหม่ตัดประโยคเก่า ถ้าไฟล์ยังโหลดไม่เสร็จจะเล่นทันทีที่มาถึง
+  function hush() { want = null; if (cur) { try { cur.o.stop(); } catch (e) {} cur = null; } if (ac && mus) { const g = mus.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.8, t, .3); } }
+  function say(k, p = 0) { hush(); if (!ac || !on || ac.state !== 'running') return 0; const b = buf[k]; if (!b) { want = { k, p, t: Date.now() }; return 0; } const t = ac.currentTime, o = ac.createBufferSource(), g = ac.createGain(); o.buffer = b; g.gain.value = 1.55; o.connect(g); let e = g; if (p && ac.createStereoPanner) { e = ac.createStereoPanner(); e.pan.value = p; g.connect(e); } e.connect(bus); const w = ac.createGain(); w.gain.value = .1; e.connect(w); w.connect(wet); o.start(); cur = { o, k, end: t + b.duration }; const m = mus.gain; m.cancelScheduledValues(t); m.setTargetAtTime(.26, t, .06); m.setTargetAtTime(.8, t + b.duration + .2, .3); return b.duration; }
   const R = (a, b) => a + Math.random() * (b - a), any = l => l[Math.random() * l.length | 0];
   // เล่นตัวอย่าง: ชื่อ, ดัง, เร็ว, หน่วง, ก้อง, แพน
   function s(n, v = 1, r = 1, dl = 0, rv = .12, pan = 0, out = bus, at = ac.currentTime) {
@@ -67,7 +70,7 @@ const Snd = (() => {
     }
   }
   return {
-    init, data: d => { Object.assign(raw, d); if (ac) decode(); }, mood: m => { if (m !== mood) step = 0; mood = m; },
+    init, say, hush, get saying() { return !!cur && ac.currentTime < cur.end; }, get said() { return cur && cur.k; }, data: d => { Object.assign(raw, d); if (ac) decode(); }, mood: m => { if (m !== mood) step = 0; mood = m; },
     // เสียงพูด: ตัวละครละ 1 เสียงพร้อมกัน เสียงร้องสั้นไม่แทรกบทพูด
     voice(id, k, pan = 0) { if (!ac || !on || ac.state !== 'running') return; const b = buf['v_' + id + '_' + k], t = ac.currentTime, say = typeof k === 'number'; if (!b || (!say && t < (last['v' + id] || 0))) return; last['v' + id] = t + b.duration * (say ? 1 : .8) + (say ? .1 : .5); s('v_' + id + '_' + k, say ? 1.5 : .9, 1, say && k === 2 ? .25 : 0, k === 2 ? .35 : .1, pan * .6); if (say) { const g = mus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.3, t, .06); g.setTargetAtTime(.8, t + b.duration + .2, .3); } },
     play(n, o = {}) { if (!ac || !on || ac.state !== 'running' || !fx[n]) return; const t = ac.currentTime; if (t - (last[n] || 0) < .035) return; last[n] = t; fx[n](o, (o.x || 0) * .16); },
