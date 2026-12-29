@@ -37,6 +37,7 @@ const Snd = (() => {
     zap: (o, p) => { s('zap', .55, R(.9, 1.2), 0, .25, p); s('thun', .45, R(1.2, 1.5), 0, .2, p); }, fire: (o, p) => s('fire', .6, R(.9, 1.1), 0, .2, p),
     ult: o => { s('cine', .8, .9, 0, .35); s('gong', .6, .7, 0, .5); s('burst', .6, .7, .1, .4); if (o.id === 'thot' || o.id === 'phip') s('mon', .8, .75, .15, .4); else if (o.id === 'aphai' || o.id === 'sud' || o.id === 'krai') s('drag', .75, .95, .15, .4); else if (o.el === 'petal') s('choir', .5, 1.12, .1, .5); else if (o.el === 'bolt' || o.el === 'gold') s('thun', .7, .9, .15, .4); else s('dr5', .8, .7, .15, .4); },
     splash: (o, p) => { s('spl2', .6, R(.95, 1.1), 0, .2, p); s('spl1', .6, .8, 0, .15, p); }, bow: (o, p) => { s('crack', .4, 1.7, 0, .05, p); s('arrow', .8, 1.25, 0, .1, p); s('arrh', .6, 1, .12, .1, p); }, chime: (o, p) => { s('spark', .6, R(.9, 1.2), 0, .4, p); s('harp', .35, R(1, 1.5), 0, .4, p); },
+    cineShot: (o, p) => { s('wh3', .8, .55, 0, .35); s('dr5', .75, .7 + o.n * .08, 0, .3); if (o.el) EL[o.el](p); sub(110, 40, .5, .5); }, cineBoom: (o, p) => { s('cine', .9, .8, 0, .4); s('boom', 1, .8, .04, .35); s('rock', .5, .8, .15, .3); if (o.el) EL[o.el](p); sub(90, 22, 1.3, .9); },
     ui: () => s('wood', .35, 1.7, 0, .05), ko: () => { s('cine', 1, .8, 0, .4); s('gong', .7, .8, .05, .5); s('ooh', .5, 1, .25, .2); sub(95, 22, 1.1, .9); }, win: () => { s('cheer', .6, 1, .1, .2); s('gong2', .5, 1, 0, .4); [1, 1.26, 1.5, 2].forEach((r, i) => s('chime', .4, r, i * .13, .4)); }, coin: () => { s('spark', .5, 1.2); s('chime', .4, 1.5); }, start: () => { s('gong', .8, .85, 0, .5); s('dr5', .8, .8); },
   };
   // ---------- ดนตรี: ระนาด ฆ้อง ฉิ่ง กลอง ----------
@@ -67,6 +68,8 @@ const Snd = (() => {
   }
   return {
     init, data: d => { Object.assign(raw, d); if (ac) decode(); }, mood: m => { if (m !== mood) step = 0; mood = m; },
+    // เสียงพูด: ตัวละครละ 1 เสียงพร้อมกัน เสียงร้องสั้นไม่แทรกบทพูด
+    voice(id, k, pan = 0) { if (!ac || !on || ac.state !== 'running') return; const b = buf['v_' + id + '_' + k], t = ac.currentTime, say = typeof k === 'number'; if (!b || (!say && t < (last['v' + id] || 0))) return; last['v' + id] = t + b.duration * (say ? 1 : .8) + (say ? .1 : .5); s('v_' + id + '_' + k, say ? 1.5 : .9, 1, say && k === 2 ? .25 : 0, k === 2 ? .35 : .1, pan * .6); if (say) { const g = mus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.3, t, .06); g.setTargetAtTime(.8, t + b.duration + .2, .3); } },
     play(n, o = {}) { if (!ac || !on || ac.state !== 'running' || !fx[n]) return; const t = ac.currentTime; if (t - (last[n] || 0) < .035) return; last[n] = t; fx[n](o, (o.x || 0) * .16); },
     toggle: () => { on = !on; return on; }, get on() { return on; }, set on(v) { on = v; }, get _ac() { return ac; }, get _buf() { return buf; }, names: Object.keys(fx),
   };
