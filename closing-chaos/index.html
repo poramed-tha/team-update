@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ปิดงบอลเวง</title>
-<meta name="claude:search" content="ปิดงบอลเวง (Closing Chaos) is a playable 3D Thai accounting office tycoon game. Build and decorate a cutaway office tower, hire twelve anime-figurine staff, pitch to sixteen clients, meet Thai tax deadlines, play invoice, VAT reconciliation and quiz minigames, and follow an eight-chapter story with three endings. Also known as an accounting firm simulator or office management game.">
+<meta name="claude:search" content="Thai accounting office management game: build a shophouse office in a Bangkok soi, hire staff, win clients, file VAT and WHT, handle PM2.5 and floods, complete missions, open provincial branches">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -13,6 +13,7 @@
 <header id="hud" hidden>
   <div class="row"><button id="money" aria-label="เปิดสมุดบัญชี"><small>เงินสด</small><b id="cash">0</b></button><div id="date"><b id="dd"></b><small id="dy"></small><i><u id="dbar"></u></i></div><div id="spd" role="group" aria-label="ความเร็ว"></div></div>
   <div class="row two"><button id="goal"></button><div id="meters"></div></div>
+  <div class="row three"><button id="sit" hidden></button><button id="mis" hidden></button></div>
 </header>
 <nav id="nav" hidden></nav>
 <aside id="sheet" hidden role="dialog" aria-modal="false"></aside>
@@ -20,6 +21,6 @@
 <section id="talk" hidden></section>
 <section id="modal" hidden></section>
 <section id="start"><div id="hero1"><h1>ปิดงบอลเวง</h1><p id="ld" role="status">กำลังเปิดสำนักงาน…</p></div><div id="cast"></div><form id="nf" hidden></form></section>
-<script src="three.min.js"></script><script src="data.js"></script><script src="models.js"></script><script src="world.js"></script><script src="sim.js"></script><script src="ui.js"></script>
+<script src="three.min.js"></script><script src="data.js"></script><script src="sprites.js"></script><script src="models.js"></script><script src="world.js"></script><script src="sim.js"></script><script src="extra.js"></script><script src="ui.js"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 // ตัวสร้างโมเดล: รวมชิ้นส่วนหลายชิ้นเป็น mesh เดียวด้วยสีต่อจุด เพื่อให้มือถือลื่น
 const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z);
-const MAT = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: 0 });
-const MATG = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, emissive: 0xffffff, emissiveIntensity: 0 });
+const MAT = new T.MeshLambertMaterial({ vertexColors: true });
+const LMAT = new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .55 });
 const GC = {};
 const geo = (k, f) => GC[k] || (GC[k] = f().toNonIndexed());
 class B {
-  constructor() { this.p = []; this.n = []; this.c = []; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.l = []; this.lc = []; }
   add(g, col, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
     const m = new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V(sx, sy, sz));
     const nm = new T.Matrix3().getNormalMatrix(m), P = g.attributes.position, N = g.attributes.normal, v = V(), k = new T.Color(col);
@@ -16,7 +16,10 @@ class B {
     }
     return this;
   }
-  box(w, h, d, col, x, y, z, rx, ry, rz) { return this.add(geo('b', () => new T.BoxGeometry(1, 1, 1)), col, x, y, z, w, h, d, rx, ry, rz); }
+  edge(g, col, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) { const m = new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V(sx, sy, sz)), P = g.attributes.position, v = V(), k = new T.Color(col).lerp(new T.Color('#4b333b'), .62); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); this.l.push(v.x, v.y, v.z); this.lc.push(k.r, k.g, k.b); } }
+  // รูปตัดด้านข้างแบบมนขอบ ใช้ทำรถ
+  ext(pts, d, col, x, y, z, bv = .06) { const s = new T.Shape(pts.map(p => new T.Vector2(...p))), g = new T.ExtrudeGeometry(s, { depth: d - bv * 2, bevelEnabled: true, bevelSize: bv, bevelThickness: bv, bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -d / 2 + bv); this.edge(new T.EdgesGeometry(g, 40), col, x, y, z, 1, 1, 1); return this.add(g, col, x, y, z); }
+  box(w, h, d, col, x, y, z, rx, ry, rz) { if (Math.max(w, h, d) > .3 && w * h + h * d + w * d > .08) this.edge(geo('be', () => { const e = new T.EdgesGeometry(new T.BoxGeometry(1, 1, 1)); e.toNonIndexed = () => e; return e; }), col, x, y, z, w, h, d, rx, ry, rz); return this.add(geo('b', () => new T.BoxGeometry(1, 1, 1)), col, x, y, z, w, h, d, rx, ry, rz); }
   cyl(r, h, col, x, y, z, rx, ry, rz, top = 1) { return this.add(geo('c' + top, () => new T.CylinderGeometry(top, 1, 1, 18)), col, x, y, z, r, h, r, rx, ry, rz); }
   sph(r, col, x, y, z, sx = 1, sy = 1, sz = 1, rx, ry, rz) { return this.add(geo('s', () => new T.SphereGeometry(1, 18, 14)), col, x, y, z, r * sx, r * sy, r * sz, rx, ry, rz); }
   tor(r, t, col, x, y, z, rx, ry, rz, arc = 6.283) { return this.add(geo('t' + t / r + arc, () => new T.TorusGeometry(1, t / r, 8, 22, arc)), col, x, y, z, r, r, r, rx, ry, rz); }
@@ -36,143 +39,14 @@ class B {
   mesh(mat = MAT, sh = 1) {
     const g = new T.BufferGeometry();
     for (const [k, a] of [['position', this.p], ['normal', this.n], ['color', this.c]]) g.setAttribute(k, new T.Float32BufferAttribute(a, 3));
-    const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = !!sh; return m;
+    const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = !!sh; if (this.l.length) { const e = new T.BufferGeometry(); e.setAttribute('position', new T.Float32BufferAttribute(this.l, 3)); e.setAttribute('color', new T.Float32BufferAttribute(this.lc, 3)); m.add(new T.LineSegments(e, LMAT)); } return m;
   }
 }
 const shade = (c, k) => { const q = new T.Color(c); k < 0 ? q.multiplyScalar(1 + k) : q.lerp(new T.Color('#fff'), k); return '#' + q.getHexString(); };
 
-// ---------- ใบหน้า ----------
-const FT = {};
-function faceTex(L, ex) {
-  const key = JSON.stringify([L.eye, L.hc, L.brow, L.glasses, L.skin, L.mous, L.beard, ex]); if (FT[key]) return FT[key];
-  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
-  const brow = L.brow || shade(L.hc, -.35), E = (x, y, a, b, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); };
-  g.lineCap = g.lineJoin = 'round';
-  // แก้มแดง
-  for (const x of [112, 400]) { const q = g.createRadialGradient(x, 318, 4, x, 318, 52); q.addColorStop(0, 'rgba(240,96,80,.38)'); q.addColorStop(1, 'rgba(240,96,80,0)'); g.fillStyle = q; g.fillRect(x - 60, 258, 120, 120); }
-  for (const s of [-1, 1]) {
-    const x = 256 + s * 92, y = 222;
-    if (ex === 'happy') { g.strokeStyle = '#2a1712'; g.lineWidth = 15; g.beginPath(); g.arc(x, y + 24, 40, 3.55, 5.87); g.stroke(); }
-    else {
-      const h = ex === 'shock' ? 82 : ex === 'sad' ? 64 : 78, w = 53;
-      E(x, y, w, h); g.fillStyle = '#fff'; g.fill();
-      g.save(); E(x, y, w, h); g.clip(); g.fillStyle = 'rgba(120,150,190,.45)'; g.fillRect(x - 60, y - h, 120, 26);
-      const k = ex === 'shock' ? .72 : 1; const q = g.createLinearGradient(0, y - 46, 0, y + 52); q.addColorStop(0, '#120a08'); q.addColorStop(.5, L.eye); q.addColorStop(1, shade(L.eye, .35));
-      E(x - s * 7, y + 6, 37 * k, 60 * k); g.fillStyle = q; g.fill(); E(x - s * 7, y + 2, 18 * k, 30 * k); g.fillStyle = '#0c0605'; g.fill();
-      g.fillStyle = '#fff'; E(x - s * 7 - 9, y - 23, 16, 23); g.fill(); g.globalAlpha = .75; E(x - s * 7 + 13, y + 30, 6, 9); g.fill(); g.restore();
-      g.strokeStyle = '#1c0f0c'; g.lineWidth = 12; g.beginPath(); g.ellipse(x, y, w, h, 0, 3.4, 6.02); g.stroke();
-    }
-    // คิ้ว
-    const t = { angry: 24, sad: -22, shock: -6 }[ex] || 7, up = ex === 'shock' ? -20 : 0;
-    g.strokeStyle = brow; g.lineWidth = 19; g.beginPath(); g.moveTo(x - s * 46, y - 98 + t + up); g.quadraticCurveTo(x + s * 6, y - 128 + up, x + s * 52, y - 98 - t * .3 + up); g.stroke();
-  }
-  // จมูก
-  g.fillStyle = shade(L.skin, -.16); E(256, 304, 13, 7); g.fill(); g.fillStyle = shade(L.skin, .4); E(256, 292, 7, 7); g.fill();
-  // ปาก
-  const mouth = (w, h, y) => { g.beginPath(); g.moveTo(256 - w, y); g.quadraticCurveTo(256, y + 14, 256 + w, y); g.quadraticCurveTo(256 + w * .75, y + h, 256, y + h); g.quadraticCurveTo(256 - w * .75, y + h, 256 - w, y); g.closePath(); g.save(); g.clip(); g.fillStyle = '#6d1420'; g.fill(); g.fillStyle = '#e4606a'; E(256, y + h, w * .7, h * .45); g.fill(); g.fillStyle = '#fff'; g.fillRect(256 - w, y - 2, w * 2, 17 + h * .06); g.restore(); g.strokeStyle = '#3a1512'; g.lineWidth = 7; g.stroke(); };
-  if (ex === 'happy') mouth(62, 74, 336); else if (ex === 'shock') { E(256, 378, 24, 32); g.fillStyle = '#6d1420'; g.fill(); g.strokeStyle = '#3a1512'; g.lineWidth = 7; g.stroke(); }
-  else if (ex === 'sad' || ex === 'angry') { g.strokeStyle = '#3a1512'; g.lineWidth = 10; g.beginPath(); g.moveTo(218, 378); g.quadraticCurveTo(256, 348, 294, 378); g.stroke(); }
-  else mouth(46, 42, 346);
-  if (L.mous) { g.fillStyle = shade(L.hc, -.1); g.beginPath(); g.moveTo(256, 322); g.bezierCurveTo(300, 312, 330, 338, 340, 356); g.quadraticCurveTo(296, 346, 256, 344); g.quadraticCurveTo(216, 346, 172, 356); g.bezierCurveTo(182, 338, 212, 312, 256, 322); g.fill(); }
-  if (L.glasses) { g.strokeStyle = '#23262e'; g.lineWidth = 11; for (const s of [-1, 1]) { g.beginPath(); g.roundRect(256 + s * 92 - 66, 138, 132, 166, 54); g.fillStyle = 'rgba(210,235,255,.16)'; g.fill(); g.stroke(); g.beginPath(); g.moveTo(256 + s * 158, 210); g.lineTo(256 + s * 250, 196); g.stroke(); } g.beginPath(); g.moveTo(230, 212); g.quadraticCurveTo(256, 200, 282, 212); g.stroke(); }
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return FT[key] = t;
-}
-// ทรงหัว: กรามเรียว แก้มป่องเล็กน้อย
-const HR = .4;
-function headShape(g) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); const t = Math.max(0, -y / HR); x *= 1 - .22 * t * t; z *= (z > 0 ? .95 - .06 * t : .96); y *= y < 0 ? 1.02 : .96; P.setXYZ(i, x, y, z); } g.computeVertexNormals(); return g; }
-let HG, FG;
-const lockDir = (az, el, r = HR) => V(Math.sin(az) * Math.cos(el) * r, Math.sin(el) * r, Math.cos(az) * Math.cos(el) * r);
-
-function hair(b, L) {
-  const c = L.hc, d = shade(c, -.22), l = '#' + new T.Color(c).multiplyScalar(1.45).getHexString(), pick = i => [c, d, c, l][i % 4], h = L.hair;
-  // หมวกผมคลุมกะโหลก
-  const cap = geo('cap', () => { const g = new T.SphereGeometry(HR * 1.06, 26, 16, 0, 6.2832, 0, 1.75); const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i), z = P.getZ(i); if (z > .05 && y < .2) { P.setZ(i, z * .74); P.setX(i, P.getX(i) * .93); P.setY(i, Math.max(y, .17)); } } g.computeVertexNormals(); return g; });
-  b.add(cap, d, 0, .015, -.012);
-  const L1 = (az, el, len, w, lift, droop, i, fl = .5) => { const a = lockDir(az, el, HR * .98), o = lockDir(az, el, 1); const m = a.clone().addScaledVector(o, len * .55).add(V(0, lift, 0)), e = a.clone().addScaledVector(o, len * .8).add(V(Math.sin(az) * droop * .3, lift * 1.2 - droop, -Math.abs(droop) * .2)); b.tube(a, m, e, w, pick(i), t => (.75 + t * .6) * (1 - t ** 2.2), fl); };
-  // ปอยผมหน้า ชี้ลงมาที่หน้าผาก
-  const bangs = (n, len, side = 0, w = .078) => { for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) * 2 - 1 : 0, az = u * 1.12; const a = lockDir(az * .82, .98, HR * 1.03), m = lockDir(az, .72, HR * 1.27), e = lockDir(az + side * .3 + (i % 2 ? .05 : -.05), .36 - len * (1 - Math.abs(u) * -.15) * (i % 2 ? 1 : .78), HR * 1.1); b.tube(a, m, e, w, pick(i), t => (.8 + t * .7) * (1 - t ** 2.6), .42); } };
-  const sides = len => { for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const a = lockDir(s * (1.25 + i * .32), .5, HR * 1.02), e = lockDir(s * (1.3 + i * .36), .1, HR * 1.09).add(V(0, -len, .02)); b.tube(a, a.clone().add(e).multiplyScalar(.56), e, .07, pick(i), t => (.9 + t * .3) * (1 - t ** 2.6), .5); } };
-  const back = (rows, len, lift, droop) => { let k = 0; for (const [el, n, off] of rows) for (let i = 0; i < n; i++) L1(off + (i / n) * 6.2832, el, len * (.9 + (i % 3) * .1), .1, lift, droop, k++); };
-  if (h === 'spiky' || h === 'messy') {
-    const m = h === 'messy' ? .7 : 1;
-    for (const [z, n, y] of [[.26, 5, 0], [.1, 6, .02], [-.08, 6, 0], [-.24, 5, -.05]]) for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, x = u * .33, a = V(x, .36 - .16 * u * u + y - (z < 0 ? .04 : 0), z); const k = i + n; const e = a.clone().add(V(u * .24 * m + .04, .27 * m - Math.abs(u) * .08, -.27 * m)); b.tube(a, a.clone().add(V(u * .1, .17 * m, .02)), e, .1, pick(k), t => (.95 + t * .25) * (1 - t ** 1.45), .6); }
-    for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) L1(2 + i / 5 * 2.28, .42 - r * .3, .2 * m, .1, .03, .07 * r, i + r);
-    bangs(7, .2, h === 'messy' ? .5 : .15); sides(.04);
-  } else if (h === 'bob' || h === 'long') {
-    const n = 13, len = h === 'long' ? .62 : .2; for (let i = 0; i < n; i++) { const az = 1.28 + i / (n - 1) * 3.72, a = lockDir(az, .75, HR * .96), m = lockDir(az, .1, HR * 1.42), e = lockDir(az, 0, HR * (h === 'long' ? 1.0 : .98)).add(V(0, -.26 - len, h === 'long' ? -.05 : 0)); b.tube(a, m, e, .115, pick(i), t => .8 + .35 * Math.sin(t * 3) - t ** 5 * .7, .5); }
-    bangs(h === 'long' ? 6 : 8, h === 'long' ? .16 : .12, h === 'long' ? .55 : 0); sides(.1);
-  } else if (h === 'pony') { bangs(6, .16, .4); sides(.16); b.sph(.075, L.ac, 0, .22, -.42); for (let i = 0; i < 5; i++) b.tube(V(0, .22, -.42), V((i - 2) * .1, .34, -.74), V((i - 2) * .09, -.3 + Math.abs(i - 2) * .06, -.62), .11, pick(i), t => .5 + 1 * Math.sin(t * 2.6) - t ** 6 * .6, .8); }
-  else if (h === 'bun') { bangs(5, .1, .7, .09); sides(.08); b.sph(.17, c, 0, .47, -.1, 1, .85, 1).tor(.12, .03, d, 0, .38, -.1, 1.57); }
-  else if (h === 'twin') { bangs(7, .14); sides(.14); for (const s of [-1, 1]) { b.sph(.07, L.ac, s * .33, .25, -.13); for (let i = 0; i < 3; i++) b.tube(V(s * .34, .25, -.13), V(s * (.66 + i * .05), .34 - i * .05, -.18), V(s * (.52 + i * .07), -.3 + i * .08, -.08), .1, pick(i), t => .5 + Math.sin(t * 2.6) - t ** 6 * .6, .8); } }
-  else if (h === 'curly') { for (let i = 0; i < 46; i++) { const el = 1.45 - Math.sqrt(i / 46) * 1.55, az = i * 2.4; if (Math.cos(az) > .35 && el < .5) continue; const p = lockDir(az, el, HR * 1.12); b.sph(.115, pick(i), p.x, p.y + .03, p.z - .03); } for (let i = 0; i < 6; i++) { const p = lockDir((i / 5 * 2 - 1) * 1.05, .62, HR * 1.08); b.sph(.09, pick(i), p.x, p.y, p.z); } }
-  else if (h === 'slick') { for (let i = 0; i < 9; i++) { const u = i / 4 - 1, a = V(u * .3, .27 - .08 * u * u, .3 - .12 * u * u); b.tube(a, V(u * .4, .54 - .13 * u * u, .1), V(u * .3, .16, -.42), .085, pick(i), t => .9 - t ** 4 * .8, .5); } sides(.02); back([[.05, 0, 0]], 0, 0, 0); for (let i = 0; i < 5; i++) L1(2.2 + i * .47, -.05, .06, .1, 0, .16, i); }
-  else if (h === 'capped') { sides(.02); for (let i = 0; i < 6; i++) L1(1.9 + i * .49, 0, .06, .1, 0, .14, i); }
-  else { for (let i = 0; i < 7; i++) { const u = i / 6, a = V(-.17, .38, .2 - u * .3); b.tube(a, V(.18, .56, .26 - u * .34), V(.4, .16 - u * .02, .16 - u * .34), .1, pick(i), t => (.8 + t * .4) * (1 - t ** 3), .5); } for (let i = 0; i < 4; i++) { const a = V(-.17, .38, .22 - i * .12); b.tube(a, V(-.36, .4, .22 - i * .14), V(-.4, .1, .13 - i * .14), .08, pick(i), t => (.9 + t * .3) * (1 - t ** 3), .5); } sides(0); for (let i = 0; i < 6; i++) L1(1.9 + i * .49, 0, .06, .1, 0, .14, i); }
-}
-function makeChar(L, ex = 'smile') {
-  const G = new T.Group(), s = L.size || 1, sk = L.skin, part = {}, dk = shade(L.tc, -.14);
-  HG = HG || headShape(new T.SphereGeometry(HR, 34, 26)).toNonIndexed();
-  FG = FG || headShape(new T.SphereGeometry(HR * 1.006, 26, 26, 1.5708 - .98, 1.96, .72, 1.75));
-  let b = new B().add(HG, sk);
-  for (const x of [-1, 1]) b.sph(.085, sk, x * .385, -.03, -.03, .55, 1, .85).sph(.05, shade(sk, -.18), x * .418, -.03, -.015, .4, 1, .7);
-  hair(b, L.hat ? { ...L, hair: 'capped' } : L);
-  if (L.hat) b.add(geo('hat', () => new T.SphereGeometry(HR * 1.2, 22, 10, 0, 6.2832, 0, 1.25)), L.hat, 0, .06, -.02, .98, 1, .98).sph(.3, shade(L.hat, -.2), 0, .19, .4, .95, .09, .75, .15).sph(.03, '#fff', 0, .54, -.02);
-  if (L.band) b.tor(HR * 1.07, .035, L.band, 0, .13, 0, 1.45);
-  if (L.phones) { b.tor(HR * 1.18, .035, '#f7f7ff', 0, .02, -.02, 0, 0, 0, 3.1416); for (const x of [-1, 1]) b.cyl(.12, .1, '#27c4d9', x * .45, -.02, -.02, 0, 0, 1.57); }
-  if (L.beard) for (let i = 0; i < 7; i++) { const u = i / 3 - 1; b.sph(.085, shade(L.hc, .15), u * .2, -.33 + u * u * .1, .235 - u * u * .06, 1, 1, .7); }
-  const head = new T.Group(); head.add(b.mesh());
-  const face = new T.Mesh(FG, new T.MeshStandardMaterial({ map: faceTex(L, ex), transparent: true, roughness: .35, polygonOffset: true, polygonOffsetFactor: -2 })); face.receiveShadow = false; head.add(face);
-  head.position.y = 1.2; part.head = head; part.face = face;
-  // ลำตัว
-  const body = geo('body', () => new T.LatheGeometry([[.0, .4], [.17, .4], [.215, .44], [.22, .56], [.2, .72], [.17, .83], [.1, .89], [0, .9]].map(p => new T.Vector2(...p)), 20));
-  b = new B().add(body, L.tc, 0, 0, 0, 1, 1, .82).cyl(.085, .1, sk, 0, .89, 0).cyl(.212, .06, L.bc, 0, .43, 0);
-  const collar = (c, w = .07) => { for (const x of [-1, 1]) b.box(w, .14, .025, c, x * .055, .81, .145, -.35, 0, x * .55); };
-  if (L.top === 'tie') { collar('#fff'); b.box(.05, .07, .035, L.ac, .0, .78, .165, -.2).box(.075, .22, .025, L.ac, .015, .62, .182, -.05, 0, .08).box(.075, .085, .008, '#1d3a8a', -.11, .67, .168, 0, -.4); }
-  if (L.top === 'suit') { b.box(.12, .26, .03, '#fff', 0, .73, .15, -.12).box(.045, .2, .03, L.ac, 0, .7, .17, -.1); for (const x of [-1, 1]) b.box(.07, .3, .03, dk, x * .085, .7, .163, -.1, 0, x * .32); b.sph(.016, '#e9d9a0', 0, .52, .183); }
-  if (L.top === 'hoodie') { b.tor(.14, .05, dk, 0, .86, -.02, 1.3).box(.22, .11, .03, dk, 0, .53, .175); for (const x of [-1, 1]) b.cyl(.008, .14, L.ac, x * .04, .74, .172, .15); }
-  if (L.top === 'cardigan') { b.box(.13, .36, .025, L.ac, 0, .66, .172); for (const y of [.52, .62, .72]) b.sph(.015, dk, .075, y, .183); collar(L.ac, .06); }
-  if (L.top === 'vest') { b.box(.1, .32, .025, L.ac, 0, .7, .17); for (const x of [-1, 1]) b.box(.04, .36, .02, '#ffe066', x * .11, .66, .162, 0, x * .3); }
-  if (L.top === 'apron') { b.box(.27, .38, .03, L.ac, 0, .6, .165).box(.12, .07, .02, L.tc, 0, .56, .185); }
-  if (L.top === 'polo') { collar(shade(L.tc, .5)); b.box(.03, .12, .02, '#fff', 0, .74, .18); }
-  if (L.top === 'jersey') { b.tor(.1, .02, L.ac, 0, .875, 0, 1.57).box(.045, .13, .015, L.ac, -.02, .66, .19).box(.09, .035, .015, L.ac, .012, .69, .19); }
-  part.torso = b.mesh(); G.add(part.torso);
-  const longS = !['jersey', 'polo', 'apron', 'vest'].includes(L.top);
-  for (const x of [-1, 1]) {
-    b = new B(); const lim = t => .92 - .12 * t;
-    if (longS) { b.tube(V(0, 0, 0), V(x * .07, -.13, 0), V(x * .06, -.27, .07), .073, L.tc, lim).sph(.075, L.tc, 0, 0, 0).tor(.05, .022, L.top === 'tie' ? L.ac === '#1d3a8a' ? L.ac : '#1d3a8a' : dk, x * .06, -.275, .075, 1.3); }
-    else { b.tube(V(0, 0, 0), V(x * .07, -.13, 0), V(x * .06, -.27, .07), .06, sk, lim).tube(V(0, .02, 0), V(x * .04, -.05, 0), V(x * .06, -.13, .015), .088, L.top === 'apron' ? '#fdfdfd' : L.top === 'vest' ? '#e8e8ee' : L.tc, () => 1).sph(.09, L.top === 'apron' ? '#fdfdfd' : L.top === 'vest' ? '#e8e8ee' : L.tc, 0, 0, 0); }
-    b.sph(.068, sk, x * .062, -.34, .1, .95, 1.05, 1).sph(.026, sk, x * .015, -.32, .15).sph(.03, shade(sk, -.05), x * .08, -.37, .145);
-    const a = b.mesh(); a.position.set(x * .2, .79, 0); part[x < 0 ? 'aL' : 'aR'] = a; G.add(a);
-    b = new B(); const sho = L.top === 'jersey';
-    if (sho) b.cyl(.095, .17, L.bc, 0, -.06, 0).cyl(.06, .2, sk, 0, -.2, 0).cyl(.066, .1, '#fff', 0, -.31, 0); else b.cyl(.095, .36, L.bc, 0, -.17, 0, 0, 0, 0, 1.05);
-    b.sph(.095, sho ? '#e5383b' : L.top === 'hoodie' ? '#f4f4f4' : '#33241e', 0, -.36, .04, .85, .58, 1.4);
-    const l = b.mesh(); l.position.set(x * .105, .42, 0); part[x < 0 ? 'lL' : 'lR'] = l; G.add(l);
-  }
-  G.add(head); G.scale.setScalar(s); G.userData = { part, L, ex }; return G;
-}
-function setFace(G, ex) { if (G.userData.ex !== ex) { G.userData.ex = ex; G.userData.part.face.material.map = faceTex(G.userData.L, ex); } }
-function pose(G, mode, t) {
-  const p = G.userData.part, w = Math.sin(t * 9); for (const k of ['aL', 'aR', 'lL', 'lR']) p[k].rotation.set(0, 0, 0); p.head.rotation.set(0, 0, 0); p.torso.rotation.x = 0; p.head.position.set(0, 1.2, 0);
-  if (mode === 'walk') { p.lL.rotation.x = w * .75; p.lR.rotation.x = -w * .75; p.aL.rotation.x = -w * .8; p.aR.rotation.x = w * .8; p.head.rotation.z = w * .04; p.head.position.y = 1.2 + Math.abs(w) * .025; }
-  else if (mode === 'type') { const q = Math.sin(t * 17); p.aL.rotation.set(-1.05 + q * .1, 0, .12); p.aR.rotation.set(-1.05 - q * .1, 0, -.12); p.lL.rotation.x = p.lR.rotation.x = -1.4; p.head.rotation.x = .1 + Math.sin(t * 1.3) * .04; p.head.rotation.y = Math.sin(t * .7) * .14; }
-  else if (mode === 'cheer') { p.aL.rotation.set(-2.7 + w * .2, 0, -.3); p.aR.rotation.set(-2.7 - w * .2, 0, .3); p.head.rotation.x = -.12; }
-  else if (mode === 'rest') { p.aR.rotation.x = -1.3; p.aL.rotation.x = -.1; p.head.rotation.z = Math.sin(t * 1.2) * .1; }
-  else if (mode === 'hip') { p.aL.rotation.z = -.25; p.aR.rotation.set(-1.15, 0, -.55); p.head.rotation.set(-.03, .12, .06); }
-  else { p.aL.rotation.x = Math.sin(t * 2) * .06; p.aR.rotation.x = -Math.sin(t * 2) * .06; p.head.position.y = 1.2 + Math.sin(t * 2.2) * .009; p.head.rotation.y = Math.sin(t * .6) * .22; }
-}
-// แมวเดบิต
-function makeCat(flatTail) {
-  const o = '#f29a3f', d = '#c96d1c', b = new B();
-  b.sph(.2, o, 0, .22, -.05, .85, .85, 1.35).sph(.13, '#fff3e0', 0, .19, .12, .8, .9, .7).sph(.19, o, 0, .47, .16, 1.05, .92, .95).sph(.075, '#fff3e0', 0, .41, .315, 1.25, .8, .6);
-  for (const s of [-1, 1]) { b.add(geo('ear', () => new T.ConeGeometry(1, 1, 4)), o, s * .11, .67, .14, .075, .16, .05, 0, 0, -s * .2).sph(.034, '#1d1410', s * .075, .49, .325, .8, 1.2, .5).sph(.012, '#fff', s * .075 - .01, .505, .343); b.cyl(.045, .16, o, s * .09, .08, .13).cyl(.045, .16, o, s * .09, .08, -.2).sph(.05, '#fff3e0', s * .09, .03, .155, 1, .7, 1.2); }
-  b.sph(.02, '#e5596a', 0, .44, .36); for (let i = 0; i < 3; i++) b.box(.2, .015, .05, d, 0, .4 - .005 * i, -.02 - i * .11).box(.03, .015, .1, d, (i - 1) * .06, .64, .16);
-  b.tube(V(0, .28, -.28), V(0, .3, -.55), V(.08, .66, -.42), .05, o, t => 1 - t * .3).tor(.15, .022, '#1d3a8a', 0, .33, .13, 1.35).sph(.035, '#f4c542', 0, .3, .28);
-  return b.mesh();
-}
-
 // ---------- ของแต่ง ----------
 const canvTex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); f(g, w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
-const plate = (w, h, tex, em) => new T.Mesh(new T.PlaneGeometry(w, h), em ? new T.MeshBasicMaterial({ map: tex, transparent: true }) : new T.MeshStandardMaterial({ map: tex, roughness: .7 }));
+const plate = (w, h, tex, em) => new T.Mesh(new T.PlaneGeometry(w, h), em ? new T.MeshBasicMaterial({ map: tex, transparent: true }) : new T.MeshLambertMaterial({ map: tex }));
 const F = '"Mitr",sans-serif';
 const DM = {
   plant: b => { b.cyl(.2, .34, '#d9694a', 0, .17, 0, 0, 0, 0, 1.25).cyl(.23, .03, '#4a2f22', 0, .345, 0).cyl(.03, .7, '#7a5636', 0, .65, 0); for (let i = 0; i < 11; i++) { const a = i * 2.4, y = .6 + i * .075; b.sph(.17, i % 2 ? '#2f8f4e' : '#46ad5c', Math.cos(a) * .22, y, Math.sin(a) * .22, 1, .25, .7, .5, -a, .35); } },

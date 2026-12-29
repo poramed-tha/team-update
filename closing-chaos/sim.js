@@ -26,7 +26,7 @@ const buy = (amt, ac, desc) => { const n = amt / 1.07; post(desc, [[ac, n, 0], [
 const spendRaw = (amt, ac, desc) => { post(desc, [[ac, amt, 0], [1010, 0, amt]]); HOOK.fx('cash', -amt); };
 const mkStaff = (id, sk) => ({ id, room: null, en: 100, mood: 70, xp: 0, lv: 1, sk: [...sk], bond: 0, heart: 0, rest: 0, job: null, pay: id === 'hero' ? 0 : STAFF[id].pay });
 function newGame(name, g, office) {
-  S = { v: 1, name, g, office, day: 0, floors: 1, rooms: { '0-0': { t: 'recep', lv: 1, w: ROOMS.recep.wall, f: ROOMS.recep.fl, d: [null, null, null] } }, ext: { c: EXT[0], r: 'none', own: ['none'] }, staff: [mkStaff('hero', [5, 4, 3, 5])], cand: ['maprang', 'keng', 'chai'], clients: [], leads: [{ id: 'c1', x: 40, f: 0 }, { id: 'c2', x: 40, f: 0 }], jobs: [], ads: [], bub: [], rep: 5, eth: 60, ch: 0, seen: [], flags: {}, led: {}, je: [], pl: {}, hist: [], st: { ok: 0, late: 0, q: 0, qn: 0, y50: 0 }, nid: 1, ev: 9, qd: [], tut: 0 };
+  S = { v: 1, name, g, office, day: 0, floors: 1, rooms: { '0-0': { t: 'recep', lv: 1, w: ROOMS.recep.wall, f: ROOMS.recep.fl, d: [null, null, null] } }, ext: { c: EXT[0], r: 'none', own: ['none'] }, staff: [mkStaff('hero', [5, 4, 3, 5])], cand: ['maprang', 'keng', 'chai'], clients: [], leads: [{ id: 'c1', x: 40, f: 0 }, { id: 'c2', x: 40, f: 0 }], jobs: [], ads: [], bub: [], rep: 5, eth: 60, ch: 0, seen: [], flags: {}, led: {}, je: [], pl: {}, hist: [], st: { ok: 0, late: 0, q: 0, qn: 0, y50: 0 }, nid: 1, ev: 9, qd: [], tut: 0 }; upgradeSave();
   post('ครูบรรจงมอบทุนตั้งต้น', [[1010, 320000, 0], [3010, 0, 320000]]); return S;
 }
 // ---------- งาน ----------
@@ -35,7 +35,7 @@ const jobReady = j => { const d = JK[j.k].dep; return !d || !S.jobs.some(o => o.
 function canDo(s, j) { if (!s.room) return 0; const t = S.rooms[s.room]?.t, sk = JK[j.k].sk; if (sk === 'aud') { if (t !== 'aud' || !(STAFF[s.id]?.cpa)) return 0; if ((S.bkBy?.[j.c] || []).includes(s.id)) return 0; return 1; } if (t === sk) return 1; if (sk === 'tax' && t === 'acc' && !hasRoom('tax')) return .6; if (t === 'aud' && sk === 'acc') return .7; return 0; }
 function rate(s, j) {
   const r = S.rooms[s.room], sk = JK[j.k].sk, v = s.sk[{ acc: 0, tax: 1, aud: 2 }[sk]]; let q = (.9 + v * .17) * (1 + .12 * (r.lv - 1)) * (.75 + s.mood / 250) * canDo(s, j);
-  if (sk === 'acc' && hasRoom('serv')) q *= 1 + (.25 + .08 * (roomLv('serv') - 1)) * (has('pixel') ? 2 : 1); if (s.id === 'keng' && sk === 'acc') q *= 1.2; if (s.id === 'non' && sk === 'tax') q *= 1.15; if (s.id === 'met' && sk === 'aud') q *= 1.25; return q;
+  q *= mod('sp') * (sk === 'acc' ? mod('ac') * (hasBr('chon') ? 1.1 : 1) : sk === 'tax' ? mod('tx') * (hasBr('hy') ? 1.1 : 1) : 1); if (sk === 'acc' && hasRoom('serv') && !mod('off', 0)) q *= 1 + (.25 + .08 * (roomLv('serv') - 1)) * (has('pixel') ? 2 : 1); if (s.id === 'keng' && sk === 'acc') q *= 1.2; if (s.id === 'non' && sk === 'tax') q *= 1.15; if (s.id === 'met' && sk === 'aud') q *= 1.25; return q;
 }
 function assign(s) { const busy = new Set(S.staff.map(o => o.job).filter(Boolean)); const L = S.jobs.filter(j => !busy.has(j.i) && jobReady(j) && canDo(s, j)); L.sort((a, b) => (b.pri || 0) - (a.pri || 0) || a.due - b.due); s.job = L[0]?.i || null; }
 function finish(j, s) {
@@ -52,7 +52,7 @@ const addRep = v => { S.rep = clamp(S.rep + (v > 0 ? v * (hasRoom('boss') ? 1.3 
 function addXp(s, v) { s.xp += v * (s.id === 'maprang' ? 1.6 : 1); const need = () => 22 + s.lv * 16; while (s.xp >= need() && s.lv < 12) { s.xp -= need(); s.lv++; const m = S.rooms[s.room]?.t, i = { acc: 0, tax: 1, aud: 2, recep: 3 }[m] ?? s.sk.indexOf(Math.max(...s.sk)); s.sk[i] = Math.min(12, s.sk[i] + 1); if (s.pay) s.pay = Math.round(s.pay * 1.05 / 100) * 100; HOOK.toast(`${stN(s.id)} เลื่อนเป็นระดับ ${s.lv} ทักษะ${Object.values(SK)[i]} +1`, 'up'); HOOK.fx('cheer', s.id); } }
 const bubble = b => { if (S.bub.length > 9) return; b.i = S.nid++; b.x = (S.day | 0) + ({ coin: 7, heart: 60 }[b.t] || 14); S.bub.push(b); HOOK.dirty(); };
 const bill = (c, a, d) => bubble({ t: 'coin', c, a: Math.round(a), d }) ?? (S.bub.some(b => b.t === 'coin' && b.c === c) || collect({ c, a: Math.round(a), d }));
-function collect(b) { const n = Math.round(b.a), v = n * .07, w = INDIV.includes(b.c) ? 0 : n * .03; S.bub = S.bub.filter(o => o !== b); post(`รับชำระ${b.d} ${cl(b.c).b}`, [[1010, n + v - w, 0], [1160, w, 0], [4010, 0, n], [2130, 0, v]]); HOOK.fx('cash', n + v - w); return n + v - w; }
+function collect(b) { S.st.col++; const n = Math.round(b.a * (hasBr('pk') ? 1.05 : 1)), v = n * .07, w = INDIV.includes(b.c) ? 0 : n * .03; S.bub = S.bub.filter(o => o !== b); post(`รับชำระ${b.d} ${cl(b.c).b}`, [[1010, n + v - w, 0], [1160, w, 0], [4010, 0, n], [2130, 0, v]]); HOOK.fx('cash', n + v - w); return n + v - w; }
 function clientLeave(c, why) { S.clients = S.clients.filter(o => o !== c); S.jobs = S.jobs.filter(j => j.c !== c.id); S.staff.forEach(s => { if (!S.jobs.some(j => j.i === s.job)) s.job = null; }); S.bub = S.bub.filter(b => b.c !== c.id || b.t === 'coin'); addRep(-4); HOOK.toast(`${cl(c.id).b} ยกเลิกสัญญา ${why}`, 'bad'); }
 // ---------- เวลา ----------
 function step(dt) {
@@ -63,9 +63,9 @@ function step(dt) {
     if (!r) { s.job = null; s.en = Math.min(100, s.en + dt * 5); continue; }
     if (s.en < 14) { s.rest = 1; s.job = null; continue; }
     let j = S.jobs.find(o => o.i === s.job); if (!j || !canDo(s, j)) { assign(s); j = S.jobs.find(o => o.i === s.job); }
-    s.mood += (clamp(48 + cf * 1.3 + (s.en - 50) * .15, 5, 100) - s.mood) * dt * .03;
+    s.mood += (clamp(48 + (hasBr('cm') ? 6 : 0) + cf * 1.3 + (s.en - 50) * .15, 5, 100) - s.mood) * dt * .03;
     if (r.t === 'recep') { s.en -= dt * 2.5; addXp(s, dt * .5); continue; }
-    if (j) { s.en -= dt * 5.5 * (1 - cf / 65) * (s.id === 'khun' ? .5 : 1); j.p += rate(s, j) * dt / j.w; if (j.p >= 1) { s.job = null; finish(j, s); } } else s.en = Math.min(100, s.en + dt * 4);
+    if (j) { s.en -= dt * 5.5 * mod('dr') * (hasBr('annex') ? .9 : 1) * (1 - cf / 65) * (s.id === 'khun' ? .5 : 1); j.p += rate(s, j) * dt / j.w; if (j.p >= 1) { s.job = null; finish(j, s); } } else s.en = Math.min(100, s.en + dt * 4);
   }
   S.day += dt; for (let d = d0 + 1; d <= (S.day | 0); d++) newDay(d);
 }
@@ -81,11 +81,12 @@ function newDay(n) {
   for (const l of [...S.leads]) if (n > l.x) S.leads.splice(S.leads.indexOf(l), 1);
   for (const a of [...S.ads]) if (n >= a.e) { S.ads.splice(S.ads.indexOf(a), 1); const A = ADS.find(o => o.id === a.id); addLead(A.s) || HOOK.toast('แคมเปญจบแล้ว ยังไม่มีลูกค้าใหม่ที่เหมาะ', 'info'); if (A.id === 'semi') { addRep(4); addLead(A.s); } }
   // คนต้อนรับพาลูกค้ามา / ลูกค้าบอกต่อ
-  const rc = S.staff.find(s => S.rooms[s.room]?.t === 'recep' && !s.rest); if (S.leads.length < 5) { if (rc && rnd() < .007 * rc.sk[3]) addLead(S.rep > 45 ? [1, 2, 3] : S.rep > 20 ? [1, 2] : [1], 'แวะมาถามที่เคาน์เตอร์'); if (rnd() < S.clients.filter(c => c.sat > 85).length * .003) addLead([1, 2, 3], 'มาเพราะมีคนบอกต่อ'); }
+  const rc = S.staff.find(s => S.rooms[s.room]?.t === 'recep' && !s.rest); if (S.leads.length < 5) { if (rc && rnd() < .007 * rc.sk[3] * mod('ld') * (hasBr('kk') ? 1.4 : 1)) addLead(S.rep > 45 ? [1, 2, 3] : S.rep > 20 ? [1, 2] : [1], 'แวะมาถามที่เคาน์เตอร์'); if (rnd() < S.clients.filter(c => c.sat > 85).length * .003) addLead([1, 2, 3], 'มาเพราะมีคนบอกต่อ'); }
   if (hasRoom('train')) for (const s of S.staff) addXp(s, .35 * roomLv('train'));
   if (hasRoom('boss')) addRep(.05);
   for (const s of S.staff) { if (s.room) s.bond += .35; if (s.id !== 'hero' && !s.heart && s.bond > 22 && !S.bub.some(b => b.s === s.id && b.t === 'heart')) bubble({ t: 'heart', s: s.id }); if (s.id !== 'hero' && s.mood < 12) { s.un = (s.un || 0) + 1; if (s.un > 12) { fire(s.id); HOOK.toast(`${stN(s.id)} ลาออก เพราะเหนื่อยเกินไป`, 'bad'); } } else s.un = 0; }
   if (S.clients.length && n % 4 === 0 && S.bub.filter(b => ['quiz', 'bills', 'recon'].includes(b.t)).length < 2) { const s = pick(S.staff.filter(s => s.room)) || S.staff[0], c = pick(S.clients), vt = S.clients.filter(c => cl(c.id).vat); const z = rnd(); if (z < .28 && vt.length) bubble({ t: 'bills', s: s.id, c: pick(vt).id }); else if (z < .48 && vt.length) bubble({ t: 'recon', s: s.id, c: pick(vt).id }); else bubble({ t: 'quiz', s: s.id, c: c.id }); }
+  sitDay(n); misDay(n); if (S.clients.length && n % 6 === 2 && !S.bub.some(b => b.t === 'help')) bubble({ t: 'help', k: rnd() * 6 | 0, h: rnd() * HELP.length | 0 });
   if (--S.ev <= 0 && S.clients.length > 1) { S.ev = 13 + rnd() * 9 | 0; const L = EV.map((e, i) => i).filter(i => (!STAFF[EV[i][0]] || has(EV[i][0])) && i !== S.lastEv); if (L.length) HOOK.event(S.lastEv = pick(L)); }
   if (D.d === 15 && S.led[2150] < 0) post('นำส่งเงินสมทบประกันสังคม สปส.1-10', [[2150, -S.led[2150], 0], [1010, 0, -S.led[2150]]]);
   if (D.d === 23 && S.led[2140] < 0) post('นำส่ง ภ.พ.30 ของสำนักงาน', [[2140, -S.led[2140], 0], [1010, 0, -S.led[2140]]]);
@@ -104,6 +105,7 @@ function monthEnd(D) {
   if (sal) { post(`จ่ายเงินเดือน ${M}`, [[5010, sal, 0], [1010, 0, sal - ss], [2150, 0, ss]]); post(`เงินสมทบส่วนนายจ้าง ${M}`, [[5020, ss, 0], [2150, 0, ss]]); }
   buy(1800 + S.floors * 900 + S.staff.length * 350, 5040, `ค่าน้ำไฟและอินเทอร์เน็ต ${M}`);
   const dep = (S.led[1610] || 0) / 240 + (S.led[1620] || 0) / 60; if (dep) post(`ค่าเสื่อมราคา ${M}`, [[5070, dep, 0], [1690, 0, dep]]);
+  brMonth(M);
   if (S.led[2200] < 0) spendRaw(-S.led[2200] * .01, 5090, `ดอกเบี้ยเงินกู้ ${M}`);
   const out = -(S.led[2130] || 0), inp = S.led[1150] || 0, use = Math.min(out, inp); if (out > 0) post(`ปิดภาษีซื้อภาษีขาย ${M}`, [[2130, out, 0], [1150, 0, use], [2140, 0, out - use]]);
   let rev = 0, exp = 0; for (const a in S.pl) a < 5000 ? rev -= S.pl[a] : exp += S.pl[a]; S.hist.push({ m: MON[D.m], y: D.y, rev, exp }); if (S.hist.length > 24) S.hist.shift(); S.lastPl = { M, ...S.pl }; S.pl = {};
@@ -123,12 +125,12 @@ function autoSeat(s) { const need = STAFF[s.id]?.cpa ? ['aud'] : [], ord = ['acc
 function hire(id) { const s = mkStaff(id, STAFF[id].sk); S.staff.push(s); S.cand = S.cand.filter(c => c !== id); autoSeat(s); return s; }
 function fire(id) { S.staff = S.staff.filter(s => s.id !== id); S.bub = S.bub.filter(b => b.s !== id); }
 function pitchChance(l, ok, price) { const c = cl(l.id); return clamp(.22 + ok * .24 + (hasRoom('meet') ? .1 : 0) + S.rep / 260 + (has('tiger') ? .15 : 0) + [.15, 0, -.2][price] - (c.s - 1) * .09 + (c.s > 2 && hasRoom('boss') ? .15 : 0), .05, .97); }
-function sign(l, price) { const c = cl(l.id); S.leads = S.leads.filter(o => o !== l); S.clients.push({ id: c.id, sat: 62, fee: Math.round(FEE[c.s] * [.88, 1, 1.15][price] / 100) * 100, since: S.day | 0 }); addJob(c.id, 'setup', (S.day | 0) + 16, 's' + S.day); addRep(.8); checkStory(); }
+function sign(l, price) { const c = cl(l.id); S.leads = S.leads.filter(o => o !== l); S.clients.push({ id: c.id, sat: 62, fee: Math.round(FEE[c.s] * [.88, 1, 1.15][price] / 100) * 100, since: S.day | 0 }); addJob(c.id, 'setup', (S.day | 0) + 16, 's' + S.day); addRep(.8); S.st.sg++; checkStory(); }
 function outsource(j) { const c = S.clients.find(o => o.id === j.c), a = Math.round(c.fee * 1.1); if (cash() < a) return 0; buy(a, 5050, `จ้างผู้สอบบัญชีภายนอก ${cl(j.c).b}`); finish(j, null); return 1; }
 function effect(e) { if (e.c > 0) post('รายรับจากเหตุการณ์', [[1010, e.c, 0], [4020, 0, e.c]]); if (e.c < 0) spendRaw(-e.c, 5100, 'ค่าใช้จ่ายจากเหตุการณ์'); if (e.r) addRep(e.r); if (e.e) S.eth = clamp(S.eth + e.e, 0, 100); if (e.m) S.staff.forEach(s => s.mood = clamp(s.mood + e.m, 0, 100)); if (e.s) S.clients.forEach(c => c.sat = clamp(c.sat + e.s, 0, 100)); if (e.flag) S.flags[e.flag] = 1; HOOK.dirty(); }
 function reward(b, good, tot) { // ผลจากมินิเกม
   const c = S.clients.find(o => o.id === b.c), r = good / tot; S.st.q += good; S.st.qn += tot; S.bub = S.bub.filter(o => o !== b);
-  if (c) c.sat = clamp(c.sat + (r >= .6 ? 4 : -4), 0, 100); if (r >= .6) addRep(.8); const j = S.jobs.filter(j => j.c === b.c).sort((a, z) => a.due - z.due)[0]; if (j && r >= .6) j.p = Math.min(.98, j.p + .5 * r); const s = S.staff.find(s => s.id === b.s); if (s) addXp(s, 5 * r); checkStory(); return r >= .6;
+  if (c) c.sat = clamp(c.sat + (r >= .6 ? 4 : -4), 0, 100); if (r >= .6) { addRep(.8); S.st.mg++; } const j = S.jobs.filter(j => j.c === b.c).sort((a, z) => a.due - z.due)[0]; if (j && r >= .6) j.p = Math.min(.98, j.p + .5 * r); const s = S.staff.find(s => s.id === b.s); if (s) addXp(s, 5 * r); checkStory(); return r >= .6;
 }
 const chapDone = () => { const C = CH[S.ch]; return C && !C.end && S.seen.includes(S.ch) && C.goals.every(g => g[1](S) >= g[2]); };
-function checkStory() { if (chapDone()) { S.ch++; post(`ครูบรรจงมอบเงินสนับสนุน จบบท ${CH[S.ch - 1].n}`, [[1010, 25000 + S.ch * 15000, 0], [3010, 0, 25000 + S.ch * 15000]]); refreshCand(); } if (CH[S.ch] && !S.seen.includes(S.ch)) HOOK.story(S.ch); }
+function checkStory() { misCheck(); if (chapDone()) { S.ch++; post(`ครูบรรจงมอบเงินสนับสนุน จบบท ${CH[S.ch - 1].n}`, [[1010, 25000 + S.ch * 15000, 0], [3010, 0, 25000 + S.ch * 15000]]); refreshCand(); } if (CH[S.ch] && !S.seen.includes(S.ch)) HOOK.story(S.ch); }
