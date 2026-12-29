@@ -41,7 +41,7 @@ function help() {
   on('[data-x]', () => d.remove()); let sure = 0; on('[data-rs]', e => { if (!sure++) { e.textContent = 'แตะอีกครั้งเพื่อยืนยันการลบ'; return; } sv = fresh(); sv.snd = Snd.on; save(); title(); });
 }
 function map() {
-  backdrop('river'); relayout = null; show([]); const cur = sv.stars.filter(Boolean).length;
+  backdrop('river'); relayout = null; show([]); const cur = sv.stars.filter(Boolean).length; if (cur < STAGES.length) vo('s' + cur);
   screen(top('สมุดไทยดำ') + `<div class="map scroll"><ol>${STAGES.map((s, i) => `<li><button data-i="${i}" ${i > cur ? 'disabled' : ''} class="${i === cur ? 'now ' : ''}${s.shadow ? 'shadow' : ''}">${fc(s.foe)}<span class="tx"><small>ด่าน ${i + 1}  ${s.p}</small><h3>${i > cur ? 'ยังไปไม่ถึง' : s.n}</h3>${i < cur ? starHTML(sv.stars[i]) : `<small>${s.unlock ? 'ชนะเพื่อปลดล็อก ' + (i > cur ? 'ฮีโร่ใหม่' : H[s.unlock].n) : 'ปราบเงา'}</small>`}</span></button></li>`).join('')}</ol></div>`);
   on('[data-back]', title); on('[data-i]', e => select({ k: 'story', i: +e.dataset.i })); const n = ui.querySelector('.now'); if (n) n.scrollIntoView({ block: 'center' });
 }
