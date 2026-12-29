@@ -118,3 +118,5 @@ q{quotes:none}
 @media(orientation:portrait){.cut{top:26%;height:26%}.taunt{padding-bottom:max(12vh,60px)}.banner.tb{top:max(21%,150px);max-width:86vw}}
 @media(orientation:landscape) and (max-height:480px){.taunt .fc{width:66px;height:75px}.taunt{padding-bottom:18px}.taunt small{margin-top:4px}}
 @media(prefers-reduced-motion:reduce){.cut,.cut *,.taunt>span{animation-duration:.01s}}
+
+@media(orientation:landscape) and (max-height:480px){.title{gap:7px;padding-bottom:12px}.title h1{font-size:min(6.2vw,12.5vh);white-space:nowrap;line-height:1.25}.title .btn,.title button{min-height:40px;padding-top:7px;padding-bottom:7px}.title .row{gap:7px}}

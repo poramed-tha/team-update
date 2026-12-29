@@ -10,9 +10,11 @@ const Cine = (() => {
   // โดมพลังรอบทิศ: เมฆอาคม + เส้นความเร็ว
   const u = { c: { value: COL }, t: { value: 0 }, k: { value: 0 }, f: { value: 0 } };
   const dome = new T.Mesh(new T.SphereGeometry(30, 48, 32), new T.ShaderMaterial({ uniforms: u, side: T.BackSide, depthWrite: false, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `precision highp float;varying vec3 p;uniform vec3 c;uniform float t,k,f;
-float h(vec2 q){return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5);}float n(vec2 q){vec2 i=floor(q),e=fract(q);e=e*e*(3.-2.*e);return mix(mix(h(i),h(i+vec2(1,0)),e.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),e.x),e.y);}
-void main(){float y=p.y,a=atan(p.z,p.x)/6.2832;vec2 q=vec2(a*24.,y*5.);q.x=mod(q.x,24.);float w=smoothstep(0.,1.5,q.x)*smoothstep(24.,22.5,q.x);float m=n(q+vec2(0.,-t*.35))*.55+n(q*2.3+vec2(3.,-t*.7))*.3+n(q*5.1)*.15;m=mix(.45,m,w);
-vec3 o=mix(vec3(.012,.012,.035),c*.42,exp(-abs(y)*3.2)*(.35+m*.9));o+=c*pow(m,4.)*.8*smoothstep(.8,.0,abs(y));
+float h(vec2 q){return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5);}float h3(vec3 q){q=fract(q*.3183+vec3(.1,.17,.13));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}
+float n(vec3 q){vec3 i=floor(q),e=fract(q);e=e*e*e*(e*(e*6.-15.)+10.);vec2 o=vec2(0.,1.);return mix(mix(mix(h3(i),h3(i+o.yxx),e.x),mix(h3(i+o.xyx),h3(i+o.yyx),e.x),e.y),mix(mix(h3(i+o.xxy),h3(i+o.yxy),e.x),mix(h3(i+o.xyy),h3(i+o.yyy),e.x),e.y),e.z);}
+float fb(vec3 q){mat3 R=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(q);q=R*q*2.03;a*=.5;}return s*1.07;}
+void main(){float y=p.y,a=atan(p.z,p.x)/6.2832;vec3 q=p*vec3(3.4,4.6,3.4)+vec3(0.,-t*.16,0.);float w=fb(q+7.);float m=fb(q+vec3(w,w*1.6,-w)*1.9);
+vec3 o=mix(vec3(.012,.012,.035),c*.42,exp(-abs(y)*3.2)*(.3+m*.95));o+=c*pow(m,4.)*1.3*smoothstep(.8,.0,abs(y));
 float r=h(vec2(floor(a*220.),floor(t*9.)));float l=step(.93,r)*smoothstep(.15,.9,abs(y))*k;o+=mix(c,vec3(1.),.55)*l*.7;
 vec2 g=vec2(a*260.,y*70.);float d=h(floor(g));o+=mix(c,vec3(1.),.6)*step(.99,d)*smoothstep(.3,.0,length(fract(g)-.5))*(.5+.5*sin(t*5.+d*900.));gl_FragColor=vec4(mix(o,mix(c,vec3(1.),.8),f),1.);}` })); dome.renderOrder = -5; s.add(dome);
   // พื้นเงาสะท้อน + วงอาคม
@@ -77,7 +79,7 @@ float ring(float d,float a,float w){return smoothstep(w,0.,abs(d-a));}void main(
     },
     // ภาพนิ่งครึ่งตัวสำหรับแถบตัดฉากท่าพิเศษ: วาดลงผืนผ้าใบ 2 มิติทันที
     shot(R, f, n, g, w, h) {
-      if (S) return; const cv = R.domElement, W = cv.width, H = cv.height, pr = R.getPixelRatio(), M = mk(f, 0, 1), an = ANIMS[(MOVES[f.h.id][n - 1] || MOVES[f.h.id][2])[0]]; COL.set(f.h.fx); M.glow.set(f.h.fx).multiplyScalar(.5); M.snap(sampleAnim(an, an.at / an.d * .55)); S = { dir: 1 }; const hd = M.world('hd', V0); orbit(hd, 52, 2.05 * M.B.h, hd.y + .02); S = null; cam.fov = 21; cam.aspect = w / h; cam.up.set(0, 1, 0); cam.updateProjectionMatrix(); cam.position.copy(eye); cam.lookAt(hd.x + .05, hd.y - .08, hd.z); key.position.set(eye.x, 4.5, eye.z + 1); key.target.position.copy(hd); rimL.position.set(-3, 3, -3); rimL.target.position.copy(hd); rimL.color.set(f.h.fx); aura.concat(rings, flare).forEach(m => { m.visible = false; }); siz.fill(0); pg.attributes.s.needsUpdate = true; u.t.value = 2; u.k.value = 1; u.f.value = 0; gu.r.value = 0;
+      if (S) return; const cv = R.domElement, W = cv.width, H = cv.height, pr = R.getPixelRatio(), M = mk(f, 0, 1), an = ANIMS[(MOVES[f.h.id][n - 1] || MOVES[f.h.id][2])[0]]; COL.set(f.h.fx); M.glow.set(f.h.fx).multiplyScalar(.5); M.snap(sampleAnim(an, an.at / an.d * .55)); S = { dir: 1 }; const hd = M.world('hd', V0); const hf = V1.set(0, 0, 1).applyQuaternion(M.Q[4]).applyQuaternion(M.root.quaternion); let ha = Math.atan2(hf.x, hf.z); ha += ha > 0 ? -.42 : .42; eye.set(hd.x + Math.sin(ha) * 2.05 * M.B.h, hd.y + .02, hd.z + Math.cos(ha) * 2.05 * M.B.h); S = null; cam.fov = 21; cam.aspect = w / h; cam.up.set(0, 1, 0); cam.updateProjectionMatrix(); cam.position.copy(eye); cam.lookAt(hd.x + .05, hd.y - .08, hd.z); key.position.set(eye.x, 4.5, eye.z + 1); key.target.position.copy(hd); rimL.position.set(-3, 3, -3); rimL.target.position.copy(hd); rimL.color.set(f.h.fx); aura.concat(rings, flare).forEach(m => { m.visible = false; }); siz.fill(0); pg.attributes.s.needsUpdate = true; u.t.value = 2; u.k.value = 1; u.f.value = 0; gu.r.value = 0;
       const vw = Math.min(W, w), vh = Math.round(vw * h / w); s.updateMatrixWorld(true); R.setViewport(0, 0, vw / pr, vh / pr); R.setScissor(0, 0, vw / pr, vh / pr); R.setScissorTest(true); R.render(s, cam); g.drawImage(cv, 0, H - vh, vw, vh, 0, 0, w, h); R.setScissorTest(false); R.setViewport(0, 0, W / pr, H / pr); s.remove(M.root); M.dispose();
     },
   };
