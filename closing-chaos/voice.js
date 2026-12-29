@@ -24,7 +24,7 @@ function toy(id, text, ex, vol = 1, max = 26) {
 function hush() { VO.id++; VO.on = false; VO.an = null; if (VO.src) { try { VO.src.stop(); } catch { } VO.src = null; } if (VO.out) { try { VO.out.gain.value = 0; VO.out.disconnect(); } catch { } VO.out = null; } }
 // raw = ข้อความต้นฉบับก่อนแทนชื่อ ใช้หาคลิป, vol < 1 = เสียงลอยมาจากในห้อง
 async function speak(id, text, ex = 'smile', raw = text, vol = 1, quiet) {
-  hush(); const me = VO.id; if (!id || VO.muted || VO.mode === 'off' || !VO.ctx) return;
+  hush(); const me = VO.id; if (!id || VO.muted || VO.mode === 'off' || !VO.ctx || !/[ก-๙a-z0-9]/i.test(text)) return;
   const cart = () => { if (me !== VO.id || quiet) return; const d = toy(id, text, ex); VO.on = true; VO.until = performance.now() + d * 1000; };
   if (VO.mode !== 'dub' || !clipOf(id, raw)) return cart();
   const t0 = performance.now(), a = await load_(id, raw); if (me !== VO.id) return; if (!a) return cart(); if (quiet && performance.now() - t0 > 900) return;

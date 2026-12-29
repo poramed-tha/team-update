@@ -7,7 +7,7 @@ const CASTS = {
     { x: 'maprang tiger khun', c: 'c1 c2 c12 c13' }, { x: 'ink non gift', c: 'c2 c1 c5 c14' }, { x: 'met non jaew', c: 'c9 c10 c16 c5' }, { x: 'gift met ink', c: 'c10 c13 c5 c9' },
     { x: 'maprang keng fah', y: 'jaew pixel non' }, {}, { x: 'tiger fah pixel', c: 'c16 c15 c9 c5' }, { x: 'keng maprang non' }, { x: 'jaew tiger ink' }, { x: 'met keng maprang', y: 'fah tiger jaew' }
   ],
-  fs: { candle: { x: 'jaew fah non' }, blue: { x: 'khun fah maprang' }, jay: { x: 'jaew gift non', y: 'tiger khun pixel' }, loy: { x: 'fah maprang tiger', y: 'jaew keng non' }, yellow: { x: 'maprang khun keng' }, ny: { x: 'pixel fah tiger', y: 'jaew keng non' }, kid: { x: 'jaew chai fah' }, cny: { x: 'jaew non ink', c: 'c5 c10' }, work: { x: 'non met keng' } },
+  fs: { candle: { x: 'jaew fah non' }, blue: { x: 'khun fah maprang' }, jay: { x: 'jaew gift non', y: 'tiger khun pixel' }, loy: { x: 'fah maprang tiger', y: 'jaew keng non' }, yellow: { x: 'maprang khun keng' }, ny: { x: 'pixel fah tiger', y: 'jaew keng non' }, kid: { x: 'jaew chai fah' }, cny: { x: 'jaew non ink', c: 'c5 c10', n: 1 }, work: { x: 'non met keng' } },
   ac: [{ x: 'tiger pixel khun', y: 'met gift keng' }, { x: 'jaew tiger chai', y: 'pixel ink non' }, { x: 'pixel fah tiger', y: 'keng non gift' }, { x: 'jaew chai maprang' }, { x: 'maprang keng ink' }, {}, { x: 'jaew fah non', c: 'c3 c4 c1 c15' }, { x: 'fah maprang tiger' }, { x: 'maprang fah keng' }]
 };
 // ประโยคติดปาก: [ปกติ, ปกติ, ปกติ, เหนื่อย, โมโห]
