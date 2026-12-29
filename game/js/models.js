@@ -155,6 +155,8 @@ class Model {
   }
   setFace(e) { if (e !== this.face) { this.face = e; this.geo.setIndex(this.ix[e]); } }
   update(dt, P, k = 18) {
+    // กันภาพหาย: ถ้าค่าเสีย ให้ตั้งท่าใหม่ทันที
+    if (!P || P.n1 === undefined) { window.__bad = (window.__bad || 0) + 1; P = POSES.idle; } if (!(Math.abs(this.c.x + this.c.y + this.c.n1 + this.c.w + this.c.t) < 1e6)) { window.__bad = (window.__bad || 0) + 1; this.pan = [0, 0]; this.hs = [0, 0]; this.snap(POSES.idle); }
     if (P.f !== this.raw) { const f = P.f; if (f === 'hit') { this.qx = .93; this.qy = 1.04; this.hs[1] += 7; } else if (f === 'down') { this.qx = 1.08; this.qy = .84; } else if (/\.1$/.test(f)) { this.qx = 1.05; this.qy = .97; } this.raw = f; }
     this.time += dt; const g = this.aim(P, dt), c = this.c, v = this.v, om = P.an ? 95 : P.f === 'hit' ? 42 : Math.max(13, k * 1.05), ze = P.an ? .95 : P.f === 'hit' ? .55 : .74, n = Math.max(1, Math.ceil(dt / .005)), h = dt / n;
     if (P.an && this.last !== 'an') c.t = 0; else if (!P.an && g.t === 0 && c.t > 180) { c.t -= 360; } this.last = P.an ? 'an' : '';
