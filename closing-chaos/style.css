@@ -66,3 +66,6 @@ textarea{width:100%;min-height:88px;font:13px monospace;border:2px solid var(--l
 .tabs{min-height:52px}
 #modal .in .card{min-width:0}
 #modal{z-index:5}#toasts{z-index:6}
+/* ใบกำกับภาษีเต็มรูป */
+.inv{font-size:14px;gap:2px;padding:10px 12px;background:#fff}.inv hr{border:0;border-top:1px dashed #9fb0d8;margin:4px 0;width:100%}.inv .l span{flex:none;color:#4a5680}.inv .nil{color:var(--red)}
+.ck{background:var(--soft);border-radius:14px;padding:10px 14px;font-size:14px}.ck summary{cursor:pointer;font:500 15px Mitr,sans-serif;min-height:28px}.ck ol{margin:8px 0;padding-left:22px;display:grid;gap:3px}
