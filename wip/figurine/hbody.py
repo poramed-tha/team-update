@@ -38,8 +38,18 @@ def leg(X):
         e=cone(X,FT(.088,s*.92,.027),FT(l-r1,s*1.06,r1*.92),r0,r1);q=e if q is None else smin(q,e,.0012)
     d=smin(d,q,.008);return smin(d,-X[:,1]*1.,-.0) if 0 else -smin(-d,X[:,1]-.0,.006) # พื้นเรียบ
 def grad(f,X,e=6e-4):g=np.stack([f(X+np.eye(3)[i]*e)-f(X-np.eye(3)[i]*e) for i in range(3)],1);return nz(g)
+import hashlib,os,sys
+def grid(f,lo,hi,st): # คำนวณละเอียดเฉพาะแถบใกล้ผิว
+    from scipy.ndimage import map_coordinates
+    n=((hi-lo)/st).astype(int)+2;c=3;m=(n-1)//c+2;ax=[lo[i]+np.arange(m[i])*st*c for i in range(3)];C=f(np.stack(np.meshgrid(*ax,indexing='ij'),-1).reshape(-1,3)).reshape(m)
+    V=np.empty(n,np.float32);J_=np.stack(np.meshgrid(np.arange(n[1]),np.arange(n[2]),indexing='ij'),-1).reshape(-1,2);I=[];T=[]
+    for x in range(n[0]):
+        v=map_coordinates(C,np.vstack([np.full(len(J_),x/c),J_[:,0]/c,J_[:,1]/c]),order=1,mode='nearest');V[x]=v.reshape(n[1],n[2]);k=np.where(np.abs(v)<st*c*1.9)[0];I.append(np.c_[np.full(len(k),x),J_[k]])
+    I=np.vstack(I)
+    for q in np.array_split(I,max(1,len(I)//60000)):V[q[:,0],q[:,1],q[:,2]]=f(lo+q*st)
+    return V
 def mesh(f,lo,hi,st,nt=None):
-    lo,hi=np.array(lo,float),np.array(hi,float);n=((hi-lo)/st).astype(int)+2;ax=[lo[i]+np.arange(n[i])*st for i in range(3)];V=np.concatenate([f(np.stack(np.meshgrid([x],ax[1],ax[2],indexing='ij'),-1).reshape(-1,3)) for x in ax[0]]).reshape(n)
+    lo,hi=np.array(lo,float),np.array(hi,float);V=grid(f,lo,hi,st)
     V,F,_,_=marching_cubes(V,0,spacing=(st,)*3);V=V+lo;F=F.astype(int);w=np.ones(len(V))
     for _ in range(3):
         V=smooth(V,F,w,2)

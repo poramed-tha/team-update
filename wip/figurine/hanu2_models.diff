@@ -8,3 +8,20 @@
 ---
 >   let I = A.I; const a = new T.Vector3(), b = new T.Vector3();
 >   for (const h of L) { // ตัดก้อนมือ แล้ววัดหน้าตัดข้อมือ
+138d137
+<   const rig = d.rig && { o: inv.length, p: d.rig.b.map(a => new T.Vector3(...a)), up: d.rig.up * Math.PI / 180, cl: d.rig.cl * Math.PI / 180 }; if (rig) for (const a of rig.p) inv.push(new T.Matrix4().makeTranslation(-a.x, -a.y, -a.z)); // ขากรรไกร เปลือกตา ลูกตา
+142c141
+<   HD[id] = { tex: [t, ...xt], ready, load, uX, x, bn: d.n, tall: d.h, g, R, tN, tF, al, inv, ch, rig, L, dress: id === 'sida' || id === 'wan', fig: d.fig, wpn: d.wpn, gp: d.gp, fc: x && x.e ? { ...d.fc, e: x.e, s: x.s } : d.fc };
+---
+>   HD[id] = { tex: [t, ...xt], ready, load, uX, x, bn: d.n, tall: d.h, g, R, tN, tF, al, inv, ch, L, dress: id === 'sida' || id === 'wan', fig: d.fig, wpn: d.wpn, gp: d.gp, fc: x && x.e ? { ...d.fc, e: x.e, s: x.s } : d.fc };
+338c337
+<     const op = this.D.rig || this.D.fc && this.D.fc.bk && (this.id === 'hanu' || this.id === 'thot'), S = this.spk; let wd = 0, sp = false;
+---
+>     const op = this.D.fc && this.D.fc.bk && (this.id === 'hanu' || this.id === 'thot'), S = this.spk; let wd = 0, sp = false;
+430,435d428
+<     if (this.D.rig) this.faceRig(this.D.rig, dt);
+<   }
+<   // กระดูกหน้า: 0 ขากรรไกร 1-2 เปลือกตา 3-4 ลูกตา
+<   faceRig(r, dt) {
+<     const Q = this.Q[4], p = this.P[4], R = this.D.R[4], t = this.time, e = this.ey || (this.ey = { x: 0, y: 0, a: 0, b: 0, n: 0 }); if (t > e.n || t < e.n - 9) { e.n = t + .7 + Math.random() * 2.2; e.a = (Math.random() - .5) * .22; e.b = (Math.random() - .5) * .10; } const k = 1 - Math.exp(-dt * 26); e.x += (e.a - e.x) * k; e.y += (e.b - e.y) * k;
+<     for (let i = 0; i < r.p.length; i++) { const o = this.bones[r.o + i]; _v.copy(r.p[i]).sub(R).applyQuaternion(Q).add(p); if (i === 0) _e.set(this.mo < 0 ? this.mo * r.cl : this.mo * .2, 0, 0); else if (i < 3) _e.set(r.up * Math.min(1, this.bk), 0, 0); else _e.set(e.y, e.x, 0); _q.setFromEuler(_e).premultiply(Q); o.matrixWorld.compose(_v, _q, ONE); }
