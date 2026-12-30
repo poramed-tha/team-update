@@ -10,7 +10,7 @@ class Skull:
     def n(s,d,h=0):
         d=un(d); a=un(np.cross(d,np.array([.31,.2,.93]))); b=np.cross(d,a); e=.12; return un(np.cross(s.at(d+a*e,h)-s.at(d-a*e,h),s.at(d+b*e,h)-s.at(d-b*e,h)))*1.
 def lock(path,nrm,w0,th,seed,rings=12,sides=4,tip=.02):
-    s=np.linspace(0,1,len(path)); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]; u=np.linspace(0,1,rings)**.92; P=np.stack([np.interp(u*L[-1],L,path[:,k]) for k in range(3)],1); N=un(np.stack([np.interp(u*L[-1],L,nrm[:,k]) for k in range(3)],1)); T=un(np.gradient(P,axis=0)); B=un(np.cross(T,N)); N=un(np.cross(B,T)); ww=w0*np.minimum(1,.3+u/.25*.7)*np.maximum(1-.35*u**2,0)+tip; tt=th*(1-.6*u)+tip
+    s=np.linspace(0,1,len(path)); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]; u=np.linspace(0,1,rings)**.92; P=np.stack([np.interp(u*L[-1],L,path[:,k]) for k in range(3)],1); N=un(np.stack([np.interp(u*L[-1],L,nrm[:,k]) for k in range(3)],1)); T=un(np.gradient(P,axis=0)); B=un(np.cross(T,N)); N=un(np.cross(B,T)); ww=w0*np.minimum(1,.04+u/.3*.96)*(1-u**2.1)+tip; tt=th*np.minimum(1,.1+u/.2*.9)*(1-.95*u**2.5)+tip
     a=np.arange(sides+1)/sides*2*np.pi; ca,sa=np.cos(a),np.sin(a); V=P[:,None]+B[:,None]*(ww[:,None]*ca)[...,None]+N[:,None]*(tt[:,None]*sa)[...,None]; M=un(B[:,None]*(ca/w0)[None,:,None]+N[:,None]*(sa/th)[None,:,None]); uv=np.stack([np.broadcast_to(np.abs(1-2*np.arange(sides+1)/sides),(rings,sides+1)),np.broadcast_to(u[:,None],(rings,sides+1))],-1); k=sides+1; F=[]
     for i in range(rings-1):
         for j in range(sides): p=i*k+j; F+=[[p,p+k,p+1],[p+1,p+k,p+k+1]]

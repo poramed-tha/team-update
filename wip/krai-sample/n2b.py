@@ -138,11 +138,20 @@ w1=np.zeros(19); w1[BI['hd']]=1; HW=lambda n:np.tile(w1,(n,1)); UVH={}
 for g,q_ in G.items():
     q_=np.array(q_); u_=np.unique(q_); mp_=-np.ones(len(V),int); mp_[u_]=np.arange(len(u_)); add(V[u_],tri(mp_[q_]) if q_.shape[1]==4 else mp_[q_],HW(len(u_)),8)
 hv=V[ub]; hv=hv[(hv[:,1]>1000)&(np.abs(hv[:,0])<51)]; SK=Skull(hv[hv[:,1]>1025],[0,1075,14])
-bv,bf=band(SK,1080,1098,6,lambda a:2.2+3.2*sm(.8,1.6,np.minimum(a,2*np.pi-a))); add(bv,bf,HW(len(bv)),6)
-CF=dict(swirl=18,te=([0,22,45,70,110,180],[17,13,1,-6,-4,4]),wisp=60,top=[(87,9,(22,14),17),(77,16,(14,8),17.5),(68,21,(9,4),17),(58,25,(9,5),16),(48,28,(9,6),14.5),(38,28,(9,4),12.5),(28,28,(9,2),10.5)],wtop=(9,14),a0=50,le=([50,75,100,130,180],[-20,-32,-38,-50,-54]),low=[(5,28,11.5,-10),(2,28,10,-3),(-3,26,8.5,4),(-10,24,7,9)],wlow=(8,12),bang=[(-34,50,-30,12,8,8),(-46,48,-43,10,7,8),(-24,52,-19,12,7,8),(-10,50,-8,13,6,8),(34,50,31,12,7,8),(46,48,44,10,7,8),(22,50,20,13,6,8),(-6,62,-22,20,15,8),(6,60,14,17,14,8),(-14,56,-30,15,12,7),(0,54,4,13,11,7),(16,58,32,14,13,7.5),(-22,58,-44,12,12,7),(-4,50,-14,11,9,6.5),(12,50,20,10,9,6.5),(24,42,50,-6,15,7),(-28,44,-54,-12,15,7.5),(36,40,60,-16,13,6.5),(-16,50,-34,6,16,6.5),(10,52,28,9,16,6),(-40,40,-60,-20,12,6),(44,36,64,-24,11,6)])
-hl=build(SK,CF); huv=[]; hn=[]
-for a_,(lv,ln,lu,lf) in enumerate(hl): add(lv,lf,HW(len(lv)),5); huv.append(np.c_[lu,np.full(len(lu),a_)]); hn.append(ln)
-np.savez('n/hair.npz',uv=np.vstack(huv),n=np.vstack(hn),c=SK.c); print('ช่อผม',len(hl),sum(map(len,huv)))
+hs=np.load('n/hs.npz'); huv=[]; hn=[]; GP,GA=hs['r'].shape
+sv_=V[ub]; sv_=sv_[(sv_[:,1]>985)&(np.abs(sv_[:,0])<np.where(sv_[:,1]<1070,52,99))]; S2=Skull(sv_,hs['C']); dv=hs['d'].reshape(-1,3); rk=S2.r(dv).reshape(GP,GA); y0_=hs['d'][...,1]*rk; cap_=np.interp(hs['vv'],[0,.35,.5,.62,.95],[36,31,17,19,27]); r0=cap_+rk-np.logaddexp(0,(cap_+rk-hs['r'])/3.)*3; r0=np.where(hs['band']>0,r0*(1-hs['band'])+np.minimum(r0,rk+7.5)*hs['band'],r0); from scipy.ndimage import gaussian_filter as GF; rw=np.concatenate([r0[:,-21:-1],r0,r0[:,1:21]],1); rs_=GF(rw,(3,6),mode='nearest')[:,20:-20]; kq=sm(.78,.88,hs['vv']); r0=r0*(1-kq)+rs_*kq; r0=np.maximum(r0,rk+2.4); r0[0]=r0[0].mean(); kp=hs['keep']
+def shell(r_,st,flip):
+    I=np.arange(GP*GA).reshape(GP,GA)[::st,::st]; k=cv2.dilate(kp.astype(np.uint8),np.ones((st*2-1,)*2))[::st,::st]>0; a,b,c,d_=I[:-1,:-1],I[:-1,1:],I[1:,:-1],I[1:,1:]; ok=(k[:-1,:-1]|k[:-1,1:]|k[1:,:-1]|k[1:,1:]); F=np.vstack([np.c_[a[ok],c[ok],b[ok]],np.c_[b[ok],c[ok],d_[ok]]]); P=hs['C']+hs['d']*r_[...,None]; pw=np.concatenate([P[:,-2:-1],P,P[:,1:2]],1); from scipy.ndimage import gaussian_filter as GF; pw=np.stack([GF(np.concatenate([P[:,-9:-1],P,P[:,1:9]],1)[...,q],1.5,mode='nearest') for q in range(3)],-1); n=np.cross(np.gradient(pw,axis=0),np.gradient(pw,axis=1))[:,8:-8]; n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-9; n*=np.sign((n*hs['d']).sum(-1,keepdims=True)); n[0]=[0,1,0]; g=np.cross(P.reshape(-1,3)[F[:,1]]-P.reshape(-1,3)[F[:,0]],P.reshape(-1,3)[F[:,2]]-P.reshape(-1,3)[F[:,0]]); bad=(g*n.reshape(-1,3)[F[:,0]]).sum(1)<0; F[bad]=F[bad][:,::-1]
+    if flip: F=F[:,::-1]; n=-n
+    u=np.unique(F); mp=-np.ones(GP*GA,int); mp[u]=np.arange(len(u)); add(P.reshape(-1,3)[u],mp[F],HW(len(u)),5); huv.append(np.c_[hs['u'].reshape(-1)[u],hs['vv'].reshape(-1)[u]]); hn.append(n.reshape(-1,3)[u])
+shell(r0,1,False); shell(np.maximum(r0-4.5,rk+.9),2,True)
+def lk(a0,p0,a1,p1,l0,l1,l2,w_,sd):
+    u=np.linspace(0,1,16); a=np.radians(a0+(a1-a0)*u**1.15); p=np.radians(p0+(p1-p0)*u); d=np.stack([np.sin(p)*np.sin(a),np.cos(p),np.sin(p)*np.cos(a)],-1); from scipy.ndimage import map_coordinates as mc
+    rr=mc(r0,[p/np.radians(155)*(GP-1),(a+np.pi)/(2*np.pi)*(GA-1)],order=1,mode='nearest'); P=hs['C']+d*(gaussian_filter1d(rr,2.)+np.interp(u,[0,.5,1],[l0,l1,l2]))[:,None]; lv,ln,lu,lf=lock(P,d,w_,2.6,sd,rings=16,sides=8); R=np.random.default_rng(sd); xo=R.choice([R.uniform(90,330),R.uniform(1480,1720)]); add(lv,lf,HW(len(lv)),5); huv.append(np.c_[(xo+lu[:,0]*70)/1860,(318+lu[:,1]*92)/470]); hn.append(ln)
+for q_,z in enumerate([(-8,40,-45,88,-3,2.2,1.6,8.5),(3,40,49,95,-3,2.4,1.8,9.5),(9,43,27,79,-3,2.2,1.4,6.5),(-15,48,-57,104,-3,2.2,2,8),(17,48,62,110,-3,2.4,2.2,8.5),(-3,42,-22,74,-3,2,1.2,5.5),(26,55,54,86,-3,2.2,2,6),
+ (-108,92,-114,130,-3,2.5,11,7.5),(109,92,116,132,-3,2.5,12,7.5),(-122,104,-128,138,-3,2.5,12,8),(125,104,131,139,-3,2.5,11,8),(-142,108,-146,142,-3,2,9,8),(145,108,150,143,-3,2,9,8),(-160,110,-158,143,-3,2,7,8),(161,110,166,142,-3,2,7,8),
+(6,30,-4,55,-2,2,3,6),(-1,44,-34,80,-3,3.4,2.4,5),(6,46,38,86,-3,3.6,2.6,5.5),(30,50,72,100,-3,2.4,3,7.5),(-32,50,-70,98,-3,2.4,3,7.5),(12,42,8,69,-3,2,1,5),(-6,43,-12,70,-3,2,1,5)]): lk(*z,q_+3)
+np.savez('n/hair.npz',uv=np.vstack(huv),n=np.vstack(hn),c=SK.c); print('เปลือกผม',sum(map(len,huv)))
 np.savez('n/base.npz',**{k:v for k,v in JT.items()},yb0=yb0,yb1=yb1,ybot=ybot,ytop=ytop,neck=neck_cut)
 P=np.vstack(P_); F=np.vstack(F_); WT=np.vstack(W_); PT_=np.concatenate(T_); 
 from n3 import pose; from warp import WF

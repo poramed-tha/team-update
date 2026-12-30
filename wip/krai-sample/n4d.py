@@ -21,7 +21,7 @@ hd=((tp==0)|(tp==8))&(p[:,1]>960); a=np.c_[p[hd,0]/wd*S+S/2,S/2-(p[hd,1]-cy)/wd*
 mz=hd.copy(); mz[hd]=(p[hd,2]>70)&(np.abs(p[hd,0])<21)&(np.abs(p[hd,1]-1006)<6); zf_=p[mz][:,2].max(); mi=mz&((nn[:,2]<.25)&(p[:,2]<zf_-3)|(p[:,2]<zf_-12)); C[mi]=np.array([38,34,72.])
 # หูอมแดงเล็กน้อย + ไรผม
 k=(tp==0)&(np.abs(p[:,0])>49)&(p[:,1]>1015)&(p[:,1]<1062); C[k]*=np.array([.9,.93,1.01])
-az=np.degrees(np.arctan2(np.abs(p[:,0]),p[:,2]-14)); hl=np.interp(az,[0,40,55,70,85,110,140,180],[1088,1086,1080,1062,1052,1042,1036,1034]); hc=(tp==0)*sm(-7,9,p[:,1]-hl)*(p[:,1]>985)*(1-((np.abs(p[:,0])>51)&(p[:,1]<1064))*1.); hc=hc[:,None]; C=C*(1-hc)+np.array([20,23,30],np.float32)*hc
+az=np.degrees(np.arctan2(np.abs(p[:,0]),p[:,2]-14)); hl=np.interp(az,[0,40,55,70,85,110,140,180],[1090,1089,1086,1080,1070,1050,1036,1034]); hc=(tp==0)*sm(-7,9,p[:,1]-hl)*(p[:,1]>985)*(1-((np.abs(p[:,0])>51)&(p[:,1]<1064))*1.); hc=hc[:,None]; C=C*(1-hc)+np.array([20,23,30],np.float32)*hc
 # สร้อยต่อรอบคอ
 L0=old.sum(1); fr=(tp==0)&(p[:,2]>20)&(np.abs(p[:,0])>25)&(np.abs(p[:,0])<60)&(p[:,1]>880)&(p[:,1]<922); r=old[:,2]/(old[:,0]+1); gd=fr&(r>np.percentile(r[fr],99.2)); 
 print('สร้อย',[(int(x0),p[gd&(np.abs(p[:,0]-x0)<4)].mean(0).round(1).tolist()) for x0 in(-50,-40,-30,30,40,50) if (gd&(np.abs(p[:,0]-x0)<4)).any()])
@@ -30,12 +30,7 @@ np.savez('n/mk.npz',hc=hc[:,0],wm=0)
 full=np.zeros((X,X,3),np.float32); full[M]=C; g_=bleed(full,M); o=full[g_[...,0],g_[...,1]]
 y0=int((1-HB)*X); H=X-y0; R=np.random.default_rng(2); W_=int(X*.6)//24
 Al=np.full((X,X),255,np.uint8)
-for i in range(24):
-    x=(np.arange(W_)+.5)/W_; v_=((np.arange(H)+.5)/H); al=np.zeros((H,W_),np.float32); lum=np.zeros((H,W_),np.float32)
-    n_=26; lm=np.zeros((H,W_),np.float32); 
-    for q in R.permutation(n_):
-        c0=(q+.5)/n_; ph,fr=R.uniform(0,6.3),R.uniform(3,7); am=R.uniform(.01,.045); L_=R.uniform(.62,1.0) if .12<c0<.88 else R.uniform(.45,.9); cx_=c0+am*np.sin(v_*fr+ph)*v_+(.5-c0)*.55*sm(.45,1.,v_/L_*.98); s0=R.uniform(0,.10); wd_=(.030*(1-sm(.35,1.,v_/L_))+.006)*(v_<L_)*sm(s0,s0+.06,v_); g=np.clip(1.15-np.abs(x[None]-cx_[:,None])/(wd_[:,None]+1e-6)*.9,0,1)*(v_<L_)[:,None]; b0=R.uniform(.55,1.25); m_=g>.05; lm=np.where(m_,lm*(1-g)+b0*g*(.75+.35*np.clip(1-np.abs(x[None]-cx_[:,None]-.005)/(wd_[:,None]+1e-6),0,1)),lm); al=np.maximum(al,g)
-    al=np.maximum(al,((v_[:,None]<.30+.12*np.sin(x*23+i)[None])&(v_[:,None]>.03+.07*np.abs(np.sin(x*31+i*2))[None]+.10*(np.abs(x-.5)*2)[None]**2)&(np.abs(x-.5)<.47)[None]).astype(np.float32)); lm=np.where(lm<.3,.38,lm); br=(.45+.6*sm(0,.4,v_))*(1-.15*sm(.8,1,v_)); tone=R.uniform(.88,1.14); lum=lm*br[:,None]; o[y0:,i*W_:(i+1)*W_]=(np.array([12,18,35],np.float32)*tone)*lum[...,None]; Al[y0:,i*W_:(i+1)*W_]=(al*255).astype(np.uint8)
+hs=np.load('n/hs.npz'); o[y0+8:y0+478,:1860]=hs['T']; o[y0:y0+8,:1860]=hs['T'][:1]; o[y0+478:,:1860]=hs['T'][-1:]; Al[y0+8:y0+478,:1860]=(hs['al']*255).astype(np.uint8); Al[y0+478:,:1860]=0
 cv2.imwrite('n/al.png',Al)
 ref=cv2.imread('x3/1_t0.jpg')[:,1024:]
 for x0,y00,w_,h_,s_,X0 in((400,660,300,225,2,1880),(495,355,45,55,8,2500)): o[y0+12:y0+12+h_*s_,X0:X0+w_*s_]=cv2.resize(ref[y00:y00+h_,x0:x0+w_],None,fx=s_,fy=s_,interpolation=cv2.INTER_CUBIC)

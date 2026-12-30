@@ -7,11 +7,11 @@ d=np.load('n/body.npz'); J=dict(np.load('n/base.npz')); v,f,w,t=d['v'],d['f'],d[
 fh=hv[f[:,0]]; bm=np.where(~hv)[0]; mp=-np.ones(len(v),int); mp[bm]=np.arange(len(bm)); fb=mp[f[~fh]]; sv=v[bm].copy(); tb=t[bm]; sv[(tb==0)&(sv[:,1]>955)]*=1.55; sv[tb==8]*=1.; sv[(tb==0)&(sv[:,1]<60)]*=1.3
 at=xatlas.Atlas(); at.add_mesh(sv.astype(np.float32),fb.astype(np.uint32),n[bm].astype(np.float32)); co=xatlas.ChartOptions(); co.max_cost=16.; co.normal_deviation_weight=.8; po=xatlas.PackOptions(); po.resolution=2048; po.padding=8; po.bilinear=True; at.generate(co,po); vm,f2,uv=at[0]; print('ชาร์ต',at.chart_count,at.width,at.height)
 uv=uv.astype(np.float32)*[1-HB-.004]*1; uv=np.c_[uv[:,0]/(1-HB-.004),uv[:,1]]
-vm=bm[vm]; h0=len(vm); hi=np.where(hv)[0]; R=np.random.default_rng(3); ln=hr['uv'][:,2].astype(int); nl=ln.max()+1; slot=R.integers(0,24,nl); hu=np.c_[(slot[ln]+.06+.88*hr['uv'][:,0])*76/3072,1-HB+.006+(HB-.012)*(.02+.96*hr['uv'][:,1])]
+vm=bm[vm]; h0=len(vm); hi=np.where(hv)[0]; hu=np.c_[hr['uv'][:,0]*1860/3072,((int((1-HB)*3072)+8)+hr['uv'][:,1]*470)/3072]
 mh=-np.ones(len(v),int); mh[hi]=np.arange(len(hi))+h0; f2=np.vstack([f2.astype(np.int32),mh[f[fh]]]).astype(np.int32); vm=np.r_[vm,hi]; uv=np.vstack([uv,hu]).astype(np.float32)
 V=v[vm]; V0=d['v0'][vm]; N=n[vm]; W=w[vm]; T=t[vm]; pv,pn=pose(v,w,J,n); np.savez('n/p.npz',v=pv,f=f,n=pn); subprocess.run(['../dl/bv/bin/python','n4a.py'],check=True); ao=np.load('n/ao.npy'); from scipy import sparse as _s; E_=np.vstack([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]); _,inv=np.unique(np.round(v,3),axis=0,return_inverse=True); inv=inv.ravel(); nw=inv.max()+1; G_=_s.csr_matrix((np.ones(len(E_)*2),(np.r_[inv[E_[:,0]],inv[E_[:,1]]],np.r_[inv[E_[:,1]],inv[E_[:,0]]])),shape=(nw,nw)); G_.data[:]=1; dg_=np.maximum(np.asarray(G_.sum(1)).ravel(),1); aw=np.bincount(inv,ao,nw)/np.maximum(np.bincount(inv,minlength=nw),1)
 for _ in range(14): aw=.35*aw+.65*(G_@aw)/dg_
-ao=np.where((d['t']==5)|(v[:,1]>985),ao,aw[inv]); np.savez('n/m.npz',v=V,f=f2,uv=uv,n=N,w=W,t=T,pv=pv[vm],pn=pn[vm],vm=vm,v0=V0); print('จุด',len(V),'ผิว',len(f2))
+ao=np.where((d['t']==5)|((np.abs(v[:,0])>51)&(v[:,1]>1012)&(v[:,1]<1068)&(t==0)),ao,aw[inv]); np.savez('n/m.npz',v=V,f=f2,uv=uv,n=N,w=W,t=T,pv=pv[vm],pn=pn[vm],vm=vm,v0=V0); print('จุด',len(V),'ผิว',len(f2))
 bf=f2[T[f2[:,0]]!=5]; P=np.c_[uv*X,np.zeros(len(uv))].astype(np.float32); _,fi,bc=rast(P,bf,X,X); M=fi>=0; ff=bf[fi[M]]; b=bc[M][...,None].astype(np.float32); it=lambda a:(a[ff]*(b if a.ndim>1 else b[...,0])).sum(1)
 pr_=it(V); p,nn,A=it(V0),it(N),it(ao[vm]); nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9; tp=T[ff[:,0]]; wt_=it(W)
 # เกลี่ย AO (มาจากจุดยอด)

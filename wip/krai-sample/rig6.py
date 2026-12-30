@@ -25,8 +25,8 @@ AL_=cv2.imread('n/al.png',0)
 def web(a,sz,q,strip):
     global g
     full[:]=0; full[M]=a; g=bleed(full,M) if g is None else g; o=full[g[...,0],g[...,1]]; o[y0:]=strip; o=cv2.resize(o,(sz,sz),interpolation=cv2.INTER_AREA).clip(0,255).astype(np.uint8); o=np.dstack([o,cv2.resize(AL_,(sz,sz),interpolation=cv2.INTER_AREA)]) if sz>2000 else o; return 'data:image/webp;base64,'+b(cv2.imencode('.webp',o,[cv2.IMWRITE_WEBP_QUALITY,q])[1])
-A=((A_*.7+.3)*255).clip(0,255); ks=(tp==0)&(y_>930); A[ks]=np.maximum(A[ks],175); xd=np.arange(X)>X*.61; sA=np.dstack([(.55+.45*sm(0,.45,np.linspace(0,1,X-y0)))[:,None]*np.ones((1,X))*255*(~xd)+215*xd]+[np.full((X-y0,X),128.)]*2)
-TEX=web(C,2560,91,tex[y0:].astype(np.float32)); st_=tex[y0:].astype(np.float32); xd=np.arange(X)>X*.61; mD=np.zeros((X-y0,X,3),np.float32); mD[...,0]=255; mD[:,xd]=0; mD[:,xd,1]=(255*.22*sm(120,170,st_[:,xd,2])*sm(1.7,2.4,st_[:,xd,1]/(st_[:,xd,0]+8))); xs[0]=web(np.stack([A,A*0+128,A*0+128],1),1024,84,sA); xs[1]=web(np.stack([hair,gold,skin],1)*255,1024,82,mD)
+A=((A_*.7+.3)*255).clip(0,255); ks=(tp==0)&(y_>930); A[ks]=np.maximum(A[ks],175); xd=np.arange(X)>X*.61; sA=np.dstack([np.full((X-y0,1),.92)*np.ones((1,X))*255*(~xd)+215*xd]+[np.full((X-y0,X),128.)]*2)
+TEX=web(C,2560,91,tex[y0:].astype(np.float32)); st_=tex[y0:].astype(np.float32); xd=np.arange(X)>X*.61; mD=np.zeros((X-y0,X,3),np.float32); hs_=np.load('n/hs.npz'); mD[8:478,:1860,0]=150*hs_['hm']; mD[:8,:1860,0]=255; mD[:,xd]=0; mD[:,xd,1]=(255*.22*sm(120,170,st_[:,xd,2])*sm(1.7,2.4,st_[:,xd,1]/(st_[:,xd,0]+8))); xs[0]=web(np.stack([A,A*0+128,A*0+128],1),1024,84,sA); xs[1]=web(np.stack([hair,gold,skin],1)*255,1024,82,mD)
 fz=dict(np.load('n/face.npz')); gx_,gy_=np.meshgrid(np.arange(1024,dtype=np.float32),np.arange(1024,dtype=np.float32)); wx_=(gx_-512)*1.1+512; fz['F']=cv2.remap(fz['F'],wx_,gy_,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); fz['mk']=cv2.remap(fz['mk'],wx_,gy_,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); enc=lambda o,q:'data:image/webp;base64,'+b(cv2.imencode('.webp',o.clip(0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,q])[1]); xs[2]=enc(fz['F'][100:924,100:924],92); xs[3]=enc(np.dstack([fz['mk']*255]*3)[100:924,100:924][::4,::4],88)
 rd=lambda o:json.loads(json.dumps(o),parse_float=lambda z:round(float(z),4))
 def ruv(z,flt): k=np.where((tp==z)&flt)[0]; m=k[len(k)//2]; ys,xs_=np.where(M); return np.array([(xs_[m]+.5)/X,(ys[m]+.5)/X])
@@ -56,7 +56,7 @@ def blob(c,r,par):
         for j in range(20): p=B0+i*20+j; r_=B0+i*20+(j+1)%20; fs+=[[p,p+20,r_],[r_,p+20,r_+20]]
     Vx.append(q2*np.array(r)+c);Nx.append(ns);Wx.append(ws);Fx.append(np.array(fs))
 bs=v[t==2]; cz=(bs[:,2].min()+bs[:,2].max())/2; a_=np.linspace(0,2*np.pi,49)[:-1]; ra=(bs[:,0].max()-bs[:,0].min())/2-5; rb_=(bs[:,2].max()-bs[:,2].min())/2-5; B0=sum(map(len,Vx))+len(v); rg=[np.c_[np.cos(a_)*ra*q,np.full(48,yy),cz+np.sin(a_)*rb_*q] for q,yy in((1,686),(.8,682),(.05,680))]; Vx.append(np.vstack(rg)); Nx.append(np.tile([0,.94,.34],(144,1))); wd_=np.zeros((144,W_.shape[1])); wd_[:,0]=1; Wx.append(wd_); Fx.append(np.array([z for r in(0,1) for j_ in range(48) for z in([B0+r*48+j_,B0+r*48+48+j_,B0+r*48+(j_+1)%48],[B0+r*48+(j_+1)%48,B0+r*48+48+j_,B0+r*48+48+(j_+1)%48])]))
-kn=v[t==6]; bz=kn[kn[:,2]<kn[:,2].min()+3].mean(0); blob(bz+[0,0,-3],(9,9,6),4); print('ปม',bz)
+kn=v[(t==5)&(np.abs(v[:,0])<5)&(v[:,2]<0)&(np.abs((uv[:,1]*X-(int((1-HB)*X)+8))-262)<9)]; bz=np.array([0,kn[:,1].mean(),kn[:,2].min()]); blob(bz+[0,0,-3],(9,9,6),4); print('ปม',bz)
 for sx in(-1,1): ribbon(4,[bz+[sx*4,-3,-4],bz+[sx*13,-58,-14],bz+[sx*21,-118,-22],bz+[sx*29,-178,-26]],5,9,1.1,0,6)
 # สร้อย: เส้นทองนูนจริง แนบผิวรอบคอ
 kb=t==0; tr=cKDTree(v[kb]); vb,nb_,wb=v[kb],n[kb],W_[kb]; h_=np.linspace(0,1,33); half=[]
