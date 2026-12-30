@@ -137,3 +137,4 @@ body.trip #ev,body.trip #all,body:has(#sheet:not([hidden])) #mapb{display:none!i
 .stp{margin:4px 0 0;padding-left:22px;font-size:14px}.stp li{margin:2px 0;opacity:.7}.stp .d{text-decoration:line-through;color:var(--ok);opacity:1}.stp .n{font-weight:600;opacity:1}small.bad{color:var(--red)}
 details{background:var(--soft);border-radius:14px;padding:0 14px}summary{min-height:46px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-family:Mitr,sans-serif}.kn{display:grid;gap:2px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.kn span{color:var(--ok);font-weight:600}
 #money{position:relative}#money.new::after{content:"";position:absolute;right:6px;top:8px;width:11px;height:11px;border-radius:50%;background:var(--red)}.bub.reg{--b:#2f5aa8;--e:#14285f;color:#fff}
+body:has(#modal:not([hidden])) #toasts{visibility:hidden}
