@@ -23,18 +23,20 @@ function toy(id, text, ex, vol = 1, max = 26) {
 }
 // คลื่นนุ่ม: เสียงแหลมค่อย ๆ จาง ไม่หึ่งแบบฟันเลื่อย
 function soft_(A) { if (VO.pw) return VO.pw; const n = 18, r = new Float32Array(n), m = new Float32Array(n); for (let k = 1; k < n; k++) m[k] = 1 / k ** 1.55; return VO.pw = A.createPeriodicWave(r, m); }
-function hush() { VO.id++; VO.on = false; VO.an = null; const o = VO.out, r = VO.src, A = VO.ctx; VO.src = VO.out = null; if (o) try { const t = A.currentTime; o.gain.cancelScheduledValues(t); o.gain.setValueAtTime(o.gain.value, t); o.gain.linearRampToValueAtTime(0, t + .02); r?.stop(t + .03); setTimeout(() => o.disconnect(), 60); } catch { } }
+function hush() { VO.id++; VO.on = false; VO.env = null; const o = VO.out, r = VO.src, A = VO.ctx; VO.src = VO.out = null; if (o) try { const t = A.currentTime; o.gain.cancelScheduledValues(t); o.gain.setValueAtTime(o.gain.value, t); o.gain.linearRampToValueAtTime(0, t + .02); r?.stop(t + .03); setTimeout(() => o.disconnect(), 60); } catch { } }
+// ความดังต่อ 20 มิลลิวินาทีของคลิป คำนวณครั้งเดียว ใช้ขยับปากโดยไม่ต้องดักสัญญาณระหว่างเล่น
+const ENV = new WeakMap(); function envOf(a) { let e = ENV.get(a); if (e) return e; const d = a.getChannelData(0), n = a.sampleRate * .02 | 0, L = Math.ceil(d.length / n); e = new Float32Array(L); let lv = 0; for (let i = 0; i < L; i++) { let q = 0, c = 0; for (let k = i * n; k < d.length && k < (i + 1) * n; k += 3, c++) q += d[k] * d[k]; const x = Math.min(1, Math.max(0, Math.sqrt(q / (c || 1)) - .012) * 6.5); lv += (x - lv) * (x > lv ? .75 : .45); e[i] = lv < .06 ? 0 : lv; } ENV.set(a, e); return e; }
 // raw = ข้อความต้นฉบับก่อนแทนชื่อ ใช้หาคลิป, vol < 1 = เสียงลอยมาจากในห้อง
 async function speak(id, text, ex = 'smile', raw = text, vol = 1, quiet) {
   hush(); const me = VO.id; if (!id || VO.muted || VO.mode === 'off' || !VO.ctx || !/[ก-๙a-z0-9]/i.test(text)) return;
   const cart = () => { if (me !== VO.id || quiet) return; const d = toy(id, text, ex); VO.on = true; VO.until = performance.now() + d * 1000; };
   if (VO.mode !== 'dub' || !clipOf(id, raw)) return cart();
   const t0 = performance.now(), a = await load_(id, raw); if (me !== VO.id) return; if (!a) return cart(); if (quiet && performance.now() - t0 > 900) return;
-  const A = VO.ctx, s = A.createBufferSource(), g = A.createGain(), n = A.createAnalyser(); n.fftSize = 512; n.smoothingTimeConstant = 0; s.buffer = a; g.gain.value = vol; s.connect(n); n.connect(g); g.connect(A.destination); s.start(); VO.src = s; VO.out = g; VO.an = n; VO.buf = new Float32Array(512); VO.lv = 0; VO.on = true; VO.until = performance.now() + a.duration * 1000 + 60; s.onended = () => { if (me === VO.id) { VO.on = false; VO.an = null; } };
+  const A = VO.ctx, s = A.createBufferSource(), g = A.createGain(); s.buffer = a; g.gain.value = vol; s.connect(g); g.connect(A.destination); s.start(); VO.src = s; VO.out = g; VO.env = envOf(a); VO.t0 = performance.now() + (A.outputLatency || .04) * 1000; VO.on = true; VO.until = performance.now() + a.duration * 1000 + 60; s.onended = () => { if (me === VO.id) { VO.on = false; VO.env = null; } };
 }
 // 0 = ปิดปาก 1 = อ้ากว้าง: คลิปพากย์ใช้ความดังจริงของเสียง เสียงการ์ตูนใช้จังหวะพยางค์
 function lipNow(typing) {
   const t = performance.now(); if (VO.on && t > VO.until) VO.on = false; if (!VO.on && !(typing && VO.mode === 'off')) return 0;
-  if (VO.an) { VO.an.getFloatTimeDomainData(VO.buf); let e = 0; for (const v of VO.buf) e += v * v; e = Math.min(1, Math.max(0, Math.sqrt(e / 512) - .012) * 6.5); VO.lv += (e - VO.lv) * (e > VO.lv ? .75 : .45); return VO.lv < .06 ? 0 : VO.lv; }
+  if (VO.env) return VO.env[(t - VO.t0) / 20 | 0] || 0;
   const s = t / 1000; return Math.max(0, Math.sin(s * 21) * .55 + Math.sin(s * 13.3 + 1) * .4 + .18) * (Math.sin(s * 2.7) > -.93 ? 1 : 0);
 }

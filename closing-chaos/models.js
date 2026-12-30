@@ -1,11 +1,15 @@
 // ตัวสร้างโมเดล: รวมชิ้นส่วนหลายชิ้นเป็น mesh เดียวด้วยสีต่อจุด เพื่อให้มือถือลื่น
 const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z);
-const MAT = new T.MeshLambertMaterial({ vertexColors: true });
-const LMAT = new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .55 });
+const MAT = new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: 0, envMapIntensity: .55 });
+const GLOSS = new T.MeshStandardMaterial({ vertexColors: true, roughness: .26, metalness: .08, envMapIntensity: .9 }); // สีรถ ผิวเคลือบเงา
 const GC = {};
 const geo = (k, f) => GC[k] || (GC[k] = f().toNonIndexed());
+// กล่องขอบมน: แต่ละด้านแบ่ง 3x3 ช่องขอบโค้งตามรัศมี แสงจึงไล่นุ่มตามขอบ
+const RB = (() => { const o = [], q = [[-1, -1], [-1, 0], [1, 0], [1, 1]]; for (let ax = 0; ax < 3; ax++) for (const s of [-1, 1]) { const u = (ax + 1) % 3, v = (ax + 2) % 3, pt = (i, j) => { const c = [0, 0, 0], n = [0, 0, 0]; c[ax] = s; n[ax] = s; c[u] = q[i][0]; n[u] = q[i][1]; c[v] = q[j][0]; n[v] = q[j][1]; const l = Math.hypot(...n); return [...c, ...n.map(a => a / l)]; }; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1); o.push(...(s > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c])); } } return o; })();
+// เฉลี่ยทิศผิวของหน้าที่ต่อกันไม่เกินมุมที่กำหนด ให้ผิวโค้งต่อเนื่อง
+function smoothN(g, deg = 48) { const P = g.attributes.position, n = P.count, F = [], K = {}, cs = Math.cos(deg * Math.PI / 180), a = V(), b = V(), c = V(); for (let i = 0; i < n; i += 3) { a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1).sub(a); c.fromBufferAttribute(P, i + 2).sub(a); F.push(V().crossVectors(b, c)); for (let k = 0; k < 3; k++) (K[key(i + k)] ??= []).push(i / 3); } function key(i) { return (P.getX(i) * 500 | 0) + ',' + (P.getY(i) * 500 | 0) + ',' + (P.getZ(i) * 500 | 0); } const U = F.map(f => f.clone().normalize()), N = new Float32Array(n * 3), s = V(); for (let i = 0; i < n; i++) { const f = i / 3 | 0; s.set(0, 0, 0); for (const j of K[key(i)]) if (U[j].dot(U[f]) > cs) s.add(F[j]); s.normalize(); N.set([s.x, s.y, s.z], i * 3); } g.setAttribute('normal', new T.BufferAttribute(N, 3)); return g; }
 class B {
-  constructor() { this.p = []; this.n = []; this.c = []; this.l = []; this.lc = []; }
+  constructor() { this.p = []; this.n = []; this.c = []; }
   add(g, col, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
     const m = new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V(sx, sy, sz));
     const nm = new T.Matrix3().getNormalMatrix(m), P = g.attributes.position, N = g.attributes.normal, v = V(), k = new T.Color(col);
@@ -16,14 +20,16 @@ class B {
     }
     return this;
   }
-  edge(g, col, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) { const m = new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V(sx, sy, sz)), P = g.attributes.position, v = V(), k = new T.Color(col).lerp(new T.Color('#4b333b'), .62); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); this.l.push(v.x, v.y, v.z); this.lc.push(k.r, k.g, k.b); } }
   // รูปตัดด้านข้างแบบมนขอบ ใช้ทำรถ
-  ext(pts, d, col, x, y, z, bv = .06) { const s = new T.Shape(pts.map(p => new T.Vector2(...p))), g = new T.ExtrudeGeometry(s, { depth: d - bv * 2, bevelEnabled: true, bevelSize: bv, bevelThickness: bv, bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -d / 2 + bv); this.edge(new T.EdgesGeometry(g, 40), col, x, y, z, 1, 1, 1); return this.add(g, col, x, y, z); }
-  box(w, h, d, col, x, y, z, rx, ry, rz) { if (Math.max(w, h, d) > .3 && w * h + h * d + w * d > .08) this.edge(geo('be', () => { const e = new T.EdgesGeometry(new T.BoxGeometry(1, 1, 1)); e.toNonIndexed = () => e; return e; }), col, x, y, z, w, h, d, rx, ry, rz); return this.add(geo('b', () => new T.BoxGeometry(1, 1, 1)), col, x, y, z, w, h, d, rx, ry, rz); }
-  cyl(r, h, col, x, y, z, rx, ry, rz, top = 1) { return this.add(geo('c' + top, () => new T.CylinderGeometry(top, 1, 1, 18)), col, x, y, z, r, h, r, rx, ry, rz); }
-  sph(r, col, x, y, z, sx = 1, sy = 1, sz = 1, rx, ry, rz) { return this.add(geo('s', () => new T.SphereGeometry(1, 18, 14)), col, x, y, z, r * sx, r * sy, r * sz, rx, ry, rz); }
+  ext(pts, d, col, x, y, z, bv = .06, rd = .13) { const s = new T.Shape(), n = pts.length, at = (a, b, k) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.min(k, l * .46) / l; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }; for (let i = 0; i < n; i++) { const p = pts[i], q = at(p, pts[(i + n - 1) % n], p[2] ?? rd), r = at(p, pts[(i + 1) % n], p[2] ?? rd); i ? s.lineTo(...q) : s.moveTo(...q); s.quadraticCurveTo(p[0], p[1], ...r); } s.closePath(); let g = new T.ExtrudeGeometry(s, { depth: d - bv * 2, bevelEnabled: true, bevelSize: bv, bevelThickness: bv, bevelOffset: -bv, bevelSegments: 4, curveSegments: 6 }); g.translate(0, 0, -d / 2 + bv); if (g.index) g = g.toNonIndexed(); return this.add(smoothN(g), col, x, y, z); }
+  box(w, h, d, col, x, y, z, rx = 0, ry = 0, rz = 0, rr) { const mn = Math.min(w, h, d); if (rr === 0 || mn < .045 || w * h + h * d + w * d < .05) return this.add(geo('b', () => new T.BoxGeometry(1, 1, 1)), col, x, y, z, w, h, d, rx, ry, rz); const r = rr || Math.min(.055, mn * .32), Q = new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), v = V(), k = new T.Color(col), a = w / 2 - r, b = h / 2 - r, c = d / 2 - r; for (const t of RB) { v.set(t[0] * a + t[3] * r, t[1] * b + t[4] * r, t[2] * c + t[5] * r).applyQuaternion(Q); this.p.push(v.x + x, v.y + y, v.z + z); v.set(t[3], t[4], t[5]).applyQuaternion(Q); this.n.push(v.x, v.y, v.z); this.c.push(k.r, k.g, k.b); } return this; }
+  // แคปซูล: แขนจับ ปลอกท่อ เบาะ
+  cap(r, l, col, x, y, z, rx, ry, rz, sx = 1, sy = 1, sz = 1) { return this.add(geo('cp' + (l / r).toFixed(2), () => new T.CapsuleGeometry(1, l / r, 6, 14)), col, x, y, z, r * sx, r * sy, r * sz, rx, ry, rz); }
+  cyl(r, h, col, x, y, z, rx, ry, rz, top = 1) { return this.add(geo('c' + top, () => new T.CylinderGeometry(top, 1, 1, 24)), col, x, y, z, r, h, r, rx, ry, rz); }
+  sph(r, col, x, y, z, sx = 1, sy = 1, sz = 1, rx, ry, rz) { return this.add(geo('s', () => new T.SphereGeometry(1, 20, 14)), col, x, y, z, r * sx, r * sy, r * sz, rx, ry, rz); }
   tor(r, t, col, x, y, z, rx, ry, rz, arc = 6.283) { return this.add(geo('t' + t / r + arc, () => new T.TorusGeometry(1, t / r, 8, 22, arc)), col, x, y, z, r, r, r, rx, ry, rz); }
   // ท่อเรียวตามเส้นโค้ง ใช้ทำปอยผม แขน ขา
+  pipe(p, r, col) { return this.add(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(a => V(...a))), p.length * 4, r, 8).toNonIndexed(), col, 0, 0, 0); }
   tube(a, b, c, r0, col, prof = t => 1 - t ** 1.7, flat = 1, seg = 8) {
     const cv = new T.QuadraticBezierCurve3(a, b, c), rad = 8, fr = cv.computeFrenetFrames(seg), pos = [], idx = [];
     for (let i = 0; i <= seg; i++) { const t = i / seg, p = cv.getPoint(t), r = Math.max(r0 * prof(t), .001);
@@ -39,14 +45,14 @@ class B {
   mesh(mat = MAT, sh = 1) {
     const g = new T.BufferGeometry();
     for (const [k, a] of [['position', this.p], ['normal', this.n], ['color', this.c]]) g.setAttribute(k, new T.Float32BufferAttribute(a, 3));
-    const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = !!sh; if (this.l.length) { const e = new T.BufferGeometry(); e.setAttribute('position', new T.Float32BufferAttribute(this.l, 3)); e.setAttribute('color', new T.Float32BufferAttribute(this.lc, 3)); m.add(new T.LineSegments(e, LMAT)); } return m;
+    const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = !!sh; return m;
   }
 }
 const shade = (c, k) => { const q = new T.Color(c); k < 0 ? q.multiplyScalar(1 + k) : q.lerp(new T.Color('#fff'), k); return '#' + q.getHexString(); };
 
 // ---------- ของแต่ง ----------
-const canvTex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); f(g, w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
-const plate = (w, h, tex, em) => new T.Mesh(new T.PlaneGeometry(w, h), em ? new T.MeshBasicMaterial({ map: tex, transparent: true }) : new T.MeshLambertMaterial({ map: tex }));
+const canvTex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); f(g, w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+const plate = (w, h, tex, em) => new T.Mesh(new T.PlaneGeometry(w, h), em ? new T.MeshBasicMaterial({ map: tex, transparent: true }) : new T.MeshStandardMaterial({ map: tex, roughness: .8 }));
 const F = '"Mitr",sans-serif';
 const DM = {
   plant: b => { b.cyl(.2, .34, '#d9694a', 0, .17, 0, 0, 0, 0, 1.25).cyl(.23, .03, '#4a2f22', 0, .345, 0).cyl(.03, .7, '#7a5636', 0, .65, 0); for (let i = 0; i < 11; i++) { const a = i * 2.4, y = .6 + i * .075; b.sph(.17, i % 2 ? '#2f8f4e' : '#46ad5c', Math.cos(a) * .22, y, Math.sin(a) * .22, 1, .25, .7, .5, -a, .35); } },
