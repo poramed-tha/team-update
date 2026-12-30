@@ -42,6 +42,7 @@
 
 - สีหน้าและภาพใหญ่: ตัดจากชีตตัวละครของเจ้าของโปรเจกต์ ขยายความละเอียดด้วย Real-ESRGAN (BSD-3)
 - โมเดล 3 มิติ: แปลงมุมหน้า ข้าง หลังจากชีตเป็นแนวฟิกเกอร์ด้วย DreamShaper XL Lightning (CreativeML Open RAIL++-M) แล้วขึ้นรูปด้วย Hunyuan3D-2mv **ข้อควรระวัง: Tencent Hunyuan 3D 2.0 Community License ไม่ครอบคลุมสหภาพยุโรป สหราชอาณาจักร และเกาหลีใต้ และมีเงื่อนไขอื่น ต้องอ่านสัญญาอนุญาตก่อนใช้เชิงพาณิชย์**
+- ร่างกาย มือ และเท้า: ปรับจากโมเดลฐาน MakeHuman (CC0) ลายผิวและเสื้อผ้านำมาจากชีตตัวละคร ผมและเครื่องประดับบางส่วนยังอิงรูปทรงจากโมเดล Hunyuan3D ข้างต้น จึงยังต้องถือตามข้อควรระวังนั้น
 - การเคลื่อนไหว: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 - ภาพฉากหลัง พื้น และพื้นผิวชุดรุ่นใหม่: DreamShaper XL Lightning (CreativeML Open RAIL++-M)
 - เสียงพูด: สังเคราะห์ด้วย VoxCPM2 (Apache-2.0) กำกับอารมณ์รายประโยค ไม่ได้เลียนเสียงบุคคลจริง
