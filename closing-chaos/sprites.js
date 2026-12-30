@@ -59,7 +59,7 @@ function drawChar(g, L, o = {}) {
   if (walk) arm(-1, ...A[0], 1);
   if (ride) { g.save(); g.translate(0, -56); g.rotate(.09); g.translate(0, 56); }
   // ผมหลัง
-  g.save(); if (p === 'tired') g.translate(0, 8); ink(g, curve(H0.b()), dk(L.hc, .18), { sh: 0, lc: mix(dk(L.hc, .5), LN, .5) }); if (H0.x && !L.hat) H0.x(g, L, L.hc); g.restore();
+  g.save(); { const hw = o.hw || (walk ? sw * .018 : 0); if (hw) g.transform(1, 0, hw, 1, hw * 225, 0); } if (p === 'tired') g.translate(0, 8); ink(g, curve(H0.b()), dk(L.hc, .18), { sh: 0, lc: mix(dk(L.hc, .5), LN, .5) }); if (H0.x && !L.hat) H0.x(g, L, L.hc); g.restore();
   // ลำตัว
   ink(g, curve([[-17, -119], [-30, -110], [-31, -80], [-30, -52, 1], [30, -52, 1], [31, -80], [30, -110], [17, -119]]), L.top === 'apron' || L.top === 'vest' ? '#fbf7f0' : tc, { in: g => shirt(g, L) });
   if (ride) { g.restore(); s_leg(); rarm(0); g.translate(0, -56); g.rotate(.05); g.translate(4, 56); } else { if (!walk) arm(-1, ...A[0]); arm(1, ...A[1]); }
