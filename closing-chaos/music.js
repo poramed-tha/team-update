@@ -7,8 +7,8 @@ const muStop = s => { if (!MU.src) return; const o = MU.src, g = MU.g, A = o.con
 const muWant = () => { const st = document.getElementById('start'), title = st && !st.hidden; return VO.muted || !MU.v || document.hidden ? '' : PLACE ? MUP[PLACE.k] : S && !title && (hour > 18.8 || hour < 5.6) ? 'night' : 'office'; };
 function muTick() {
   const A = VO.ctx; if (!A) return; if (A.state !== 'running') return audWake(); const want = muWant(), t = A.currentTime;
-  if (want !== MU.k && MU.busy !== want) {
-    if (!want) { MU.k = ''; muStop(.5); return; } MU.busy = want;
+  if (want !== MU.k && (!want || MU.busy !== want)) {
+    if (!want) { MU.k = MU.busy = ''; muStop(.5); return; } MU.busy = want;
     muLoad(want).then(b => { if (MU.busy === want) MU.busy = ''; if (!b || VO.ctx !== A || muWant() !== want || MU.k === want) return; const x = MU.src ? 2.4 : .9, s = A.createBufferSource(), g = A.createGain(), n = A.currentTime; muStop(2.4); s.buffer = b; s.loop = true; s.loopStart = .27; s.loopEnd = .27 + MU.L[want]; s.connect(g); g.connect(VO.mx); g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(muVol(), n + x); s.start(0, .27); MU.src = s; MU.g = g; MU.k = want; MU.hold = n + x; const keep = new Set([want, 'office', 'night']); for (const k in MU.buf) if (!keep.has(k)) delete MU.buf[k]; });
   }
   // เตรียมเพลงกลางวันและกลางคืนไว้ล่วงหน้า
