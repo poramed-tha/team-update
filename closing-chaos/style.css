@@ -91,3 +91,8 @@ body.trip #hud,body.trip #nav,body.trip #mapb,body.trip #tags,body.trip #sheet{d
 body:has(#talk:not([hidden])) #trip,body:has(#modal:not([hidden])) #trip footer{visibility:hidden}#trip .cs{flex:none}
 @media(min-width:900px){#trip footer{background:none;justify-items:end}#trip footer>*{width:380px}}
 #dy{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dd{letter-spacing:-.02em;white-space:nowrap}
+
+.pb{position:absolute;left:0;top:0;max-width:min(250px,64vw);translate:-50% calc(-100% - 12px);padding:9px 14px;border-radius:18px;background:#fffdf7;color:#2c2350;font-size:15px;line-height:1.4;font-weight:500;text-align:center;border:2.5px solid #4a3a6a;box-shadow:0 5px 14px #1a144040}
+.pb::after{content:'';position:absolute;left:50%;bottom:-9px;width:14px;height:14px;background:inherit;border:solid #4a3a6a;border-width:0 2.5px 2.5px 0;transform:translateX(-50%) rotate(45deg)}
+.pb.happy{background:#fff3b8;animation:pbj .5s ease-in-out 3}.pb.love{background:#ffe0ea}.pb.cry,.pb.sad{background:#dcecff}.pb.angry{background:#ffd5cc;border-color:#c22a2a;animation:pbs .09s linear 8}.pb.angry::after{border-color:#c22a2a}.pb.shock{background:#fff;font-weight:600;animation:pbs .07s linear 6}
+@keyframes pbj{50%{margin-top:-9px}}@keyframes pbs{0%{margin-left:-4px}50%{margin-left:4px}}@media(prefers-reduced-motion:reduce){.pb{animation:none!important}}
