@@ -1,6 +1,6 @@
-// เสียงพูดของตัวละคร: คลิปพากย์ไทยรายตัว (โฟลเดอร์ voice) ถ้าบทไหนไม่มีคลิปจะใช้เสียงการ์ตูน และปากขยับตามคลื่นเสียงจริง
+// เสียงพูดของตัวละคร: คลิปพากย์ไทยรายตัว (โฟลเดอร์ voice) บทไหนไม่มีคลิปจะเงียบและขึ้นเป็นตัวหนังสือ ไม่มีเสียงที่ฟังไม่เป็นคำ ปากขยับตามคลื่นเสียงจริง
 const VO = { mode: 'dub', on: false, id: 0, until: 0, ctx: null, muted: 0 };
-try { const m = localStorage.getItem('pidngob.voice'); if (m === 'toy' || m === 'off') VO.mode = m; } catch { }
+try { const m = localStorage.getItem('pidngob.voice'); if (m === 'off') VO.mode = m; } catch { }
 // ให้ iPhone เล่นเสียงแม้ปิดสวิตช์ข้างเครื่อง (iOS 17 ขึ้นไป)
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { }
 // ทางออกเสียงเดียวของทั้งเกม: เสียงที่ดังเกินจะถูกกดให้นุ่ม ไม่แตก
@@ -44,7 +44,7 @@ const ENV = new WeakMap(); function envOf(a) { let e = ENV.get(a); if (e) return
 // pre = รหัสคลิปเรียกชื่อผู้เล่น เล่นต่อเนื่องก่อนประโยค
 async function speak(id, text, ex = 'smile', raw = text, vol = 1, quiet, pre) {
   hush(); const me = VO.id; if (!id || VO.muted || VO.mode === 'off' || !VO.ctx || !/[ก-๙a-z0-9]/i.test(text)) return;
-  const cart = () => { if (me !== VO.id || quiet) return; const d = toy(id, text, ex); VO.on = true; VO.until = performance.now() + d * 1000; };
+  VO.who = id; const cart = () => { if (me !== VO.id || quiet || id !== 'cat') return; const d = toy(id, text, ex); VO.on = true; VO.until = performance.now() + d * 1000; };
   if (VO.mode !== 'dub' || !clipOf(id, raw)) return cart();
   const t0 = performance.now(), [a, nm] = await Promise.all([load_(id, raw), pre && clipOf(id, pre) ? load_(id, pre) : null]); if (me !== VO.id) return; if (!a) return cart(); if (quiet && performance.now() - t0 > 900) return;
   const A = VO.ctx, g = A.createGain(), t1 = A.currentTime + .02; g.gain.value = vol; g.connect(VO.mx); let off = 0, env = envOf(a);

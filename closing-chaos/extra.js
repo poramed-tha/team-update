@@ -43,12 +43,17 @@ function sitDay(n) {
 }
 function startSit(i) { const s = SITS.find(s => s.i === i); S.sit = { i, e: (S.day | 0) + s.d, m: s.b[1], ask: 1 }; S.ls = i; S.sn = 99; HOOK.sit(i); HOOK.dirty(); }
 function pickSit(i, good) { const s = SITS.find(s => s.i === i), m = good ? s.a[2] : s.b[1]; if (S.sit?.i === i) { S.sit.m = m; S.sit.ask = 0; } const c = good ? s.a[1] : m.c; if (c) spendRaw(c, 5100, `รับมือ${s.n}`); if (m.mood) S.staff.forEach(o => o.mood = clamp(o.mood + m.mood, 0, 100)); if (m.lead) addLead([1, 2], 'รู้จักเราจากโต๊ะปรึกษาฟรี'); HOOK.dirty(); }
-function misDay(n) { for (const m of [...S.mis]) if (n > m.x) S.mis.splice(S.mis.indexOf(m), 1); if (S.mis.length < 3 && n >= (S.mn || 0)) { const L = MT.map((m, i) => i).filter(i => !S.mis.some(m => m.t === i) && (MT[i][1] !== 'fs' || [4, 8, 14, 20].some(k => festOf(n + k)?.i === 0)) && (MT[i][1] !== 'ex' || S.ch > 1)), t = pick(L), q = MT[t], g = q[2] + rnd() * (q[3] - q[2] + 1) | 0; S.mis.push({ t, g, b: S.st[q[1]], x: n + 30, i: S.nid++ }); S.mn = n + 7; HOOK.dirty(); } }
+function misDay(n) {
+  for (const m of [...S.mis]) if (n > m.x) S.mis.splice(S.mis.indexOf(m), 1); if (S.mis.length > 2 || n < (S.mn || 0)) return;
+  // ไม่หยิบภารกิจที่เพิ่งทำไป และข้ามภารกิจที่ยังทำไม่ได้
+  const ok = MT.map((m, i) => i).filter(i => !S.mis.some(m => m.t === i || MT[m.t][1] === MT[i][1]) && (!MT[i][6] || MT[i][6](n))); let L = ok.filter(i => !S.mh.includes(i)); if (!L.length) { S.mh = S.mh.slice(-4); L = ok.filter(i => !S.mh.includes(i)); } if (!L.length) return;
+  const t = pick(L), q = MT[t], g = q[2] + rnd() * (q[3] - q[2] + 1) | 0; S.mis.push({ t, g, b: S.st[q[1]] || 0, x: n + 30, i: S.nid++ }); S.mh.push(t); if (S.mh.length > 16) S.mh.shift(); S.mn = n + 7; HOOK.dirty();
+}
 const misV = m => Math.min(m.g, S.st[MT[m.t][1]] - m.b);
 function misCheck() { for (const m of [...S.mis]) if (misV(m) >= m.g) { S.mis.splice(S.mis.indexOf(m), 1); const q = MT[m.t], a = Math.round(q[4] * (1 + S.ch * .25) / 500) * 500; post(`รางวัลภารกิจ ${q[0]}`, [[1010, a, 0], [4020, 0, a]]); addRep(q[5]); HOOK.toast(`ภารกิจสำเร็จ: ${q[0]} ได้ ${a.toLocaleString()} บาท`, 'up'); HOOK.fx('mission'); } }
-function openBr(k) { const b = BRS[k]; if (hasBr(k) || cash() < b.c || S.rep < b.rep) return 0; buy(b.c, b.sv ? 1620 : 1610, b.n); S.br[k] = 1; addRep(3); return 1; }
+function openBr(k) { const b = BRS[k]; if (hasBr(k) || cash() < b.c || S.rep < b.rep) return 0; if (b2Of(k)) { if (consOf('sv')) return 0; buy(b.c, 1610, `ก่อสร้าง ${b.n}`); consAdd('sv', k, k === 'annex' ? 14 : 10); return 2; } buy(b.c, b.sv ? 1620 : 1610, b.n); S.br[k] = 1; addRep(3); return 1; }
 const brUp = k => Math.round(BRS[k].c * .5 * S.br[k] / 5000) * 5000;
 function upBr(k) { const c = brUp(k); if (S.br[k] > 2 || cash() < c) return 0; buy(c, BRS[k].sv ? 1620 : 1610, `ขยาย${BRS[k].n}`); S.br[k]++; return 1; }
 const brNet = k => { const l = S.br[k] || 1, f = 1 + (l - 1) * .55; return [Math.round(BRS[k].rev * f * (.8 + S.rep / 400)), Math.round(BRS[k].ex * f)]; };
-function brMonth(M) { for (const k in S.br) { const [r, e] = brNet(k); post(`รายได้ ${BRS[k].n} ${M}`, [[1010, r * 1.04, 0], [1160, r * .03, 0], [4010, 0, r], [2130, 0, r * .07]]); post(`ค่าใช้จ่าย ${BRS[k].n} ${M}`, [[5110, e, 0], [1010, 0, e]]); } }
+function brMonth(M) { for (const k in S.br) { const [r, e] = brNet(k); post(`รายได้ ${BRS[k].n} ${M}`, [[1010, r * 1.04, 0], [1160, r * .03, 0], [4012, 0, r], [2130, 0, r * .07]]); post(`ค่าใช้จ่าย ${BRS[k].n} ${M}`, [[5110, e, 0], [1010, 0, e]]); } }
 HOOK.sit = () => { };

@@ -12,8 +12,8 @@ const cl = id => CL.find(c => c.id === id), stN = id => id === 'hero' ? S.name :
 function dateOf(day) { let m = 6, y = 2569, d = day; while (d >= MD[m]) { d -= MD[m]; if (++m > 11) { m = 0; y++; } } return { d: d + 1, m, y }; }
 function dayOf(d, m, y) { let q = 0, a = 6, b = 2569; while (a !== m || b !== y) { q += MD[a]; if (++a > 11) { a = 0; b++; } } return q + d - 1; }
 const dstr = day => { const q = dateOf(day); return q.d + ' ' + MON[q.m]; };
-const hasRoom = t => Object.values(S.rooms).filter(r => r.t === t).length;
-const roomLv = t => Math.max(0, ...Object.values(S.rooms).filter(r => r.t === t).map(r => r.lv));
+const hasRoom = t => Object.values(S.rooms).filter(r => r.t === t && !r.cs).length;
+const roomLv = t => Math.max(0, ...Object.values(S.rooms).filter(r => r.t === t && !r.cs).map(r => r.lv));
 const decoCount = () => Object.values(S.rooms).reduce((a, r) => a + r.d.filter(Boolean).length, 0);
 const joy = r => r ? r.d.reduce((a, d) => a + (d ? DECO[d].j : 0), 0) : 0;
 const cash = () => S.led[1010] || 0, has = id => S.staff.some(s => s.id === id);
@@ -30,9 +30,9 @@ function newGame(name, g, office) {
   post('ครูบรรจงมอบทุนตั้งต้น', [[1010, 320000, 0], [3010, 0, 320000]]); return S;
 }
 // ---------- งาน ----------
-function addJob(c, k, due, g) { const q = cl(c), j = JK[k]; S.jobs.push({ i: S.nid++, c, k, w: j.w * WK[q.s] * (k === 'bk' || k === 'close' ? 1 + (q.m - 1) * .12 : 1), p: has('chai') ? .1 : 0, due, g, by: [], late: 0 }); }
+function addJob(c, k, due, g) { const q = cl(c), j = JK[k]; S.jobs.push({ i: S.nid++, c, k, w: j.w * WK[q.s] * (k === 'bk' || k === 'close' ? 1 + (q.m - 1) * .12 : 1), p: 0, due, g, by: [], late: 0 }); }
 const jobReady = j => { const d = JK[j.k].dep; return !d || !S.jobs.some(o => o.c === j.c && o.g === j.g && o.k === d); };
-function canDo(s, j) { if (!s.room) return 0; const t = S.rooms[s.room]?.t, sk = JK[j.k].sk; if (sk === 'aud') { if (t !== 'aud' || !(isCpa(s) || (isTa(s) && cl(j.c).b.startsWith('หจก')))) return 0; if ((S.bkBy?.[j.c] || []).includes(s.id)) return 0; return 1; } if (t === sk) return 1; if (sk === 'tax' && t === 'acc' && !hasRoom('tax')) return .6; if (t === 'aud' && sk === 'acc') return .7; return 0; }
+function canDo(s, j) { if (!s.room || s.id === 'chai' || S.rooms[s.room]?.cs) return 0; const t = S.rooms[s.room]?.t, sk = JK[j.k].sk; if (sk === 'aud') { if (t !== 'aud' || !(isCpa(s) || (isTa(s) && cl(j.c).b.startsWith('หจก')))) return 0; if ((S.bkBy?.[j.c] || []).includes(s.id)) return 0; return 1; } if (t === sk) return 1; if (sk === 'tax' && t === 'acc' && !hasRoom('tax')) return .6; if (t === 'aud' && sk === 'acc') return .7; return 0; }
 function rate(s, j) {
   const r = S.rooms[s.room], sk = JK[j.k].sk, v = s.sk[{ acc: 0, tax: 1, aud: 2 }[sk]]; let q = (.9 + v * .17) * (1 + .12 * (r.lv - 1)) * (.75 + s.mood / 250) * canDo(s, j);
   q *= mod('sp') * dayMod() * (sk === 'tax' && isTa(s) ? 1.15 : 1) * (sk === 'acc' ? mod('ac') * (hasBr('chon') ? 1.1 : 1) : sk === 'tax' ? mod('tx') * (hasBr('hy') ? 1.1 : 1) : 1); if (sk === 'acc' && hasRoom('serv') && !mod('off', 0)) q *= 1 + (.25 + .08 * (roomLv('serv') - 1)) * (has('pixel') ? 2 : 1); if (s.id === 'keng' && sk === 'acc') q *= 1.2; if (s.id === 'non' && sk === 'tax') q *= 1.15; if (s.id === 'met' && sk === 'aud') q *= 1.25; return q;
@@ -51,15 +51,23 @@ function finish(j, s) {
 const addRep = v => { S.rep = clamp(S.rep + (v > 0 ? v * (hasRoom('boss') ? 1.3 : 1) * (1.15 - S.rep / 140) : v), 0, 100); };
 function addXp(s, v) { s.xp += v * (s.id === 'maprang' ? 1.6 : 1); const need = () => 22 + s.lv * 16; while (s.xp >= need() && s.lv < 12) { s.xp -= need(); s.lv++; const m = S.rooms[s.room]?.t, i = { acc: 0, tax: 1, aud: 2, recep: 3 }[m] ?? s.sk.indexOf(Math.max(...s.sk)); s.sk[i] = Math.min(12, s.sk[i] + 1); if (s.pay) s.pay = Math.round(s.pay * 1.05 / 100) * 100; HOOK.toast(`${stN(s.id)} เลื่อนเป็นระดับ ${s.lv} ทักษะ${Object.values(SK)[i]} +1`, 'up'); HOOK.fx('cheer', s.id); } }
 const bubble = b => { if (S.bub.length > 9) return; b.i = S.nid++; b.x = (S.day | 0) + ({ coin: 7, heart: 60 }[b.t] || 14); S.bub.push(b); HOOK.dirty(); };
-const bill = (c, a, d) => bubble({ t: 'coin', c, a: Math.round(a), d }) ?? (S.bub.some(b => b.t === 'coin' && b.c === c) || collect({ c, a: Math.round(a), d }));
-function collect(b) { S.st.col++; const n = Math.round(b.a * (hasBr('pk') ? 1.05 : 1)), v = n * .07, w = INDIV.includes(b.c) ? 0 : n * .03; S.bub = S.bub.filter(o => o !== b); post(`รับชำระ${b.d} ${cl(b.c).b}`, [[1010, n + v - w, 0], [1160, w, 0], [4010, 0, n], [2130, 0, v]]); HOOK.fx('cash', n + v - w); return n + v - w; }
+// วางบิล = ตั้งลูกหนี้ตามเกณฑ์คงค้าง ส่วน VAT งานบริการถึงกำหนดเมื่อรับชำระ (ม.78/1) จึงพักไว้ที่ภาษีขายรอเรียกเก็บ
+function bill(c, a, d, ac = 4010, nm) { a = Math.round(a * (hasBr('pk') ? 1.05 : 1)); const v = Math.round(a * 7) / 100, b = { t: 'coin', c, a, a0: a, d, ar: 1, ac, nm }; post(`วางบิล${d} ${nm || cl(c).b}`, [[1120, a + v, 0], [ac, 0, a], [2135, 0, v]]); const n = S.bub.length; bubble(b); if (S.bub.length === n) collect(b); }
+function collect(b) {
+  S.st.col++; S.bub = S.bub.filter(o => o !== b); const n = b.a, v = Math.round(n * 7) / 100, w = b.nm ? (b.co ? n * .03 : 0) : INDIV.includes(b.c) ? 0 : n * .03, t = `รับชำระ${b.d} ${b.nm || cl(b.c).b}`;
+  if (!b.ar) post(t, [[1010, n + v - w, 0], [1160, w, 0], [4010, 0, n], [2130, 0, v]]);
+  else { const v0 = Math.round(b.a0 * 7) / 100; if (b.a0 > n) post(`ลดหนี้${b.d}`, [[b.ac || 4010, b.a0 - n, 0], [2135, v0 - v, 0], [1120, 0, b.a0 - n + v0 - v]]); post(t, [[1010, n + v - w, 0], [1160, w, 0], [1120, 0, n + v]]); post('ภาษีขายถึงกำหนดเมื่อรับชำระ', [[2135, v, 0], [2130, 0, v]]); }
+  HOOK.fx('cash', n + v - w); return n + v - w;
+}
+function badDebt(b) { S.bub = S.bub.filter(o => o !== b); if (b?.ar) { const v = Math.round(b.a0 * 7) / 100; post(`ตัดหนี้สูญ ${b.nm || cl(b.c).b}`, [[5120, b.a0, 0], [2135, v, 0], [1120, 0, b.a0 + v]]); } }
 function clientLeave(c, why) { S.clients = S.clients.filter(o => o !== c); S.jobs = S.jobs.filter(j => j.c !== c.id); S.staff.forEach(s => { if (!S.jobs.some(j => j.i === s.job)) s.job = null; }); S.bub = S.bub.filter(b => b.c !== c.id || b.t === 'coin'); addRep(-4); HOOK.toast(`${cl(c.id).b} ยกเลิกสัญญา ${why}`, 'bad'); }
 // ---------- เวลา ----------
 function step(dt) {
   const d0 = S.day | 0;
   for (const s of S.staff) {
-    if (s.away) { s.job = null; s.en = Math.min(100, s.en + dt * 4); continue; } const r = S.rooms[s.room], cf = Math.min(joy(r), 30);
+    if (s.away) { s.job = null; s.en = Math.min(100, s.en + dt * 4); continue; } if (s.run) { msgStep(s, dt); continue; } const r = S.rooms[s.room], cf = Math.min(joy(r), 30);
     if (s.rest) { s.en += dt * (hasRoom('pantry') ? 30 + 8 * roomLv('pantry') : 15); if (s.en >= 95) { s.rest = 0; s.en = Math.min(100, s.en); } s.job = null; continue; }
+    if (s.id === 'chai') { msgStep(s, dt); continue; }
     if (!r) { s.job = null; s.en = Math.min(100, s.en + dt * 5); continue; }
     if (s.en < 14) { s.rest = 1; s.job = null; continue; }
     let j = S.jobs.find(o => o.i === s.job); if (!j || !canDo(s, j)) { assign(s); j = S.jobs.find(o => o.i === s.job); }
@@ -86,14 +94,14 @@ function newDay(n) {
   if (hasRoom('boss')) addRep(.05);
   for (const s of S.staff) { if (s.room) s.bond += .35; if (s.id !== 'hero' && !s.heart && s.bond > 22 && !S.bub.some(b => b.s === s.id && b.t === 'heart')) bubble({ t: 'heart', s: s.id }); if (s.id !== 'hero' && s.mood < 12) { s.un = (s.un || 0) + 1; if (s.un > 12) { fire(s.id); HOOK.toast(`${stN(s.id)} ลาออก เพราะเหนื่อยเกินไป`, 'bad'); } } else s.un = 0; }
   if (S.clients.length && n % 5 === 0 && S.bub.filter(b => ['quiz', 'bills', 'recon'].includes(b.t)).length < 2) { const s = pick(S.staff.filter(s => s.room)) || S.staff[0], c = pick(S.clients), vt = S.clients.filter(c => cl(c.id).vat); const z = rnd(); if (z < .28 && vt.length) bubble({ t: 'bills', s: s.id, c: pick(vt).id }); else if (z < .48 && vt.length) bubble({ t: 'recon', s: s.id, c: pick(vt).id }); else bubble({ t: 'quiz', s: s.id, c: c.id }); }
-  lifeDay(n); sitDay(n); crDay(n); misDay(n); if (S.clients.length && n % 9 === 2 && !S.bub.some(b => b.t === 'help')) { const h = rnd() * HELP.length | 0; bubble({ t: 'help', k: HFK[h], h }); };
+  officeDay(n); lifeDay(n); sitDay(n); crDay(n); misDay(n); if (S.clients.length && n % 9 === 2 && !S.bub.some(b => b.t === 'help')) { const h = rnd() * HELP.length | 0; bubble({ t: 'help', k: HFK[h], h }); };
   if (--S.ev <= 0 && S.clients.length > 1) { S.ev = 11 + rnd() * 7 | 0; const z = rnd() < .72 ? nextScene() : -1; if (z >= 0) { HOOK.scene({ ...SCN[z], sc: 1 }); return dayEnd(D, last); } const L = EV.map((e, i) => i).filter(i => (!STAFF[EV[i][0]] || has(EV[i][0])) && i !== S.lastEv); if (L.length) HOOK.event(S.lastEv = pick(L)); }
   dayEnd(D, last);
 }
 function dayEnd(D, last) {
   if (D.d === 15 && S.led[2150] < 0) post('นำส่งเงินสมทบประกันสังคม สปส.1-10', [[2150, -S.led[2150], 0], [1010, 0, -S.led[2150]]]);
   if (D.d === 23 && S.led[2140] < 0) post('นำส่ง ภ.พ.30 ของสำนักงาน', [[2140, -S.led[2140], 0], [1010, 0, -S.led[2140]]]);
-  if (last) monthEnd(D);
+  taxDay(D); if (last) monthEnd(D);
   checkStory(); HOOK.dirty();
 }
 function newMonth(D, n) {
@@ -108,10 +116,10 @@ function monthEnd(D) {
   if (sal) { post(`จ่ายเงินเดือน ${M}`, [[5010, sal, 0], [1010, 0, sal - ss], [2150, 0, ss]]); post(`เงินสมทบส่วนนายจ้าง ${M}`, [[5020, ss, 0], [2150, 0, ss]]); }
   buy(1800 + S.floors * 900 + S.staff.length * 350, 5040, `ค่าน้ำไฟและอินเทอร์เน็ต ${M}`);
   const dep = (S.led[1610] || 0) / 240 + (S.led[1620] || 0) / 60; if (dep) post(`ค่าเสื่อมราคา ${M}`, [[5070, dep, 0], [1690, 0, dep]]);
-  brMonth(M);
+  brMonth(M); if (D.m === 11) fyAdj(D);
   if (S.led[2200] < 0) spendRaw(-S.led[2200] * .01, 5090, `ดอกเบี้ยเงินกู้ ${M}`);
   const out = -(S.led[2130] || 0), inp = S.led[1150] || 0, use = Math.min(out, inp); if (out > 0) post(`ปิดภาษีซื้อภาษีขาย ${M}`, [[2130, out, 0], [1150, 0, use], [2140, 0, out - use]]);
-  let rev = 0, exp = 0; for (const a in S.pl) a < 5000 ? rev -= S.pl[a] : exp += S.pl[a]; S.hist.push({ m: MON[D.m], y: D.y, rev, exp }); if (S.hist.length > 24) S.hist.shift(); S.lastPl = { M, ...S.pl }; S.pl = {};
+  let rev = 0, exp = 0; for (const a in S.pl) a < 5000 ? rev -= S.pl[a] : exp += S.pl[a]; S.hist.push({ m: MON[D.m], y: D.y, rev, exp, pl: { ...S.pl }, n: S.clients.length, g: monthGrade(rev, exp) }); if (S.hist.length > 24) S.hist.shift(); S.lastPl = { M, ...S.pl }; S.pl = {}; if (D.m === 11) fyClose(D);
   if (cash() < 0) { loan(150000); HOOK.toast('เงินสดติดลบ ครูบรรจงช่วยหาเงินกู้ให้ 150,000 บาท ดอกเบี้ย 1% ต่อเดือน', 'bad'); }
   HOOK.fx('month', M, rev, exp);
 }
@@ -119,12 +127,12 @@ const loan = a => post('รับเงินกู้ยืมฉุกเฉ�
 function repay(a) { a = Math.min(a, -(S.led[2200] || 0), Math.max(0, cash())); if (a > 0) post('ชำระคืนเงินกู้', [[2200, a, 0], [1010, 0, a]]); }
 // ---------- คำสั่งผู้เล่น ----------
 const floorCost = () => 55000 + S.floors * 35000;
-function buildRoom(k, t) { if (cash() < ROOMS[t].cost || S.rooms[k]) return 0; buy(ROOMS[t].cost, 1610, `ต่อเติม${ROOMS[t].n}`); S.rooms[k] = { t, lv: 1, w: ROOMS[t].wall, f: ROOMS[t].fl, d: [null, null, null] }; for (const s of S.staff) if (!s.room) autoSeat(s); return 1; }
+function buildRoom(k, t) { if (cash() < ROOMS[t].cost || S.rooms[k]) return 0; buy(ROOMS[t].cost, 1610, `ต่อเติม${ROOMS[t].n}`); S.rooms[k] = { t, lv: 1, w: ROOMS[t].wall, f: ROOMS[t].fl, d: [null, null, null] }; consAdd('room', k, Object.keys(S.rooms).length < 3 ? 1 : 3); return 1; }
 function upRoom(k) { const r = S.rooms[k], c = upCost(r); if (r.lv > 2 || cash() < c) return 0; buy(c, 1610, `ปรับปรุง${ROOMS[r.t].n}`); r.lv++; return 1; }
 const upCost = r => Math.round((ROOMS[r.t].cost || 30000) * .7 * r.lv / 500) * 500;
-function addFloor() { const c = floorCost(); if (S.floors > 5 || cash() < c) return 0; buy(c, 1610, `ต่อเติมอาคารชั้น ${S.floors + 1}`); S.floors++; return 1; }
-const seatFree = k => ROOMS[S.rooms[k].t].cap - S.staff.filter(s => s.room === k).length;
-function autoSeat(s) { const need = isCpa(s) ? ['aud'] : [], ord = ['acc', 'tax', 'aud', 'svc'].map((k, i) => [k === 'svc' ? 'recep' : k, s.sk[i]]).sort((a, b) => b[1] - a[1]).map(a => a[0]).filter(t => t !== 'aud' || isCpa(s)); for (const t of s.id === 'hero' ? ['acc', 'tax', 'recep'] : [...need, ...ord]) for (const k in S.rooms) if (S.rooms[k].t === t && seatFree(k) > 0) { s.room = k; return; } }
+function addFloor() { const c = floorCost(); if (S.floors > 5 || consOf('floor') || cash() < c) return 0; buy(c, 1610, `ต่อเติมอาคารชั้น ${S.floors + 1}`); S.floors++; consAdd('floor', S.floors - 1, 9); return 1; }
+const seatFree = k => S.rooms[k].cs ? 0 : ROOMS[S.rooms[k].t].cap - S.staff.filter(s => s.room === k).length;
+function autoSeat(s) { if (s.id === 'chai') return; const need = isCpa(s) ? ['aud'] : [], ord = ['acc', 'tax', 'aud', 'svc'].map((k, i) => [k === 'svc' ? 'recep' : k, s.sk[i]]).sort((a, b) => b[1] - a[1]).map(a => a[0]).filter(t => t !== 'aud' || isCpa(s)); for (const t of s.id === 'hero' ? ['acc', 'tax', 'recep'] : [...need, ...ord]) for (const k in S.rooms) if (S.rooms[k].t === t && seatFree(k) > 0) { s.room = k; return; } }
 function hire(id) { const s = mkStaff(id, STAFF[id].sk); s.jn = S.day | 0; S.staff.push(s); S.cand = S.cand.filter(c => c !== id); autoSeat(s); return s; }
 function fire(id) { const w = S.staff.find(s => s.id === id); if (w) w.away = null; S.staff = S.staff.filter(s => s.id !== id); S.bub = S.bub.filter(b => b.s !== id); }
 function pitchChance(l, ok, price) { const c = cl(l.id); return clamp(.22 + ok * .24 + (hasRoom('meet') ? .1 : 0) + S.rep / 260 + (has('tiger') ? .15 : 0) + [.15, 0, -.2][price] - (c.s - 1) * .09 + (c.s > 2 && hasRoom('boss') ? .15 : 0), .05, .97); }
