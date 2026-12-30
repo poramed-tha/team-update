@@ -36,6 +36,8 @@ class Fighter {
     if (c === 'back') { if (!(this.free || (this.st === 'atk' && this.landed && this.y <= 0))) return false; this.set('back'); this.inv = .26; this.sfx('dash'); FX.dust(this.x, -this.dir, 5); return true; }
     // พุ่งตอนประชิด = จับทุ่ม (ทะลุการ์ด)
     if (c === 'fwd') { if (!this.free) return false; if (this.gap < 1.45) { this.set('grab', { landed: false, done: false }); this.sfx('swing'); return true; } this.set('fwd'); this.sfx('dash'); FX.dust(this.x, this.dir, 5); return true; }
+    // ปุ่มสกิลแยก 1-3: ใช้เกจเท่าลำดับสกิล
+    const sk = { sp1: 1, sp2: 2, sp3: 3 }[c]; if (sk) { if (!(this.free || this.st === 'fwd' || canChain) || this.pow < sk * 100) return false; this.special(sk); return true; }
     if (c === 'sp') { if (!(this.free || canChain) || this.pow < 100) return false; this.special(Math.min(3, Math.floor(this.pow / 100))); return true; }
     return true;
   }
@@ -116,7 +118,7 @@ class Fighter {
     }
     if (this.buf && F.on && !this.dead && this.act(this.buf)) this.buf = null;
     let P = POSES.idle, k = 16; const S = this.st; if (this.tnt > 0) this.tnt -= dt;
-    if (S === 'idle' || S === 'block') { this.st = this.blk ? 'block' : 'idle'; P = this.blk ? POSES.block : F.ent > 0 && !F.on ? POSES.walk : POSES.idle; k = 22; if (F.tk && F.tk.f === this && F.tk.g) { const a = ANIMS[F.tk.g], q = F.tk.t / 1.7; if (q < 1) { P = sampleAnim(a, Math.min(q * 1.5, a.at / a.d + .14)); k = 14; } else P = POSES.stand; } else if (this.tnt > 0 && !this.blk) { P = sampleAnim(ANIMS[this.h.id === 'thot' || this.h.id === 'hanu' ? 'roar' : 'beckon'], 1 - this.tnt / 1.1); } }
+    if (S === 'idle' || S === 'block') { this.st = this.blk ? 'block' : 'idle'; const w = F.on && !this.blk && !this.dead ? this.mv || 0 : 0; this.m.wk = w ? w * 1.35 : 1; P = this.blk ? POSES.block : w || (F.ent > 0 && !F.on) ? POSES.walk : POSES.idle; k = 22; if (w) { const s = this.stat.chill ? .7 : 1; this.v = w > 0 && this.gap < GAP + .06 ? 0 : this.dir * w * s * (w > 0 ? 3.1 : 2.5); } if (F.tk && F.tk.f === this && F.tk.g) { const a = ANIMS[F.tk.g], q = F.tk.t / 1.7; if (q < 1) { P = sampleAnim(a, Math.min(q * 1.5, a.at / a.d + .14)); k = 14; } else P = POSES.stand; } else if (this.tnt > 0 && !this.blk) { P = sampleAnim(ANIMS[this.h.id === 'thot' || this.h.id === 'hanu' ? 'roar' : 'beckon'], 1 - this.tnt / 1.1); } }
     else if (S === 'fwd') { P = POSES.dashF; k = 24; this.v = this.dir * 9; if (this.t > .22 || this.gap < 1.3) this.set('idle', { v: 0 }); }
     else if (S === 'back') { P = POSES.dashB; k = 24; this.v = -this.dir * 8 * (1 - this.t / .34); if (this.t > .32) this.set('idle', { v: 0 }); }
     else if (S === 'lunge') { P = POSES.dashF; k = 26; this.v = this.dir * 11; if (this.gap < 1.55 || this.t > .5) { this.v = 0; this.start('lunge', 'light'); this.chain = 1; } }
