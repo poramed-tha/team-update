@@ -53,7 +53,7 @@ const ACTS = [ // ชื่อ, รายละเอียด, ราคาต�
   { n: 'พบสรรพากรพื้นที่ คลินิกภาษี', d: 'จรรยาบรรณขึ้น ความเสี่ยงงานผิดลดลงสองสัปดาห์', p: 0, c: 0, w: 25, e: { e: 4, r: 1 }, z: 0, k: 'nt', fx: 14, l: [['niti', 'ถามก่อนยื่น ดีกว่าแก้หลังยื่นนะครับ', 'smile'], ['x', 'จดไว้เต็มสมุดเลย{p}', 'happy']] }
 ];
 const actCost = a => a.c + a.p * S.staff.length, actOk = i => (S.day | 0) >= (S.acd[i] || 0);
-function doAct(i) { const a = ACTS[i], c = actCost(a); if (!actOk(i) || cash() < c || S.staff.length < 2) return 0; if (c) spendRaw(c, a.cl ? 5030 : 5080, a.n); S.acd[i] = (S.day | 0) + a.w; const { ...e } = a.e; effect(e); S.ten = clamp(S.ten - a.z, 0, 100); S.st[a.k]++; if (a.ld && rnd() < a.ld) addLead([1, 2, 3], 'มีเพื่อนนักบัญชีแนะนำมา'); if (a.fx) S.safe = (S.day | 0) + a.fx; if (a.off) S.staff.forEach(s => { s.en = 100; s.away = s.away || { e: (S.day | 0) + 2, k: 'out' }; s.job = null; }); HOOK.scene({ t: a.n, l: a.l, w: a.ca }); checkStory(); return 1; }
+function doAct(i) { const a = ACTS[i], c = actCost(a); if (!actOk(i) || cash() < c || S.staff.length < 2) return 0; if (c) spendRaw(c, a.cl ? 5030 : 5080, a.n); S.acd[i] = (S.day | 0) + a.w; const { ...e } = a.e; effect(e); S.ten = clamp(S.ten - a.z, 0, 100); S.st[a.k]++; if (a.ld && rnd() < a.ld) addLead([1, 2, 3], 'มีเพื่อนนักบัญชีแนะนำมา'); if (a.fx) S.safe = (S.day | 0) + a.fx; if (a.off) S.staff.forEach(s => { s.en = 100; s.away = s.away || { e: (S.day | 0) + 2, k: 'out' }; s.job = null; }); HOOK.scene({ t: a.n, l: a.l, w: a.ca, now: 1 }); checkStory(); return 1; }
 // ---------- บทเหตุการณ์ ----------
 // ชนิด: con ขัดแย้งในทีม, job ปัญหางานบัญชี, meet การพบปะ | n = ทีมขั้นต่ำ
 const SCN = [
@@ -81,7 +81,7 @@ const SCN = [
   { g: 'meet', n: 3, t: 'วันเกิด', l: [['y', 'ชู่ว…วันนี้วันเกิด{x} ห้ามบอกนะ{h}', 'happy'], ['x', 'ทำไมทุกคนมองหน้า{m}แปลก ๆ …งบผิดเหรอ', 'shock']], a: [['เซอร์ไพรส์เค้กรูปเครื่องคิดเลข', { c: -900, m: 16 }, [['x', 'กดเลข 0 แล้วกินได้ด้วย! ขอบคุณทุกคนมาก{p}', 'cry']], -18], ['ให้ของขวัญเป็นวันลาเพิ่ม', { m: 12 }, [['x', 'ของขวัญที่ดีที่สุดในวงการนี้{p}', 'love']], -14]] }
 ];
 const pol = (t, w) => { const f = w === 'hero' ? S.g === 'f' : w === 'kru' || !!lookF(w); return t.replace(/{p}/g, f ? 'ค่ะ' : 'ครับ').replace(/{h}/g, f ? 'คะ' : 'ครับ').replace(/{m}/g, f ? 'ฉัน' : 'ผม'); };
-const lookF = w => String(w).startsWith('fk') ? FOLK[w.slice(2)].f : (LOOK[w] || CL.find(c => c.id === w)?.look || {}).f;
+const lookF = w => String(w).startsWith('cw') ? (CROWD[cwO(w)?.l ?? 0] || {}).f : String(w).startsWith('fk') ? FOLK[w.slice(2)].f : (LOOK[w] || CL.find(c => c.id === w)?.look || {}).f;
 const inC = (w, k, L) => { const f = w?.[k] ? w[k].split(' ').filter(i => L.includes(i)) : []; return f.length ? pick(f) : 0; };
 function castScene(q) { const P = S.staff.filter(s => !s.away && s.id !== 'hero').map(s => s.id).sort(() => rnd() - .5), W = q.w, y0 = inC(W, 'y', P), x = inC(W, 'x', P.filter(i => i !== y0)) || inC(W, 'x', P) || P.find(i => i !== y0) || P[0] || 'hero', y = (y0 !== x && y0) || inC(W, 'y', P.filter(i => i !== x)) || P.find(i => i !== x) || (x === 'hero' ? 'kru' : 'hero'), c = inC(W, 'c', S.clients.map(c => c.id)) || (W?.n && W.c.split(' ')[0]) || pick(S.clients)?.id || 'c1', M = { x, y, c }; const T = (t, w) => pol(t.replace(/{x}/g, stX(x)).replace(/{y}/g, stX(y)).replace(/{c}/g, cl(c).b), w), L = l => l.map(([w, t, e, r]) => [M[w] || w, T(t, M[w] || w), e, r || t]); return { t: q.t, l: L(q.l), a: q.a?.map(a => [T(a[0], 'hero'), a[1], L(a[2]), a[3]]) }; }
 const stX = id => id === 'kru' ? 'ครูบรรจง' : stN(id);
