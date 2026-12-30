@@ -16,14 +16,23 @@ const Snd = (() => {
     } catch (e) { ac = null; }
   }
   // เสียงพากย์/บทพูด: เล่นทีละประโยค ประโยคใหม่ตัดประโยคเก่า ถ้าไฟล์ยังโหลดไม่เสร็จจะเล่นทันทีที่มาถึง
-  let an = null, ad = null; function level() { if (!cur || !an || ac.currentTime > cur.end) return 0; an.getFloatTimeDomainData ? an.getFloatTimeDomainData(ad) : ad.fill(0); let v = 0; for (let i = 0; i < ad.length; i += 2) v += ad[i] * ad[i]; return Math.min(1, Math.sqrt(v / ad.length * 2) * 5); }
   // รูปปากจากเสียงจริง: พลังงานย่านสระ (250-1000 Hz) = อ้า, ย่านบน (1.6-3.6 kHz) เทียบย่านล่าง = ฉีกยิ้ม/ห่อปาก
-  let fd = null, pk = .02; function mouth() {
-    if (!cur || !an || ac.currentTime > cur.end) return null; if (!fd || fd.length !== an.frequencyBinCount) fd = new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(fd); const hz = ac.sampleRate / an.fftSize, E = (a, b) => { let s = 0, n = 0; for (let i = Math.max(1, a / hz | 0); i <= b / hz; i++) { s += (fd[i] / 255) ** 2; n++; } return Math.sqrt(s / Math.max(1, n)); };
-    const lo = E(200, 520), md = E(520, 1150), hi = E(1600, 3600), v = level(); pk = Math.max(pk * .997, v, .08); const o = Math.min(1, v / pk), open = o < .1 ? 0 : Math.min(.85, .08 + .8 * Math.pow(o, .9) * (.35 + .65 * md / (lo + .05))); return [open, Math.max(-1, Math.min(1, (hi / (lo + .05) - .36) * 2.8))];
+  // รูปปากจากคลื่นเสียงโดยตรง: คำนวณล่วงหน้าทุก 20 มิลลิวินาที (ไม่พึ่ง AnalyserNode ซึ่งบางเครื่องคืนค่า 0)
+  const trk = {}, now = {}; function track(n) {
+    if (trk[n]) return trk[n]; const b = buf[n], x = b.getChannelData(0), sr = b.sampleRate, H = Math.round(sr * .02), N = Math.ceil(x.length / H), E = new Float32Array(N), M = new Float32Array(N), I = new Float32Array(N), k = f => 1 - Math.exp(-6.28319 * f / sr), k1 = k(150), k2 = k(520), k3 = k(1250), k4 = k(1700), k5 = k(3800); let a = 0, c = 0, d = 0, e = 0, f = 0;
+    for (let i = 0; i < N; i++) { let lo = 0, md = 0, hi = 0, n = 0; for (let j = i * H, z = Math.min(x.length, j + H); j < z; j++, n++) { const v = x[j]; a += (v - a) * k1; c += (v - c) * k2; d += (v - d) * k3; e += (v - e) * k4; f += (v - f) * k5; const l = c - a, m = d - c, h = f - e; lo += l * l; md += m * m; hi += h * h; } n = n || 1; E[i] = Math.sqrt((lo + md + hi) / n); M[i] = Math.sqrt(md / (lo + 1e-7)); I[i] = Math.sqrt(hi / (lo + 1e-7)); }
+    const q = A => { const l = Array.from(A).filter((v, i) => E[i] > .008).sort((a, b) => a - b); return p => l.length ? l[Math.min(l.length - 1, l.length * p | 0)] : 1; }, pk = q(E)(.92) || 1, qm = q(M), qi = q(I), m0 = qm(.1), m1 = qm(.9), i0 = qi(.1), i5 = qi(.5), i1 = qi(.9), o = new Float32Array(N), w = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const v = Math.min(1, E[i] / pk); let mn = 1, mx = 0; for (let j = Math.max(0, i - 8); j <= Math.min(N - 1, i + 8); j++) { const u = Math.min(1, E[j] / pk); mn = Math.min(mn, u); mx = Math.max(mx, u); } const syl = (v - mn) / (mx - mn + .1), vw = Math.max(0, Math.min(1, (M[i] - m0) / (m1 - m0 + 1e-6))); o[i] = v < .07 ? 0 : Math.min(.92, (.3 * Math.sqrt(v) + .7 * syl) * (.55 + .5 * vw)); w[i] = v < .07 ? 0 : Math.max(-1, Math.min(1, (I[i] - i5) / ((I[i] > i5 ? i1 - i5 : i5 - i0) + 1e-6))); }
+    return trk[n] = { o, w };
+  }
+  // ค่าปากของประโยคชื่อ k: [อ้า, กว้าง] | 0 = รอไฟล์เสียง | null = ไม่มีเสียงเล่นอยู่
+  function lip(k) {
+    if (!ac || !on || ac.state !== 'running') return null; const p = now[k]; if (!p) return want && want.k === k && Date.now() - want.t < 4000 ? 0 : null;
+    const t = ac.currentTime - p.t - Math.min(.3, ac.outputLatency || ac.baseLatency || 0) + .05; if (t > p.d + .1 || p.o && p.o !== (cur && cur.o)) { delete now[k]; return null; }
+    const T = track(k), i = Math.max(0, t / .02), a = Math.min(T.o.length - 1, i | 0), b = Math.min(T.o.length - 1, a + 1), f = i - (i | 0); return [T.o[a] + (T.o[b] - T.o[a]) * f, T.w[a] + (T.w[b] - T.w[a]) * f];
   }
   function hush() { want = null; if (cur) { try { cur.o.stop(); } catch (e) {} cur = null; } if (ac && mus) { const g = mus.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.8, t, .3); } }
-  function say(k, p = 0) { hush(); if (!ac || !on || ac.state !== 'running') return 0; const b = buf[k]; if (!b) { want = { k, p, t: Date.now() }; return 0; } const t = ac.currentTime, o = ac.createBufferSource(), g = ac.createGain(); o.buffer = b; g.gain.value = 1.55; o.connect(g); if (!an) { an = ac.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .45; ad = new Float32Array(1024); } o.connect(an); let e = g; if (p && ac.createStereoPanner) { e = ac.createStereoPanner(); e.pan.value = p; g.connect(e); } e.connect(bus); const w = ac.createGain(); w.gain.value = .1; e.connect(w); w.connect(wet); o.start(); cur = { o, k, end: t + b.duration }; const m = mus.gain; m.cancelScheduledValues(t); m.setTargetAtTime(.26, t, .06); m.setTargetAtTime(.8, t + b.duration + .2, .3); return b.duration; }
+  function say(k, p = 0) { hush(); if (!ac || !on || ac.state !== 'running') return 0; const b = buf[k]; if (!b) { want = { k, p, t: Date.now() }; return 0; } const t = ac.currentTime, o = ac.createBufferSource(), g = ac.createGain(); o.buffer = b; g.gain.value = 1.55; o.connect(g); let e = g; if (p && ac.createStereoPanner) { e = ac.createStereoPanner(); e.pan.value = p; g.connect(e); } e.connect(bus); const w = ac.createGain(); w.gain.value = .1; e.connect(w); w.connect(wet); o.start(); cur = { o, k, end: t + b.duration }; now[k] = { t, d: b.duration, o }; const m = mus.gain; m.cancelScheduledValues(t); m.setTargetAtTime(.26, t, .06); m.setTargetAtTime(.8, t + b.duration + .2, .3); return b.duration; }
   const R = (a, b) => a + Math.random() * (b - a), any = l => l[Math.random() * l.length | 0];
   // เล่นตัวอย่าง: ชื่อ, ดัง, เร็ว, หน่วง, ก้อง, แพน
   function s(n, v = 1, r = 1, dl = 0, rv = .12, pan = 0, out = bus, at = ac.currentTime) {
@@ -76,9 +85,9 @@ const Snd = (() => {
     }
   }
   return {
-    init, say, hush, level, mouth, get saying() { return !!cur && ac.currentTime < cur.end; }, get said() { return cur && cur.k; }, data: d => { Object.assign(raw, d); if (ac) decode(); }, mood: m => { if (m !== mood) step = 0; mood = m; },
+    init, say, hush, lip, get saying() { return !!cur && ac.currentTime < cur.end; }, get said() { return cur && cur.k; }, data: d => { Object.assign(raw, d); if (ac) decode(); }, mood: m => { if (m !== mood) step = 0; mood = m; },
     // เสียงพูด: ตัวละครละ 1 เสียงพร้อมกัน เสียงร้องสั้นไม่แทรกบทพูด
-    voice(id, k, pan = 0) { if (!ac || !on || ac.state !== 'running') return; const b = buf['v_' + id + '_' + k], t = ac.currentTime, say = typeof k === 'number'; if (!b || (!say && t < (last['v' + id] || 0))) return; last['v' + id] = t + b.duration * (say ? 1 : .8) + (say ? .1 : .5); s('v_' + id + '_' + k, say ? 1.5 : .9, 1, say && k === 2 ? .25 : 0, k === 2 ? .35 : .1, pan * .6); if (say) { const g = mus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.3, t, .06); g.setTargetAtTime(.8, t + b.duration + .2, .3); } return b.duration; },
+    voice(id, k, pan = 0) { if (!ac || !on || ac.state !== 'running') return; const b = buf['v_' + id + '_' + k], t = ac.currentTime, say = typeof k === 'number'; if (!b || (!say && t < (last['v' + id] || 0))) return; last['v' + id] = t + b.duration * (say ? 1 : .8) + (say ? .1 : .5); s('v_' + id + '_' + k, say ? 1.5 : .9, 1, say && k === 2 ? .25 : 0, k === 2 ? .35 : .1, pan * .6); now['v_' + id + '_' + k] = { t: t + (say && k === 2 ? .25 : 0), d: b.duration }; if (say) { const g = mus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.3, t, .06); g.setTargetAtTime(.8, t + b.duration + .2, .3); } return b.duration; },
     play(n, o = {}) { if (!ac || !on || ac.state !== 'running' || !fx[n]) return; const t = ac.currentTime; if (t - (last[n] || 0) < .035) return; last[n] = t; fx[n](o, (o.x || 0) * .16); },
     toggle: () => { on = !on; return on; }, get on() { return on; }, set on(v) { on = v; }, get _ac() { return ac; }, get _buf() { return buf; }, names: Object.keys(fx),
   };
