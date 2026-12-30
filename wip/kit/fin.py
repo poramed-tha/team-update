@@ -22,7 +22,9 @@ class Hero(Fig):
         tn=nrm(g0(gf(r,7),TA,TP),TA,TP,td).reshape(-1,3);num=0;den=1e-4;sk=0;fm=0;ft=0
         for k,wv,n_ in((0,views[0],tn[:,2]),(4,views[2],-tn[:,2]),(2,views[1],np.abs(tn[:,0]))):
             if wv==0:continue
-            im=s.clean(k,s.c.get('hcov',{}).get(k,()),er=7);sm_=cv2.GaussianBlur(s.skin(k),(0,0),1.5*s.S/2);px=s.px(k,p)*s.S;pm_=p*[1,1,1];pm_[:,0]=-np.abs(p[:,0]);pf=s.px(0,pm_)*s.S if k==0 else px;w=wv*np.clip((n_-.15)/.6,0,1)**2+1e-5
+            im=s.clean(k,s.c.get('hcov',{}).get(k,()),er=7)
+            for q_ in s.c.get('hpaint',{}).get(k,()):m_=cv2.GaussianBlur(s.poly(k,q_).astype(np.float32),(0,0),6.)[...,None];im=(im*(1-m_)+np.array(s.c['scalp'],np.float32)*m_).astype(np.float32)
+            sm_=cv2.GaussianBlur(s.skin(k),(0,0),1.5*s.S/2);px=s.px(k,p)*s.S;pm_=p*[1,1,1];pm_[:,0]=-np.abs(p[:,0]);pf=s.px(0,pm_)*s.S if k==0 else px;w=wv*np.clip((n_-.15)/.6,0,1)**2+1e-5
             if topback is not None:
                 u_=sm(topback-8,topback+8,p[:,1])
                 if k==4:p_=p.copy();px=np.where(u_[:,None]>.5,s.px(4,p_)*s.S,px);w=w+u_*2.
@@ -32,7 +34,7 @@ class Hero(Fig):
                 fw=smp(sum([cv2.GaussianBlur(s.poly(k,q_).astype(np.float32),(0,0),2.) for q_ in s.c['flower'].get(k,[])],np.zeros(sm_.shape,np.float32))*(s.al[k]>.6),pf[:,0],pf[:,1])*w;fm=fm+fw;ft=ft+smp(s.im[k].astype(np.float32),pf[:,0],pf[:,1],cv2.INTER_CUBIC)*fw[:,None]
         T=(num/den[:,None]).reshape(SH,SW,3).clip(0,255);sk=(sk/den*skinmul).reshape(SH,SW);al=1-sm(.35,.65,sk);y=(p[:,1]).reshape(SH,SW);z_=p[:,2].reshape(SH,SW);x_=p[:,0].reshape(SH,SW);TPd=np.degrees(TP)
         al*=1-(np.abs(x_)<30*s.hsc)*(z_>C[2])*(y<s.LT[10,1]-14*s.hsc);LL=T.sum(2);T3=GF(T,(2,2,0));sat=(T3.max(2)-T3.min(2))/(T3.max(2)+1);rr=((T3[...,1]-T3[...,0])/(T3[...,2]-T3[...,0]+1)<.2)&(sat>.5);dk=np.maximum(np.maximum(np.maximum((1-sm(.36,.5,sat)),rr*s.c.get('hred',0)*3.)*(1-sm(330,430,LL)),1-sm(110,160,LL)),gold_(T)*s.c.get('hgold',1));al*=1-(z_>C[2]-s.c.get('burnz',4)*s.hsc)*(y<s.LT[234,1]-s.c.get('burn',6)*s.hsc)*1.;fr=(z_>C[2]-14*s.hsc)*(y<s.LT[10,1]+4*s.hsc)*(np.abs(x_)<np.abs(s.LT[234,0])*1.25);dk=cv2.GaussianBlur(dk.astype(np.float32),(0,0),2);dk=dk if s.c.get('skh',1) else np.maximum(dk*(1-sm(.25,.6,cv2.GaussianBlur(sk.astype(np.float32),(0,0),3))),1-sm(70,120,LL));al=np.where(fr>0,al*sm(.35,.65,dk),al);hiy=sm(s.LT[10,1]+4*s.hsc,s.LT[10,1]+12*s.hsc,y);al=np.maximum(al,hiy);bz=(z_<C[2]-20*s.hsc)|((z_<C[2]+16*s.hsc)&(y>s.LT[33,1]+6*s.hsc));al=np.where(bz&(y>s.LT[33,1]-8*s.hsc),1,al)
-        al*=(gf(g0(hit.astype(float),TA,TP),2)>.5)
+        al*=(gf(g0(hit.astype(float),TA,TP),2)>.5)|(TPd<s.c.get('hittop',0))
         if s.c.get('earfix',1):
             ev=V[hk&(np.abs(V[:,0])>np.abs(s.LT[234,0])*1.03)&(V[:,1]<s.LT[10,1]-18*s.hsc)&(V[:,1]>s.LT[152,1])&(V[:,2]<s.LT[234,2]+14*s.hsc if s.LT.shape[1]>2 else True)];ey0,ey1=np.percentile(ev[:,1],[1,99]);ez0,ez1=np.percentile(ev[:,2],[2,98]);ec=((ey0+ey1)/2,(ez0+ez1)/2);sd_=np.abs(x_)>np.abs(s.LT[234,0])*.7;ed=np.sqrt(((y-ec[0])/((ey1-ey0)/2+1))**2+((z_-ec[1])/((ez1-ez0)/2+3))**2)
             al=np.where(sd_&(z_<ec[1])&(y>ec[0]-(ey1-ey0)*.35),1,al);al=np.where(sd_&(y>ey1+1)&(z_<ez1+6*s.hsc),1,al);al=np.where(sd_,al*sm(.86,1.0,ed),al);al=np.where(sd_&(z_>ec[1])&(z_<ez1+22*s.hsc)&(y<ey1-(ey1-ey0)*s.c.get('burnlen',.3)),0,al);s.EAR=(ey0,ey1,ez0,ez1)
@@ -44,6 +46,7 @@ class Hero(Fig):
         if s.c.get('hairhard'):al=np.where((y<=s.EAR[1]-2+(z_-s.EAR[3]).clip(0,None)*s.c['hairline'])&(z_>s.EAR[3]-2),0,al)
         if s.c.get('flower'):
             FT=(ft/np.maximum(fm,1e-4)[:,None]).reshape(SH,SW,3).clip(0,255);fm=(fm/den).reshape(SH,SW);b_=FT.sum(2)/3;st0=(FT.max(2)-FT.min(2))/(FT.max(2)+1);FM=sm(.25,.6,fm)*sm(95,135,b_);al=np.maximum(al,FM)
+        if s.c.get('hlight'):dk_=cv2.dilate(((T.max(2)<150)&(TPd<72)).astype(np.uint8),np.ones((9,9)));dk_=cv2.GaussianBlur(dk_.astype(np.float32),(0,0),4)[...,None];T=T*(1-dk_)+np.array(s.c['scalp'],np.float32)*dk_
         big=cv2.connectedComponentsWithStats((al>.5).astype(np.uint8),connectivity=8);L,st=big[1],big[2];ok=np.zeros(len(st),bool);ok[1:]=st[1:,4]>1500;al=al*ok[L];hole=cv2.connectedComponentsWithStats((al<=.5).astype(np.uint8),connectivity=4);ok=hole[2][:,4]<9000;ok[0]=False;al=np.where(ok[hole[1]],1,al);al=cv2.GaussianBlur(al.astype(np.float32),(0,0),2.2);al=sm(.3,.7,al)
         if s.c.get('hband'):
             hbd=s.c['hband'];T2=GF(T,(2,2,0));rd=((T2.max(2)-T2.min(2))/(T2.max(2)+1)>.42)&(T2[...,2]>80)&((T2[...,1]-T2[...,0])/(T2[...,2]-T2[...,0]+1)<.35)&(z_<C[2]+hbd.get('zk',25));T=np.where(cv2.dilate(rd.astype(np.uint8),np.ones((15,15)))[...,None]>0,np.float32([28,28,34]),T)
@@ -71,7 +74,17 @@ class Hero(Fig):
         for j,p in enumerate(ps):
             k=T[bm]==j;sv[k]+=0
         hd_=(T[bm]==[p['n'] for p in ps].index('body'))&(V[bm][:,1]>s.LT[152,1]-30);sv[hd_]*=1.35
-        at=xatlas.Atlas();at.add_mesh(sv.astype(np.float32),mp[F[~fh]].astype(np.uint32),N[bm].astype(np.float32));co=xatlas.ChartOptions();co.max_cost=16.;co.normal_deviation_weight=.8;co.max_iterations=1;po=xatlas.PackOptions();po.resolution=2048;po.padding=6;po.bilinear=True;at.generate(co,po);vm,f2,uv=at[0];print('ชาร์ต',at.chart_count,at.width,at.height);ar=at.height/at.width
+        best=None
+        for mc,nw_,it_,sp in((16.,.8,1,0),(8.,1.2,2,0),(16.,.8,1,1),(4.,2.,2,1)):
+            at=xatlas.Atlas();fa=mp[F[~fh]].astype(np.uint32);tf_=T[bm][fa[:,0]] if sp else np.zeros(len(fa),int);grp=[];
+            for j_ in np.unique(tf_):
+                g_=fa[tf_==j_];u_=np.unique(g_);r_=np.zeros(len(sv),np.uint32);r_[u_]=np.arange(len(u_));grp.append(u_);at.add_mesh(sv[u_].astype(np.float32),r_[g_],N[bm][u_].astype(np.float32))
+            co=xatlas.ChartOptions();co.max_cost=mc;co.normal_deviation_weight=nw_;co.max_iterations=it_;po=xatlas.PackOptions();po.resolution=2048;po.padding=6;po.bilinear=True;at.generate(co,po);o_=0;Q_=[[],[],[]]
+            for u_,(a_,b_,c_) in zip(grp,[at[z_] for z_ in range(len(grp))]):Q_[0].append(u_[a_]);Q_[1].append(b_.astype(np.int64)+o_);Q_[2].append(c_);o_+=len(a_)
+            vm,f2,uv=np.concatenate(Q_[0]),np.vstack(Q_[1]),np.vstack(Q_[2]);P3=sv[vm];a3=np.linalg.norm(np.cross(P3[f2[:,1]]-P3[f2[:,0]],P3[f2[:,2]]-P3[f2[:,0]]),axis=1);e1_,e2_=uv[f2[:,1]]-uv[f2[:,0]],uv[f2[:,2]]-uv[f2[:,0]];dn=np.sqrt(np.abs(e1_[:,0]*e2_[:,1]-e1_[:,1]*e2_[:,0])/np.maximum(a3,1e-3));bd=float(a3[(dn<.4*np.median(dn))&(a3>2)].sum()/a3.sum());print('ชาร์ต',at.chart_count,at.width,at.height,'เบลอ %.2f%%'%(bd*100),'จุด',len(vm))
+            if best is None or bd<best[0]-.003:best=(bd,vm,f2,uv)
+            if bd<.004:break
+        _,vm,f2,uv=best;ar=1
         uv=uv.astype(np.float32);uv=uv*[1,ar] if 0 else uv;uv=np.c_[uv[:,0],uv[:,1]*(1-HB-.004)]
         vm=bm[vm];h0=len(vm);hi=np.where(hv)[0];mh=-np.ones(len(V),int);mh[hi]=np.arange(len(hi))+h0;f2=np.vstack([f2.astype(np.int32),mh[F[fh]]]).astype(np.int32);hu=np.vstack([p['uv'] for p in ps if 'uv' in p]) if len(hi) else np.zeros((0,2));vm=np.r_[vm,hi];uv=np.vstack([uv,hu]).astype(np.float32);v,n,w,t,a=V[vm],N[vm],W[vm],T[vm],ao[vm]
         bf=f2[:len(f2)-fh.sum()];_,fi,bc=rast(np.c_[uv*X,np.zeros(len(uv))].astype(np.float32),bf,X,X);M=fi>=0;ff=bf[fi[M]];b_=bc[M].astype(np.float32);tp=t[ff[:,0]];it=lambda q,k:np.einsum('ij,ijk->ik',b_[k],q[ff[k]].astype(np.float32)) if q.ndim>1 else (q[ff[k]]*b_[k]).sum(1)
@@ -135,7 +148,8 @@ class Hero(Fig):
         id_=IDS[s.i];src=f'old/{id_}.js';txt=open(src).read();dc=json.JSONDecoder();p0=txt.index('{');h_,_=dc.raw_decode(txt,p0);p1=txt.index('{"fr":');X0,e1=dc.raw_decode(txt,p1);qz,tz=s.old();mvx=lambda e:[(e[0]/U*qz+tz[0])*U,(e[1]/U*qz+tz[1])*U]+[z_*qz for z_ in e[2:]];fc=h_['fc'];fc['e']=[mvx(e) for e in fc['e']];fc['m']=mvx(fc['m']);fc['c']=float((s.LT[152,1]-2)*U);fc['z']=float(s.fz*U);fc['pr']=json.loads('[[0.178,0,0],[0.1731,0.2491,0.2844],[0.1862,0.2282,0.2928],[0.2911,0.2898,0.0882],[0.2931,0.2778,0.0795]]');sbgr=(s.SK/255)[::-1]
         hx=X0['h'];hs=c.get('hand',(hx.get('N',hx.get('F'))['s']+hx.get('F',hx.get('N'))['s'])/2 if hx else .95);hcL=[round(float(z_)*g_,3) for z_,g_ in zip(sbgr,(.9,.86,.82))]
         x=dict(fr=[float(s.fc[0]*U),float(s.fc[1]*U),float(824*s.wu*U)],e=[mvx(e) for e in X0['e']] if X0['e'] else None,s=[round(float(z_)*.95,3) for z_ in sbgr],nc=1,h={S_:dict(s=hs,r=[.03,.03],o=[0,0],c=c.get('hc',hcL)) for S_ in 'NF'})
-        xs=[nb,mb,enc(F_[100:924,100:924].clip(0,255).astype(np.uint8),92),enc(np.dstack([mk*255]*3)[100:924,100:924][::4,::4].clip(0,255).astype(np.uint8),88)]
+        q1=np.arange(1024);r1=sm(104,134,q1)*(1-sm(890,920,q1));RM=np.outer(r1,r1).astype(np.float32)
+        xs=[nb,mb,enc(F_[100:924,100:924].clip(0,255).astype(np.uint8),92),enc(np.dstack([mk*255*RM]*3)[100:924,100:924][::4,::4].clip(0,255).astype(np.uint8),88)]
         rd=lambda o:json.loads(json.dumps(o),parse_float=lambda z_:round(float(z_),4));jt={k:[float(z_)*U for z_ in q_] for k,q_ in JR.items()};jt['tN'][1]=jt['tF'][1]=.0226
         CH=[[a_,[[float(z_)*U for z_ in q_] for q_ in p_]]+([0,sd,hw] if sd else []) for a_,p_,sd,hw,_ in (s.CH or [])]
         out=f'hero3("{id_}",{json.dumps(rd(dict(n=len(v),f=len(f2),m=round(float(mx),6),j=jt,c=CH,fc=fc,h=float(VP[:,1].max()))),separators=(",",":"))},"{geo}","{enc(TEX,q)}",{json.dumps(rd(x),separators=(",",":"))},{json.dumps(xs)});\n';open(f'../gt/heroes/{id_}.js','w').write(out);print(id_,len(v),len(f2),len(out)//1024,'KB')

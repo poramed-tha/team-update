@@ -51,7 +51,7 @@ class Fig(Kit):
         keep=cv2.erode((s.al[k]>.6).astype(np.uint8),np.ones((er,er))).astype(np.float32)
         for p in cover:keep*=1-np.round(s.poly(k,p))
         if only is not None:keep*=s.poly(k,only) if isinstance(only,list) else only
-        s.cc[ck]=s.fill(s.im[k],keep*(1-s.glare(k)));return s.cc[ck]
+        s.cc[ck]=s.fill(s.im[k],keep*(1-(0 if s.c.get('noglare') else s.glare(k))));return s.cc[ck]
     # ---- วัดครึ่งความกว้างในภาพ
     def meas(s,k,c,e,rmax,mask=None):
         A=s.al[k] if mask is None else s.al[k]*mask;o=[]
@@ -168,7 +168,7 @@ class Fig(Kit):
         K2=s.K[2];xa=np.mean(K2[[27,28],0]) if 'fx2' not in c else c['fx2'][0];xt=min(K2[31,0],K2[32,0]) if 'fx2' not in c else c['fx2'][1];yb2=np.where(s.al[2].max(1)>.5)[0].max()/s.S-6;px2=np.zeros((len(v2),2));w2=np.zeros(len(v2))
         for S_ in 'NF':
             A,B=s.TJ['f'+S_],s.TJ['t'+S_];dr=(B-A)*[1,0,1];L=np.linalg.norm(dr);dr/=L;lt=np.array([dr[2],0,-dr[0]]);fo=w[:,BI['f'+S_]];k_=fo>.3;zl=(v2[k_]-A)@dr;px2[k_]=np.c_[xa+zl*(xt-xa)/L,yb2-v2[k_][:,1]];w2[k_]=sm(.35,.75,np.abs(nn[k_]@lt))*sm(.5,.9,fo[k_])*c.get('footside',1)
-        if w2.max()>0:ims[2]=s.clean(2,er=21);src[2]=(px2,w2);src[0]=(src[0][0],src[0][1]*(1-w2*.9));src[4]=(src[4][0],src[4][1]*(1-w2*.9))
+        if w2.max()>0:ims[2]=s.clean(2,cover.get(2,()),er=21);src[2]=(px2,w2);src[0]=(src[0][0],src[0][1]*(1-w2*.9));src[4]=(src[4][0],src[4][1]*(1-w2*.9))
         s.add('body',v2,f2,w,src,'skin',s.SK,im=ims,d=1.,ao=.45,gain='skin')
     # ---- หัว: ตา + หน้า
     def setskin(s):
