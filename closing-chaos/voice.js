@@ -23,7 +23,10 @@ const vpOf = id => { if (id === 'hero') return VP['hero_' + S.g]; if (VP[id]) re
 const voId = id => id === 'hero' ? 'hero_' + S.g : String(id).startsWith('cw') && cwO(id) ? cwV(cwO(id)) : id;
 // ไฟล์เสียงหนึ่งไฟล์ต่อหนึ่งตัวละคร VOICES[ตัวละคร] = { รหัส: [ตำแหน่งเริ่ม, ความยาวไบต์] }
 const PK = {};
-const pack_ = w => PK[w] || (PK[w] = fetch(`voice/${w}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { setTimeout(() => delete PK[w], 8000); return null; }));
+// ขนาดไฟล์ต้องตรงกับตาราง VOICES ไม่งั้นเป็นไฟล์เก่าค้างในเครื่อง ตำแหน่งจะเพี้ยน → โหลดใหม่ ถ้ายังไม่ตรงให้เงียบ
+const packLen = w => Math.max(...Object.values(VOICES[w]).map(c => c[0] + c[1]));
+const packGet = (w, cache) => fetch(`voice/${w}.mp3`, { cache }).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
+const pack_ = w => PK[w] || (PK[w] = packGet(w, 'default').then(b => b.byteLength === packLen(w) ? b : packGet(w, 'reload')).then(b => { if (b.byteLength !== packLen(w)) throw 0; return b; }).catch(() => { setTimeout(() => delete PK[w], 8000); return null; }));
 const clipOf = (id, raw) => { const w = voId(id), k = typeof VOICES !== 'undefined' && raw && VOICES[w] ? vkey('', raw).slice(1) : ''; return k && VOICES[w][k] ? [w, VOICES[w][k]] : null; };
 const warm = ids => { if (VO.mode === 'dub' && !VO.muted) for (const i of new Set(ids)) { const w = i && voId(i); if (w && typeof VOICES !== 'undefined' && VOICES[w]) pack_(w); } };
 const CLIP = new Map();
