@@ -47,7 +47,7 @@ def wsm(W,F,it=4):
 def bodymesh(c,n,bad,nt=40000,sc=1.,tk=6):
     d=np.load(f'../rm/{n}w.npz');V,F,v0=d['v'],d['f'],d['v0'];b=bad(V[:,0],c.FY-V[:,1],V[:,2]);F=F[~b[F].any(1)];V,F=clean(V,F,4000);V,F=simp(V,F,90000);V,F=holes(V,F);V=np.array(tau(trimesh.Trimesh(V,F,process=False),tk).vertices);return simp(V,F,nt)
 def finish(fig,name,X=2048):
-    import pickle;fig.bake(X);vw,fig.vw=fig.vw,None;[p.pop(z,None) for p in fig.P for z in('src','ovr','src2')];pickle.dump(fig,open(f'../rm/{name}.pkl','wb'));fig.show(f'../c_{name}.jpg');cv2.imwrite(f'../rm/{name}_t.png',fig.T);print(len(fig.v),len(fig.f))
+    import pickle;fig.bake(X);vw,fig.vw=fig.vw,None;[p.pop(z,None) for p in fig.P for z in('src','ovr','src2','post')];pickle.dump(fig,open(f'../rm/{name}.pkl','wb'));fig.show(f'../c_{name}.jpg');cv2.imwrite(f'../rm/{name}_t.png',fig.T);print(len(fig.v),len(fig.f))
 def rrel(fn,crop,grip,a,b,ln,thr=(95,14),n=40,m=90,hs=1.): # อาวุธทรงกลึง: รัศมีจากเงาภาพ ลงสีจากภาพทั้งสองด้าน
     I=cv2.imread(fn);S=4;q=lambda p:(np.array(p,float)-crop)*S;M=(I.max(2)>thr[0]).astype(np.uint8);M=cv2.morphologyEx(M,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(thr[1],)*2));k,l,st,_=cv2.connectedComponentsWithStats(M);M=l==1+st[1:,4].argmax()
     A,B,G_=q(a),q(b),q(grip);L=np.linalg.norm(A-B);U=ln/L;d=(A-B)/L;p=np.array([-d[1],d[0]]);t=np.linspace(0,L,m);r=[];o=[]

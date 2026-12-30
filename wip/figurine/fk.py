@@ -99,6 +99,7 @@ class Fig:
                     gr=np.zeros(len(p));gr[k]=pv(q['grp'])*40 if 'grp' in q else 0;sc=np.array(q.get('fs',(1,1,1)));t=cKDTree(np.c_[p[g]*sc,nn[g]*4,gr[g]]);d_,i_=t.query(np.c_[p[b]*sc,nn[b]*4,gr[b]],k=12,workers=4);wq=1/(d_+1.)**2;C[b]=(C[g][i_]*wq[...,None]).sum(1)/wq.sum(1)[:,None];print(q['n'],'เติม %.1f%%'%(100*len(b)/len(k)))
             if 'src2' in q: # แขนหลัก: ด้านที่หันหนีกล้องใช้ภาพหน้าแบบหดเข้าแกนแขน
                 w2=(pv(q['src2'][2])>.5)*sm(.62,.3,nn[k][:,2]);xy=np.c_[pv(q['src2'][1][:,0]),pv(q['src2'][1][:,1])];c2=smp(q['src2'][0],xy[:,0],xy[:,1],cv2.INTER_CUBIC);b_=(c2[:,0]>c2[:,1]*.9)&(c2[:,0]>c2[:,2]*.9)&(c2.max(1)>45);w2=w2*(1-b_*1.);C[k]=C[k]*(1-w2[:,None])+c2*w2[:,None]
+            if 'post' in q:C[k]=q['post'](p[k],nn[k],C[k])
             if 'ovr' in q:m,cc=q['ovr'](p[k],nn[k]);C[k]=C[k]*(1-m[:,None])+np.asarray(cc,np.float32)*m[:,None]
         s.v,s.f,s.uv,s.nm,s.w,s.pid=v,f2,uv,n,w,pid;T=np.zeros((X,X,3),np.float32);T[M]=C.clip(0,255);m8=(~M).astype(np.uint8);_,lab=cv2.distanceTransformWithLabels(m8,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);yy,xx=np.where(M);L=np.zeros((lab.max()+1,2),int);L[lab[yy,xx]]=np.c_[yy,xx];G=L[lab];s.T=T[G[...,0],G[...,1]].astype(np.uint8);return s
     def show(s,fn,gs=(0,-45,-90,180,135,90),Sz=900,box=None):
