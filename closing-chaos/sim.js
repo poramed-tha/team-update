@@ -25,9 +25,12 @@ function post(desc, L) { // L: [เลขบัญชี, เดบิต, เ�
 const buy = (amt, ac, desc) => { const n = amt / 1.07; post(desc, [[ac, n, 0], [1150, amt - n, 0], [1010, 0, amt]]); HOOK.fx('cash', -amt); };
 const spendRaw = (amt, ac, desc) => { post(desc, [[ac, amt, 0], [1010, 0, amt]]); HOOK.fx('cash', -amt); };
 const mkStaff = (id, sk) => ({ id, room: null, en: 100, mood: 70, xp: 0, lv: 1, sk: [...sk], bond: 0, heart: 0, rest: 0, job: null, pay: id === 'hero' ? 0 : STAFF[id].pay });
-function newGame(name, g, office) {
-  S = { v: 1, name, g, office, day: 0, floors: 1, rooms: { '0-0': { t: 'recep', lv: 1, w: ROOMS.recep.wall, f: ROOMS.recep.fl, d: [null, null, null] } }, ext: { c: EXT[0], r: 'none', own: ['none'] }, staff: [mkStaff('hero', [5, 4, 3, 5])], cand: ['maprang', 'keng', 'chai'], clients: [], leads: [{ id: 'c1', x: 40, f: 0 }, { id: 'c2', x: 40, f: 0 }], jobs: [], ads: [], bub: [], rep: 5, eth: 60, ch: 0, seen: [], flags: {}, led: {}, je: [], pl: {}, hist: [], st: { ok: 0, late: 0, q: 0, qn: 0, y50: 0 }, nid: 1, ev: 9, qd: [], tut: 0 }; upgradeSave();
-  post('ครูบรรจงมอบทุนตั้งต้น', [[1010, 320000, 0], [3010, 0, 320000]]); return S;
+// เงินตามระดับความท้าทาย [สบาย ๆ, ปกติ, โหด]: ทุนตั้งต้น, ตัวคูณเงินรางวัลจบบท, วงเงินกู้ฉุกเฉินต่อครั้ง, ดอกเบี้ยต่อเดือน
+const ECO = { start: [240000, 150000, 95000], prize: [1.25, 1, .7], loan: [120000, 80000, 50000], int: [.01, .015, .02] }, eco = k => ECO[k][S.df ?? 1];
+const prize = ch => Math.round((25000 + ch * 15000) * eco('prize') / 1000) * 1000;
+function newGame(name, g, office, df = 1) {
+  S = { v: 1, df, name, g, office, day: 0, floors: 1, rooms: { '0-0': { t: 'recep', lv: 1, w: ROOMS.recep.wall, f: ROOMS.recep.fl, d: [null, null, null] } }, ext: { c: EXT[0], r: 'none', own: ['none'] }, staff: [mkStaff('hero', [5, 4, 3, 5])], cand: ['maprang', 'keng', 'chai'], clients: [], leads: [{ id: 'c1', x: 40, f: 0 }, { id: 'c2', x: 40, f: 0 }], jobs: [], ads: [], bub: [], rep: 5, eth: 60, ch: 0, seen: [], flags: {}, led: {}, je: [], pl: {}, hist: [], st: { ok: 0, late: 0, q: 0, qn: 0, y50: 0 }, nid: 1, ev: 9, qd: [], tut: 0 }; upgradeSave();
+  post('ครูบรรจงมอบทุนตั้งต้น', [[1010, eco('start'), 0], [3010, 0, eco('start')]]); return S;
 }
 // ---------- งาน ----------
 function addJob(c, k, due, g) { const q = cl(c), j = JK[k]; S.jobs.push({ i: S.nid++, c, k, w: j.w * WK[q.s] * (k === 'bk' || k === 'close' ? 1 + (q.m - 1) * .12 : 1), p: 0, due, g, by: [], late: 0 }); }
@@ -117,10 +120,10 @@ function monthEnd(D) {
   buy(1800 + S.floors * 900 + S.staff.length * 350, 5040, `ค่าน้ำไฟและอินเทอร์เน็ต ${M}`);
   const dep = (S.led[1610] || 0) / 240 + (S.led[1620] || 0) / 60; if (dep) post(`ค่าเสื่อมราคา ${M}`, [[5070, dep, 0], [1690, 0, dep]]);
   brMonth(M); if (D.m === 11) fyAdj(D);
-  if (S.led[2200] < 0) spendRaw(-S.led[2200] * .01, 5090, `ดอกเบี้ยเงินกู้ ${M}`);
+  if (S.led[2200] < 0) spendRaw(-S.led[2200] * eco('int'), 5090, `ดอกเบี้ยเงินกู้ ${M}`);
   const out = -(S.led[2130] || 0), inp = S.led[1150] || 0, use = Math.min(out, inp); if (out > 0) post(`ปิดภาษีซื้อภาษีขาย ${M}`, [[2130, out, 0], [1150, 0, use], [2140, 0, out - use]]);
   let rev = 0, exp = 0; for (const a in S.pl) a < 5000 ? rev -= S.pl[a] : exp += S.pl[a]; S.hist.push({ m: MON[D.m], y: D.y, rev, exp, pl: { ...S.pl }, n: S.clients.length, g: monthGrade(rev, exp) }); if (S.hist.length > 24) S.hist.shift(); S.lastPl = { M, ...S.pl }; S.pl = {}; if (D.m === 11) fyClose(D);
-  if (cash() < 0) { loan(150000); HOOK.toast('เงินสดติดลบ ครูบรรจงช่วยหาเงินกู้ให้ 150,000 บาท ดอกเบี้ย 1% ต่อเดือน', 'bad'); }
+  if (cash() < 0) { const a = Math.max(eco('loan'), Math.ceil((-cash() + eco('loan') / 2) / 10000) * 10000); loan(a); HOOK.toast(`เงินสดติดลบ ครูบรรจงช่วยหาเงินกู้ให้ ${a.toLocaleString('en-US')} บาท ดอกเบี้ย ${+(eco('int') * 100).toFixed(1)}% ต่อเดือน`, 'bad'); }
   HOOK.fx('month', M, rev, exp);
 }
 const loan = a => post('รับเงินกู้ยืมฉุกเฉิน', [[1010, a, 0], [2200, 0, a]]);
@@ -144,4 +147,4 @@ function reward(b, good, tot) { // ผลจากมินิเกม
   if (c) c.sat = clamp(c.sat + (r >= .6 ? 4 : -4), 0, 100); if (r >= .6) { addRep(.8); S.st.mg++; } const j = S.jobs.filter(j => j.c === b.c).sort((a, z) => a.due - z.due)[0]; if (j && r >= .6) j.p = Math.min(.98, j.p + .5 * r); const s = S.staff.find(s => s.id === b.s); if (s) addXp(s, 5 * r); checkStory(); return r >= .6;
 }
 const chapDone = () => { const C = CH[S.ch]; return C && !C.end && S.seen.includes(S.ch) && C.goals.every(g => g[1](S) >= g[2]); };
-function checkStory() { misCheck(); if (chapDone()) { S.ch++; post(`ครูบรรจงมอบเงินสนับสนุน จบบท ${CH[S.ch - 1].n}`, [[1010, 25000 + S.ch * 15000, 0], [3010, 0, 25000 + S.ch * 15000]]); refreshCand(); } if (CH[S.ch] && !S.seen.includes(S.ch)) HOOK.story(S.ch); }
+function checkStory() { misCheck(); if (chapDone()) { S.ch++; post(`ครูบรรจงมอบเงินสนับสนุน จบบท ${CH[S.ch - 1].n}`, [[1010, prize(S.ch), 0], [3010, 0, prize(S.ch)]]); refreshCand(); } if (CH[S.ch] && !S.seen.includes(S.ch)) HOOK.story(S.ch); }
