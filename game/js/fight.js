@@ -204,7 +204,7 @@ class Fight {
     if (this.over) { this.overT += raw; if (this.overT > .9) this.slow = Math.min(1, this.slow + raw * 2); const w = this.over === 'win' ? this.a : this.b; if (this.overT > 1.7 && w.st !== 'win') w.set('win'); }
     const dt = Math.min(.05, raw) * this.slow;
     if (this.duel && !this.over) { this.duelStep(raw); return FX.update(raw); }
-    if (this.pend && (this.over || (this.pend.t -= raw) <= 0)) { const f = this.pend.f; this.pend = null; if (!this.over && f.st === 'sp') f.fire(); }
+    if (this.pend && (this.over || (this.pend.t -= raw) <= 0)) { const f = this.pend.f; this.pend = null; if (!this.over && f.st === 'sp') this.startRes(f); }
     if (this.cine) { const c = this.cine, h = raw * c.sp; c.t -= h; c.f.update(Math.min(h, .05)); if (c.t <= 0) this.endCine(); this.place(); return FX.update(dt); }
     if (this.focus && (this.focus.t -= raw) <= 0) this.focus = null; if (!this.over && this.slow < 1) this.slow = Math.min(1, this.slow + raw * (this.focus && this.slow < .3 ? .32 : 1.25));
     if (this.on && this.opt.train) { this.time = 99; this.a.pow = Math.max(this.a.pow, this.a.st === 'sp' ? 0 : 300); this.a.hp = this.a.max; if (this.b.combo === 0 && this.a.cT <= 0) this.b.hp = Math.min(this.b.max, this.b.hp + this.b.max * dt); }
@@ -214,7 +214,7 @@ class Fight {
     this.a.update(dt); this.b.update(dt); this.place(); FX.update(dt);
   }
   // จบฉากท่าไม้ตาย (หรือกดข้าม): กลับเข้าฉากสู้แบบสโลว์แล้วค่อย ๆ เร่ง
-  endCine() { const c = this.cine; if (!c) return; this.cine = null; const f = c.f; if (f.st === 'sp' && f.phase === 'cast') f.t = f.cast; this.slow = .3; this.flash = f.h.fx; this.shake = .8; this.emit('cineEnd', { f }); if (f.st === 'sp' && !f.won) this.startRes(f); }
+  endCine() { const c = this.cine; if (!c) return; this.cine = null; const f = c.f; if (f.st === 'sp' && f.phase === 'cast') f.t = f.cast; this.slow = .3; this.flash = f.h.fx; this.shake = .8; this.emit('cineEnd', { f }); }
   place() {
     const { a, b } = this, need = GAP - (b.x - a.x); const held = a.st === 'held' || b.st === 'held'; if (need > 0 && !a.dead && !b.dead && !held) { a.x -= need / 2; b.x += need / 2; }
     a.x = Math.max(-HALF, Math.min(HALF - GAP, a.x)); b.x = Math.min(HALF, Math.max(-HALF + GAP, b.x)); if (b.x - a.x > 6) { const o = b.x - a.x - 6; a.x += o / 2; b.x -= o / 2; }
