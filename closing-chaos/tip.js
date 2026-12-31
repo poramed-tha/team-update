@@ -15,6 +15,8 @@ function ppCode(id, amt) {
 function snack(g, x, y) { g.save(); g.translate(x, y); g.rotate(.18); g.lineWidth = 4; g.strokeStyle = '#3a2323'; g.lineJoin = 'round'; g.fillStyle = '#e5383b'; g.beginPath(); g.moveTo(-19, -26); g.lineTo(19, -26); g.lineTo(23, 26); g.lineTo(-23, 26); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ffcf33'; g.beginPath(); g.ellipse(0, 2, 12, 11, 0, 0, 7); g.fill(); g.stroke(); g.restore(); }
 function pic(face) { const c = document.createElement('canvas'); c.width = face ? 190 : 250; c.height = face ? 180 : 270; const g = c.getContext('2d'); g.translate(c.width / 2, face ? 268 : 262); g.scale(face ? .98 : .98, face ? .9 : .84); drawChar(g, KID, { ex: 'happy', p: face ? 'idle' : 'wave', m: .5 }); if (!face) snack(g, -46, -58); return c.toDataURL(); }
 let amt = TIP.amt[0], FULL = '';
+// คำอ้อนตามยอดที่เลือก (0 = ใส่เอง)
+const SAY = { 0: 'กี่บาทก็ดีใจ พุงน้อย ๆ นี้ไม่เลือกขนมเลย', 20: 'ขอขนมถุงเดียวน้า เดี๋ยวมีแรงทำเกมต่อเลย', 50: 'โห ได้ขนมกับชานมด้วย! คืนนี้นั่งทำด่านใหม่ยาว ๆ', 100: 'ใจดีที่สุดเลย! อิ่มพุงกางแล้วจะรีบทำเกมให้สนุกกว่าเดิม' };
 function body() {
   const code = TIP.pp && ppCode(TIP.pp, amt); let q;
   if (code) { const r = qrcode(0, 'M'); r.addData(code); r.make(); q = r.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); } else q = '<p>ยังไม่ได้ใส่พร้อมเพย์ของเจ้าของเกม</p>';
@@ -22,9 +24,9 @@ function body() {
 }
 function open() {
   sfx.tap(); FULL ||= pic(0); const chips = () => [...TIP.amt, 0].map(a => `<button type="button" class="chip" data-tp="${a}" aria-pressed="${a === amt}">${a ? a + ' บาท' : 'ใส่เอง'}</button>`).join('');
-  UX.modal(`<div class="tph"><img alt="" src="${FULL}"><div><h2>สนับสนุนให้ <span>ค่าขนมเด็กอ้วน</span></h2><p>ชอบเกมนี้ เลี้ยงขนมคนทำสักถุงนะ</p></div></div><div class="tpc" role="group" aria-label="จำนวนเงิน">${chips()}</div><div id="tpb">${body()}</div><p class="nt">สแกนด้วยแอปธนาคาร ให้เท่าไรก็ได้ ไม่ให้ก็เล่นได้ครบเหมือนเดิม เงินเข้าผู้สร้างเกมโดยตรง ไม่ใช่การรับบริจาคเพื่อการกุศล</p><button type="button" class="btn" data-x>กลับไปเล่นต่อ</button>`, e => {
-    const b = e.target.closest('[data-tp]'); if (!b) return; sfx.tap(); amt = +b.dataset.tp; $('modal').querySelectorAll('[data-tp]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('tpb').innerHTML = body(); });
+  UX.modal(`<div class="tph"><img alt="" src="${FULL}"><div><h2><span>ค่าขนมเด็กอ้วน</span> <span>ไว้พัฒนาเกม</span></h2><p id="tps">${SAY[amt]}</p></div></div><div class="tpc" role="group" aria-label="จำนวนเงิน">${chips()}</div><div id="tpb">${body()}</div><p class="nt">ไม่ให้ก็ไม่งอนน้า เล่นได้ครบเหมือนเดิม แค่มาเล่นด้วยกันก็ดีใจแล้ว<br><small>“เด็กอ้วน” คือคนทำเกมนี้เอง เงินเข้าผู้สร้างเกมโดยตรง ไม่ใช่การรับบริจาคเพื่อการกุศล</small></p><button type="button" class="btn" data-x>กลับไปเล่นต่อ</button>`, e => {
+    const b = e.target.closest('[data-tp]'); if (!b) return; sfx.tap(); amt = +b.dataset.tp; $('modal').querySelectorAll('[data-tp]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('tpb').innerHTML = body(); $('tps').textContent = SAY[amt]; });
 }
-const B = $('tip'); B.innerHTML = `<img alt="" src="${pic(1)}"><span class="s">ค่าขนม</span><span class="l">สนับสนุนให้ค่าขนมเด็กอ้วน</span>`; B.onclick = open;
+const B = $('tip'); B.innerHTML = `<img alt="" src="${pic(1)}"><span class="s">ค่าขนม</span><span class="l">ค่าขนมเด็กอ้วน ไว้พัฒนาเกม</span>`; B.onclick = open;
 globalThis.TIPX = { TIP, ppCode };
 }
