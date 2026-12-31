@@ -31,7 +31,7 @@ svg.ic{width:22px;height:22px;fill:currentColor;display:block}
 .plates{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;z-index:1}.plates button{background:var(--ink);padding:5px 16px;text-align:left;clip-path:polygon(0 0,100% 0,calc(100% - 20px) 100%,0 100%)}.plates button+button{text-align:right;clip-path:polygon(0 0,100% 0,100% 100%,20px 100%)}.plates b{display:block;font-size:22px;line-height:1.2}.plates small{font-size:13px;color:var(--mut)}.plates .on{background:var(--hot)}.plates .on small{color:#fff}
 .vs{position:absolute;pointer-events:none;left:50%;bottom:calc(100% + 54px);transform:translateX(-50%);font-size:64px;color:var(--hot);-webkit-text-stroke:2px #fff;paint-order:stroke;filter:drop-shadow(0 4px 0 var(--ink))}
 .panel{position:relative;background:var(--deep);padding:12px 14px max(14px,env(safe-area-inset-bottom));display:grid;gap:10px}
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;max-width:560px;width:100%;margin:auto}.grid button{position:relative;aspect-ratio:.88;box-shadow:inset 0 0 0 1px var(--line);min-height:0;background:var(--c);overflow:hidden}.grid .fc{width:100%;height:100%;display:block}.grid span{position:absolute;right:0;bottom:0;background:var(--ink);font-size:13px;line-height:1;padding:4px 6px;font-weight:600}.grid .on{outline:4px solid var(--sun);outline-offset:-1px;z-index:1}.grid svg{position:absolute;inset:0;margin:auto;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:560px;width:100%;margin:auto}.grid button{position:relative;aspect-ratio:.88;box-shadow:inset 0 0 0 1px var(--line);min-height:0;background:var(--c);overflow:hidden}.grid .fc{width:100%;height:100%;display:block}.grid span{position:absolute;right:0;bottom:0;background:var(--ink);font-size:13px;line-height:1;padding:4px 6px;font-weight:600}.grid .on{outline:4px solid var(--sun);outline-offset:-1px;z-index:1}.grid svg{position:absolute;inset:0;margin:auto;color:#fff}
 .info{max-width:560px;width:100%;margin:auto;font-size:14px;min-height:104px;display:grid;gap:3px;align-content:start}.info p{line-height:1.42}.info .pas{color:#ffe29a}.info ol{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 14px;color:#d5dcec}.info .bio{color:var(--mut)}
 .cls{display:inline-block;padding:0 8px;font-size:13px;font-weight:600;color:#fff;background:var(--c)}
 .go{display:flex;gap:10px;max-width:560px;width:100%;margin:auto}.go .btn{flex:1;padding-inline:14px}.go .up{flex:1.1;background:var(--sun);color:var(--ink);font-size:15px;line-height:1.2}
@@ -131,8 +131,8 @@ q{quotes:none}
 .skin{display:flex;align-items:center;justify-content:center;gap:4px;width:auto;margin:auto;min-height:44px;padding:4px 6px 4px 14px;font-size:14px;color:var(--mut);background:#22325a;box-shadow:inset 0 0 0 1px var(--line)}
 .skin b{padding:5px 14px;font-weight:600}.skin b.on{background:var(--sun);color:var(--ink)}.skin b:first-of-type{margin-left:8px}
 .btn.new{background:var(--sun);color:var(--ink)}
-.grid.n4,.sel .grid.n4{grid-template-columns:repeat(6,1fr)}
-@media(orientation:landscape) and (max-height:620px){.skin{min-height:36px;padding-block:2px}.sel .grid.n4{grid-template-columns:repeat(10,1fr);max-width:470px}}
+.grid.n4,.sel .grid.n4{grid-template-columns:repeat(7,1fr)}
+@media(orientation:landscape) and (max-height:620px){.skin{min-height:36px;padding-block:2px}.sel .grid.n4{grid-template-columns:repeat(11,1fr);max-width:490px}}
 
 /* ปุ่มบนจอแบบเกมแอ็กชัน: จอยซ้าย วงปุ่มขวา */
 .mp{--u:1;position:absolute;inset:auto 0 0;height:0;max-width:none;padding:0!important;display:block}.mp .joy{position:absolute;left:0;bottom:0;width:min(44vw,380px);height:min(56vh,300px);touch-action:none}
@@ -188,3 +188,6 @@ q{quotes:none}
 .banner.wq{font-size:clamp(17px,2.2vw,26px);padding:6px 22px;border-width:1px;bottom:max(12px,env(safe-area-inset-bottom));background:rgba(7,11,22,.78)}
 @media(orientation:portrait){.taunt{padding-bottom:max(26px,env(safe-area-inset-bottom))}.taunt>span{max-width:86vw}.banner.tb{max-width:70vw}}
 @media(orientation:landscape) and (max-height:620px){.banner.tb{top:84px;max-width:44vw}}
+
+.tags .g7{background:linear-gradient(90deg,#d8283a,#e07a10,#c8a800,#1f9a4a,#1f78d0,#4a4ae0,#9a3ae0);color:#fff;text-shadow:0 1px 2px #000}
+.sk.arm{box-shadow:0 0 0 2px #ffe08a,0 0 16px #ffd76a}
