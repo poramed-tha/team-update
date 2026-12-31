@@ -59,7 +59,7 @@ const CROWD = [
   { skin: '#eab88c', hair: 'curly', hc: '#b9bcc4', eye: '#3a2a1c', top: 'cardigan', tc: '#b98ac0', ac: '#fff', bc: '#6a5a80', f: 1, glasses: 1 }, { skin: '#c98a5b', hair: 'messy', hc: '#1f1b1e', eye: '#3a2a1c', top: 'vest', tc: '#2f8f5b', ac: '#fff', bc: '#40506b', straw: '#d9b070' }
 ];
 // ภาพคนละครึ่งความละเอียด เก็บไว้ใช้ซ้ำทุกฉาก
-const CA = {}; function crowdA(i) { if (CA[i]) return CA[i]; const a = atlas(CROWD[i]), s = a.t.image, c = document.createElement('canvas'); c.width = s.width * .6; c.height = s.height * .6; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, c.width, c.height); a.t.dispose(); s.width = s.height = 1; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return CA[i] = { ...a, t, keep: 1 }; }
+const CA = {}; function crowdA(i) { if (CA[i]) return CA[i]; const a = atlas(CROWD[i]), s = a.t.image, c = document.createElement('canvas'); c.width = s.width * .7 | 0; c.height = s.height * .7 | 0; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, c.width, c.height); a.t.dispose(); s.width = s.height = 1; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return CA[i] = { ...a, t, keep: 1 }; }
 
 const DRESS = {
   arun(Q) { const { b } = Q; b.box(110, 1.3, 13, '#86b866', 0, -.5, -27).box(110, .5, .6, '#d8c7ab', 0, -.1, -20.6); bush3(b, -20, -21.6, 22, 1); bush3(b, 20, -21.6, 22, 1); for (const s of [-1, 1]) { hall(Q, s * 16.5, .2, -25, 6.4, 3.2, 6, s > 0 ? '#d9622b' : '#2f8f5b', s > 0 ? '#2f8f5b' : '#d9622b'); treeRow(Q, -29, [s * 9.5, s * 22, s * 27, s * 32], 1.25); }

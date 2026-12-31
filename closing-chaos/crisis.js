@@ -73,15 +73,15 @@ const CRL = {
 const crName = (t, x) => t.replace(/{s}/g, x.s ? stN(x.s) : '').replace(/{y}/g, x.y ? stN(x.y) : '').replace(/{c}/g, x.c ? cl(x.c).b : '').replace(/{f}/g, () => num0(S.clients.find(c => c.id === x.c)?.fee || 0)).replace(/{a}/g, () => num0(x.a || 0)).replace(/{n}/g, () => num0(x.n || 0)).replace(/{m0}/g, () => num0(cash())).replace(/{o}/g, () => x.o || '');
 // แปลงวิกฤตเป็นบทสนทนา เรียกตอนผู้เล่นเปิดเรื่อง เพื่อใช้สถานะล่าสุด
 function crScene(q) {
-  if (q.k) { const [t, l] = CRL[q.k](q.x); return { t, l: l.map(a => a[0] && a[0] !== 'niti' && a[0] !== 'kru' && !has(a[0]) ? ['', ...a.slice(1)] : a) }; }
-  const C = CRI.find(c => c.i === q.i); let x = C.ok(); if (!x) return null; if (C.x) x = C.x(x); const W = C.w(x), P = S.staff.filter(s => !s.away).map(s => s.id), out = ['niti', 'rival', 'kru'], w = W.find(i => out.includes(i) || (P.includes(i) && (i !== x.s || ['poach', 'audit'].includes(C.i)) && i !== x.y)) || W.find(has) || 'hero'; x.w = w;
+  if (q.k) { const [t, l] = CRL[q.k](q.x); return { t, l: l.map(a => a[0] && !['niti', 'kru', 'pol'].includes(a[0]) && !has(a[0]) ? ['', ...a.slice(1)] : a) }; }
+  const C = CRI.find(c => c.i === q.i); let x = C.ok(); if (!x) return null; if (C.x) x = C.x(x); const W = C.w(x), P = S.staff.filter(s => !s.away).map(s => s.id), out = ['niti', 'rival', 'kru', 'pol'], w = W.find(i => out.includes(i) || (P.includes(i) && (i !== x.s || ['poach', 'audit'].includes(C.i)) && i !== x.y)) || W.find(has) || 'hero'; x.w = w;
   const L = l => { const id = l[0] === 'w' ? w : l[0]; return id ? [id, pol(l[1], id), l[2], l[1]] : ['', crName(l[1], x)]; }, A = C.a(x);
   return { t: C.t, l: C.l.map(L), ask: A.map(a => Object.assign([a[0] + (a[1] && !a[0].includes('บาท)') ? ` (${num0(a[1])} บาท)` : ''), {}, []], { no: a[1] > 0 && cash() < a[1] && A.some(b => !b[1] || cash() >= b[1]) })), pick: i => { const a = A[i]; if (a[1] && C.i !== 'owe') spendRaw(a[1], a[3] || 5100, C.t); const [ok, ...l] = a[2](); if (ok) { S.st.cr++; addRep(.5); } HOOK.dirty(); return l.map(L); } };
 }
 function crDay(n) {
   for (const q of [...(S.cq ||= [])]) if (n >= q.d) { S.cq.splice(S.cq.indexOf(q), 1); if (!q.x?.c || cl(q.x.c)) HOOK.scene({ cr: 1, k: q.k, x: q.x, t: 'ผลที่ตามมา', by: { pdpa: 'ink', bank: 'kru', sso: 'jaew' }[q.k] || 'niti' }); }
-  if (!S.clients.length || S.staff.length < 2 || S.cp || --S.cn > 0) return; const L = CRI.filter(c => S.ch >= (c.ch || 0) && !(S.cs ??= []).includes(c.i) && c.ok() && c.w(c.x ? c.x(c.ok()) : c.ok()).some(i => ['niti', 'rival', 'kru'].includes(i) || has(i))); S.cn = [26, 16, 10][S.df ?? 1] + rnd() * 8 | 0; if (!L.length) return void (S.cs = []);
-  const c = L.find(c => c.i === 'cash') || pick(L), x = c.ok(), W = c.w(x).find(i => ['niti', 'rival', 'kru'].includes(i) || has(i)); S.cs.push(c.i); if (S.cs.length > 9) S.cs.shift(); S.cp = 1; HOOK.scene({ cr: 1, i: c.i, t: c.t, by: W || S.staff[1]?.id || 'hero' });
+  if (!S.clients.length || S.staff.length < 2 || S.cp || --S.cn > 0) return; const L = CRI.filter(c => S.ch >= (c.ch || 0) && !(S.cs ??= []).includes(c.i) && c.ok() && c.w(c.x ? c.x(c.ok()) : c.ok()).some(i => ['niti', 'rival', 'kru', 'pol'].includes(i) || has(i))); S.cn = [26, 16, 10][S.df ?? 1] + rnd() * 8 | 0; if (!L.length) return void (S.cs = []);
+  const c = L.find(c => c.i === 'cash') || pick(L), x = c.ok(), W = c.w(x).find(i => ['niti', 'rival', 'kru', 'pol'].includes(i) || has(i)); S.cs.push(c.i); if (S.cs.length > 9) S.cs.shift(); S.cp = 1; HOOK.scene({ cr: 1, i: c.i, t: c.t, by: W || S.staff[1]?.id || 'hero' });
 }
 { const o = upgradeSave; upgradeSave = function () { o(); S.df ??= 1; S.cn = S.cn ?? 12; S.cq ??= []; S.cs ??= []; S.cp = 0; S.box ??= {}; for (const k of ['cr', 'wk', 'bl']) S.st[k] = S.st[k] || 0; }; }
 MT.push(['ผ่านวิกฤตมาให้ได้', 'cr', 1, 2, 9000, 2], ['คุยกับคนตามสถานที่ต่าง ๆ', 'wk', 2, 4, 5000, 1.5], ['เก็บบิลปลิวให้ครบทุกใบ', 'bl', 1, 1, 5000, 1]);

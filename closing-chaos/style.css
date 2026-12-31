@@ -138,3 +138,21 @@ body.trip #ev,body.trip #all,body:has(#sheet:not([hidden])) #mapb{display:none!i
 details{background:var(--soft);border-radius:14px;padding:0 14px}summary{min-height:46px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-family:Mitr,sans-serif}.kn{display:grid;gap:2px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.kn span{color:var(--ok);font-weight:600}
 #money{position:relative}#money.new::after{content:"";position:absolute;right:6px;top:8px;width:11px;height:11px;border-radius:50%;background:var(--red)}.bub.reg{--b:#2f5aa8;--e:#14285f;color:#fff}
 body:has(#modal:not([hidden])) #toasts{visibility:hidden}
+
+/* แต่งตัวละคร */
+#av{position:absolute;inset:0;z-index:7;background:linear-gradient(#bfe6fb,#eef7ff 60%);display:grid;grid-template-rows:minmax(0,34vh) minmax(0,1fr);padding:var(--st) var(--sr) 0 var(--sl)}
+.avp{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden}.avp canvas{height:100%;max-height:100%;width:auto;max-width:100%;object-fit:contain;cursor:pointer}.avp small{position:absolute;right:12px;top:10px;background:#ffffffd9;border-radius:12px;padding:4px 10px}
+.avm{background:#fff;border-radius:22px 22px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 20px #14285f24;padding-top:12px}.avb{flex:1;overflow-y:auto;padding:0 14px 14px;display:grid;gap:8px;align-content:start;overscroll-behavior:contain}
+.avf{display:grid;grid-template-columns:1fr .7fr .9fr 1.4fr;gap:8px;padding:10px 14px calc(12px + var(--sb));border-top:2px solid var(--line)}.avf .btn{padding:8px 4px}
+.avc,.avw{display:flex;flex-wrap:wrap;gap:8px}.avc button{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);font-size:12px}.avc [aria-pressed=true]{box-shadow:0 0 0 4px var(--blue)}
+.avw [aria-pressed=true]{background:var(--blue);color:#fff}
+.avg{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}.avg button{background:var(--soft);border-radius:14px;padding:4px 4px 8px;font-size:13px;line-height:1.25;border:3px solid transparent}.avg img{display:block;width:100%;max-height:96px;object-fit:contain}.avg [aria-pressed=true]{border-color:var(--blue);background:#fff}.avg.p{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.avg.p img{max-height:130px}
+.avr{display:grid;gap:4px}.avr input{width:100%;height:44px;accent-color:var(--blue)}
+@media(min-width:760px),(orientation:landscape){#av{grid-template:minmax(0,1fr)/minmax(0,.8fr) minmax(0,1fr)}.avm{border-radius:22px 0 0 0}.avp canvas{height:min(100%,640px)}}
+
+/* ปุ่มเหตุการณ์สดเหนือแถบล่าง */
+#tw{position:absolute;z-index:1;left:calc(10px + var(--sl));bottom:calc(92px + var(--sb));min-height:48px;max-width:250px;padding:6px 14px;background:#fff;border:3px solid var(--blue);border-radius:16px;box-shadow:0 3px 0 #14285f38;text-align:left;font:500 14px/1.25 Mitr,"Noto Sans Thai",sans-serif}#tw b,#tw small{display:block}#tw small{font:400 13px/1.3 Anuphan,"Noto Sans Thai",sans-serif;color:#4a5680}#tw.bag{background:#ffe9b8;border-color:#b5832a}#tw.bag:active{translate:0 2px}#tw.qr{border-color:var(--red)}
+#tw:not([hidden])~#all,body:has(#tw:not([hidden])) #ev{bottom:calc(154px + var(--sb))}body:has(#tw:not([hidden])) #all:not([hidden])~*{}body:has(#tw:not([hidden])):has(#all:not([hidden])) #ev{bottom:calc(212px + var(--sb))}
+body.trip #tw{display:none!important}@media(max-width:899px){body:has(#sheet:not([hidden])) #tw{display:none!important}}
+.duty{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.duty button{background:var(--soft);border-radius:14px;padding:8px 2px;display:grid;justify-items:center;gap:2px;font-size:13px;min-height:96px;align-content:start}.duty img{width:46px;height:46px}.duty b{font-size:13px}.duty small{color:#4a5680}
+.opt.on{outline:3px solid var(--blue);background:#fff}
