@@ -17,6 +17,7 @@ const ANIMS = {
 };
 for (const n in ANIMS) ANIMS[n].n = n;
 const POSES = {}; for (const n of ['idle', 'stand', 'block', 'dashF', 'dashB', 'jump', 'hit', 'hit2', 'hit3', 'fall', 'air', 'down', 'getup', 'stun', 'cast', 'power', 'win', 'raise', 'flute', 'draw', 'walk', 'spinjump']) POSES[n] = { f: n };
+POSES.ram = { f: 'dashF', ram: 1 }; // ก้มหัวพุ่งชน
 for (const n in ANIMS) POSES[n + '.0'] = { f: n + '.0', n, q: .45, an: 0 };
 // q: 0 เริ่มง้าง → 1 จังหวะโดน → 2 จบท่า
 function sampleAnim(an, u) { const t = u * an.d, q = t < an.at ? t / an.at : 1 + (t - an.at) / (an.d - an.at); return { f: an.n, n: an.n, an: 1, q, hit: q > .75 && q < 1.5 }; }
@@ -389,10 +390,11 @@ class Model {
   solve(P, dt, wa) {
     const D = this.D, C = this.C, G = this.G, Q = this.Q, p = this.P, R = D.R, r = this.rec, an = P.n && ANIMS[P.n], t = this.t5 || (this.t5 = new Float32Array(4));
     const sky = an && an.sky ? c01(P.q * 1.6) * (P.q > 1.5 ? 2 - P.q : 1) * .5 : 0;
-    for (let i = 0; i < NJ; i++) { const k = PAR[i]; if (k < 0) for (let n = 0; n < 4; n++) G[n] = C[n]; else qmul(G, i * 4, G, k * 4, C, i * 4); if (i === 1) this.turn(1, r[0] * .5 - sky * .5, r[1] * .5); else if (i === 2) this.turn(2, r[0] * .5 - sky * .5, r[1] * .5); else if (i === 4) { const k = this.spw = (this.spw || 0) + ((this.spk ? 1 : 0) - (this.spw || 0)) * Math.min(1, dt * 6); this.turn(4, r[2] - r[0] * .3 - k * (Math.max(0, this.mo) * .09 - .03), r[3] + k * Math.sin(this.time * 2.1) * .07); } }
+    const rm = this.rm = (this.rm || 0) + ((P.ram ? 1 : 0) - (this.rm || 0)) * (1 - Math.exp(-dt * 18));
+    for (let i = 0; i < NJ; i++) { const k = PAR[i]; if (k < 0) for (let n = 0; n < 4; n++) G[n] = C[n]; else qmul(G, i * 4, G, k * 4, C, i * 4); if (i === 1) this.turn(1, r[0] * .5 - sky * .5 + rm * .46, r[1] * .5); else if (i === 2) this.turn(2, r[0] * .5 - sky * .5 + rm * .46, r[1] * .5); else if (i === 3 && rm > .01) this.turn(3, rm * .36, 0); else if (i === 4) { const k = this.spw = (this.spw || 0) + ((this.spk ? 1 : 0) - (this.spw || 0)) * Math.min(1, dt * 6); this.turn(4, r[2] - r[0] * .3 - k * (Math.max(0, this.mo) * .09 - .03), r[3] + k * Math.sin(this.time * 2.1) * .07); } }
     for (let i = 0; i < NJ; i++) { qmul(t, 0, G, i * 4, D.al, i * 4); Q[i].set(t[0], t[1], t[2], t[3]); }
     // เงยหน้ามองคู่ต่อสู้: จำกัดการก้มหัวขณะยืนสู้
-    { const lie = ['down', 'fall', 'air', 'getup', 'flute', 'stun', 'spinjump'].includes(P.f), up = _v.set(0, 1, 0).applyQuaternion(Q[2]).y; this.hk = (this.hk || 0) + ((lie ? 0 : 1) - (this.hk || 0)) * (1 - Math.exp(-dt * 12)); const f = _v.set(0, 0, 1).applyQuaternion(Q[4]), want = this.id === 'thot' ? 0 : -.1, h = Math.hypot(f.x, f.z);
+    { const lie = P.ram || ['down', 'fall', 'air', 'getup', 'flute', 'stun', 'spinjump'].includes(P.f), up = _v.set(0, 1, 0).applyQuaternion(Q[2]).y; this.hk = (this.hk || 0) + ((lie ? 0 : 1) - (this.hk || 0)) * (1 - Math.exp(-dt * 12)); const f = _v.set(0, 0, 1).applyQuaternion(Q[4]), want = this.id === 'thot' ? 0 : -.1, h = Math.hypot(f.x, f.z);
       if (this.look && this.spw > .02 && !lie && h > .15) { let d = this.look - Math.atan2(f.x, f.z); d = Math.atan2(Math.sin(d), Math.cos(d)); d = Math.max(-.95, Math.min(.95, d)) * this.spw; _w.set(0, 1, 0); Q[3].premultiply(_q.setFromAxisAngle(_w, d * .45)); Q[4].premultiply(_q.setFromAxisAngle(_w, d)); f.set(0, 0, 1).applyQuaternion(Q[4]); }
       if (f.y < want && h > .15) { const g = Math.min(1, (Math.asin(want) - Math.asin(Math.max(-1, f.y)))) * this.hk * c01((up - .35) / .3) * .92; _w.set(-f.z / h, 0, f.x / h); Q[3].premultiply(_q.setFromAxisAngle(_w, g * .4)); Q[4].premultiply(_q.setFromAxisAngle(_w, g)); }
       this.hy = (this.hy || 0) + ((P.f === 'power' ? 1 : 0) - (this.hy || 0)) * (1 - Math.exp(-dt * 10)); if (this.hy > .01) { f.set(0, 0, 1).applyQuaternion(Q[4]); const g = -Math.atan2(f.x, f.z) * this.hy * .92; _w.set(0, 1, 0); Q[3].premultiply(_q.setFromAxisAngle(_w, g * .5)); Q[4].premultiply(_q.setFromAxisAngle(_w, g)); } }
