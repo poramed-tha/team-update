@@ -47,7 +47,7 @@ const ENV = new WeakMap(); function envOf(a) { let e = ENV.get(a); if (e) return
 // pre = รหัสคลิปเรียกชื่อผู้เล่น เล่นต่อเนื่องก่อนประโยค
 async function speak(id, text, ex = 'smile', raw = text, vol = 1, quiet, pre) {
   hush(); const me = VO.id; if (!id || VO.muted || VO.mode === 'off' || !VO.ctx || !/[ก-๙a-z0-9]/i.test(text)) return;
-  VO.who = id; const cart = () => { if (me !== VO.id || quiet || id !== 'cat') return; const d = toy(id, text, ex); VO.on = true; VO.until = performance.now() + d * 1000; };
+  VO.who = id; const cart = async () => { if (me !== VO.id || quiet || id !== 'cat') return; const d = await petSnd('meow', 1) || .8; if (me !== VO.id) return; VO.on = true; VO.until = performance.now() + d * 1000; };
   if (VO.mode !== 'dub' || !clipOf(id, raw)) return cart();
   const t0 = performance.now(), [a, nm] = await Promise.all([load_(id, raw), pre && clipOf(id, pre) ? load_(id, pre) : null]); if (me !== VO.id) return; if (!a) return cart(); if (quiet && performance.now() - t0 > 900) return;
   const A = VO.ctx, g = A.createGain(), t1 = A.currentTime + .02; g.gain.value = vol; g.connect(VO.mx); let off = 0, env = envOf(a);
@@ -61,3 +61,13 @@ function lipNow(typing) {
   if (VO.env) return VO.env[(t - VO.t0) / 20 | 0] || 0;
   const s = t / 1000; return Math.max(0, Math.sin(s * 21) * .55 + Math.sin(s * 13.3 + 1) * .4 + .18) * (Math.sin(s * 2.7) > -.93 ? 1 : 0);
 }
+
+// เสียงสัตว์จริง (บันทึกสาธารณะ CC0): meow = ร้อง purr = ครางตอนมีความสุข dog = เห่า
+const PET = { last: '', t: 0 };
+async function petSnd(k, vol = 1) {
+  const A = VO.ctx, T0 = typeof VOICES !== 'undefined' && VOICES.pet; if (!A || VO.muted || !T0) return 0; const L = Object.keys(T0).filter(x => x.startsWith(k) && x !== PET.last), n = L[Math.random() * L.length | 0]; if (!n) return 0; PET.last = n; const key = 'pet' + n; let b = CLIP.get(key);
+  if (!b) { const p = await pack_('pet'); if (!p) return 0; b = await new Promise((y, e) => { const q = A.decodeAudioData(p.slice(T0[n][0], T0[n][0] + T0[n][1]), y, e); q && q.catch && q.catch(e); }).catch(() => null); if (!b) return 0; CLIP.set(key, b); }
+  if (VO.muted || A !== VO.ctx) return 0; const s = A.createBufferSource(), g = A.createGain(); s.buffer = b; s.playbackRate.value = k === 'purr' ? 1 : .97 + Math.random() * .08; g.gain.value = vol; s.connect(g); g.connect(VO.mx); s.start(); return b.duration;
+}
+// ในออฟฟิศแมวร้องหรือครางเบา ๆ นาน ๆ ครั้ง ตามที่แมวอยู่ ไม่ทับเสียงพูด
+function petTick(t) { if (!PET.t) PET.t = t + 14000; if (t < PET.t) return; PET.t = t + 28000 + Math.random() * 34000; if (VO.on || document.hidden) return; const D = PLACE && ['saket', 'swing', 'jj', 'lum', 'hua', 'ay', 'hy'].includes(PLACE.k); if (PLACE ? !D : UX.busy) return; const lie = !PLACE && catM.wait > 0; petSnd(D ? 'dog' : lie && Math.random() < .5 ? 'purr' : 'meow', D ? .28 : .42); if (!PLACE) { const p = proj(catM.x, catM.y + 1, catM.z); if (p[0] > 30 && p[0] < innerWidth - 60) UX.floaty(lie ? 'ครืด ครืด' : 'เมี้ยว', p[0] - 20, p[1]); } }
