@@ -221,3 +221,5 @@ q{quotes:none}
 @media(orientation:landscape) and (max-height:620px){.sel .panel{width:min(560px,58vw)}.top h2{font-size:17px}}
 @media(orientation:portrait){.sel .vs{font-size:52px;bottom:calc(100% + 52px)}}
 @media(orientation:landscape) and (max-height:620px){.sel .panel .info .pas{-webkit-line-clamp:1!important}}
+/* จอแคบ: ค่าพลังย้ายลงบนหลอดเลือด ไม่ล้นขอบ */
+.hp .n{white-space:nowrap}@media(max-width:480px){.hp{position:relative}.hp .n{font-size:13px}.hp .n small>span:not(.pips){position:absolute;top:28px;left:62px;z-index:2;font-size:10px;line-height:18px;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}.hp.r .n small>span:not(.pips){left:auto;right:62px}}

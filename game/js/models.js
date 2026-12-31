@@ -216,7 +216,7 @@ const SKULL = {
   aphai: { j: .76, c: .86, e: .92, f: .92, lo: 1.12, up: 1.13, n: .96, es: 1, sl: .02, ch: 0 },
   lak: { j: .96, c: 1.06, e: 1.05, f: 1.03, lo: .93, up: .93, n: 1, es: 1.04, sl: .11, ch: .002 },
   rama: { j: .86, c: .94, e: .96, f: .97, lo: 1.10, up: 1.04, n: 1.05, es: 1, sl: .05, ch: .003 },
-  suriya: { j: .88, c: .90, e: .97, f: 1.05, lo: 1.08, up: 1.16, n: 1.10, es: 1.02, sl: -.15, ch: 0 },
+  suriya: { j: .88, c: .90, e: .97, f: 1.05, lo: 1.08, up: 1.16, n: 1.10, es: 1.02, sl: -.15, ch: 0, mw: { r: .36, s: 1.16, dx: -.014, up: -.006 } },
   khao: { j: 1.18, c: 1.22, e: 1.09, f: 1.05, lo: .90, up: .90, n: 1.36, es: .88, sl: .02, ch: .006 },
   sida: { j: .95, c: 1.10, e: 1.03, f: 1, lo: .89, up: 1, n: .88, es: 1.12, sl: 0, ch: 0 },
   wan: { j: .74, c: .87, e: .95, f: .96, lo: 1.17, up: 1.02, n: .98, es: .96, sl: .19, ch: 0 },
@@ -225,7 +225,7 @@ const SKULL = {
   inda: { j: .88, c: .93, e: 1, f: 1.02, lo: 1.13, up: 1, n: 1.15, es: .93, sl: .14, ch: .010 },
   ruesi: { j: .92, c: .92, e: .96, f: .97, lo: 1.08, up: 1.03, n: 1.2, es: .92, sl: -.06, ch: 0 },
 };
-SKULL.suriyax = SKULL.suriya;
+SKULL.suriyax = { ...SKULL.suriya, mw: { r: .12, s: 1.1, dx: -.004, up: .002 } };
 // โทนสีผมประจำตัว (คูณกับสีผมเดิม)
 const HAIRC = { krai: [1.22, .98, .80], phaen: [.62, .60, .70], aphai: [1.06, .92, .92], lak: [.75, .68, .62], suriya: [1.42, 1.2, .92], suriyax: [1.42, 1.2, .92], khao: [.85, .78, .72], rama: [.7, .72, .85], sida: [1.15, .92, .84], wan: [.72, .62, .75], kaew: [1.12, .95, .82] };
 function skull(d, V, N, SI, SW, S) {
@@ -236,6 +236,7 @@ function skull(d, V, N, SI, SW, S) {
     // รอบดวงตาย่อขยายเท่ากันทุกแกนและหมุนเฉียง เปลือกตาจึงยังปิดสนิท
     const sg = x < 0 ? -1 : 1, a0 = Math.abs(x) - ex, r2 = a0 * a0 + y * y, ge = eye ? 1 : Math.exp(-r2 * r2 / 6.5e-6) * fr, X0 = ex * W(0), cs = Math.cos(S.sl), sn = Math.sin(S.sl), Ze = eZ * (1 + (S.e - 1) * .35) + (z - eZ) * S.es; X += (sg * (X0 + (a0 * cs - y * sn) * S.es) - X) * ge; Y += ((y * cs + a0 * sn) * S.es - Y) * ge; Z += (Ze - Z) * ge;
     const ny = Y + .043 * S.lo, gn = Math.exp(-(X * X) / .0011 - ny * ny / .0010) * fr; X *= 1 + (S.n - 1) * gn; Z += (S.n - 1) * gn * .050; // จมูก
+    if (S.mw) { const M = S.mw, u = X, v = Y + .083 * S.lo, d = (u * u) / (u < 0 ? .0085 : .0034) + (v * v) / (v > 0 ? (u < -.012 ? .00034 + Math.min(1, (-u - .012) / .02) * .0013 : .00034) : .0014), g = Math.exp(-d * d * .55) * fr * (1 - ge * .6), c = Math.cos(M.r), q = Math.sin(M.r); X += ((u * c + v * q) * M.s + M.dx - u) * g; Y += ((v * c - u * q) * M.s + M.up - v) * g; } // ปากเบี้ยว: หมุนและดึงมุมปากข้างเดียวขึ้น
     const cy = Y + .108 * S.lo; Z += S.ch * Math.exp(-(X * X) / .0030 - cy * cy / .0010) * fr;
     o[0] = x + (X - x) * k; o[1] = p[1] + (ye + Y - p[1]) * k; o[2] = z + (Z - z) * k; };
   const h = .0015, a = [0, 0, 0], q = [0, 0, 0], J = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (let i = 0; i < V.length / 3; i++) {
@@ -511,8 +512,8 @@ class Model {
     const w0 = R[13].x - R[16].x; let need = 0; const T2 = [];
     [[13, 14, 15, 0], [16, 17, 18, 1]].forEach(([a, b, c, n]) => {
       const f = F.f[n], g = R[c].y, an = f.a.copy(p[c]); let pit = 0, lft = 0; an.y = Math.max(g, an.y);
-      if (F.gw > 0) { const s = (F.ph + n * .5) % 1, tgt = _u; let z, y = 0; if (s < duty) { z = .5 - s / duty; pit = z > .3 ? -(z - .3) * 1.1 : z < -.1 ? (-.1 - z) * .75 : 0; } else { const u = (s - duty) / (1 - duty), u2 = u * u, u3 = u2 * u, k = 3 * u2 - 2 * u3, m = -(1 - duty) / duty * .8, q = Math.sin(Math.PI * u); z = k - .5 + m * (u3 - 2 * u2 + u + u3 - u2); y = q * q * LL * .3; pit = .3 - .52 * k + .5 * q * q * (1 - u); } if (_cr.set(0, 0, 1).dot(fw) < 0) pit = -pit * .5;
-        tgt.set(p[0].x + R[c].x * .92, g + y, p[0].z).addScaledVector(fw, z * e); an.lerp(tgt, F.gw); lft = y; }
+      if (F.gw > 0) { const s = (F.ph + n * .5) % 1, tgt = _u; let z, y = 0; if (s < duty) { z = .5 - s / duty; pit = z > .3 ? -(z - .3) * 1.1 : z < -.1 ? (-.1 - z) * .75 : 0; } else { const u = (s - duty) / (1 - duty), u2 = u * u, u3 = u2 * u, k = 3 * u2 - 2 * u3, m = -(1 - duty) / duty * .8, q = Math.sin(Math.PI * u); z = k - .5 + m * (u3 - 2 * u2 + u + u3 - u2); y = q * q * LL * (this.id === 'suriya' ? n ? .07 : .36 : .3); pit = .3 - .52 * k + .5 * q * q * (1 - u); } if (_cr.set(0, 0, 1).dot(fw) < 0) pit = -pit * .5;
+        tgt.set(p[0].x + R[c].x * .92, g + y, p[0].z).addScaledVector(fw, z * e); if (this.id === 'suriya') { if (n) { tgt.x += .055 * LL; tgt.z -= fw.z * e * .16; } } an.lerp(tgt, F.gw); lft = y; }
       const des = f.d.copy(an).applyMatrix4(M), up = an.y - g, fast = Math.abs(vr) > 4.5, free = loose || fast || up > LL * .12 || (gait && F.gw > .5), out = f.p;
       if (fresh) { f.m = free ? 0 : 1; f.l.copy(des); f.o.set(0, 0, 0); f.fl = free ? 0 : 1; }
       if (f.m && free) { f.o.copy(out).sub(des); f.m = 0; f.k = 0; }
@@ -528,7 +529,7 @@ class Model {
     });
     // สะโพกยุบให้ขาไปถึงพื้น + ยุบรับแรงตอนลงพื้น
     if (loose) need = 0; F.drop += (Math.min(LL * .34, need) - F.drop) * (1 - Math.exp(-h * 26)); if (this.land) { F.lv = 1.5; this.land = 0; } if (F.lv || F.ls) { F.lv = (F.lv || 0) + (-(F.ls || 0) * 210 - (F.lv || 0) * 21) * h; F.ls = (F.ls || 0) + F.lv * h; if (Math.abs(F.ls) < .0005 && Math.abs(F.lv) < .01) F.ls = F.lv = 0; }
-    const bob = F.gw ? LL * .035 * Math.cos(F.ph * 12.566) * F.gw : 0, dn = F.drop + (loose ? 0 : Math.max(-.02, F.ls || 0)) - bob + (this.id === 'suriya' && F.gw ? LL * .075 * Math.max(0, Math.sin(F.ph * 6.2832)) * F.gw : 0); if (dn) for (let i = 0; i < NJ; i++) if (i < 13 || i === 13 || i === 16) p[i].y -= dn;
+    const bob = F.gw ? LL * .035 * Math.cos(F.ph * 12.566) * F.gw : 0, dn = F.drop + (loose ? 0 : Math.max(-.02, F.ls || 0)) - bob + (this.id === 'suriya' && F.gw ? LL * .13 * Math.max(0, Math.sin(F.ph * 6.2832)) * F.gw : 0); if (dn) for (let i = 0; i < NJ; i++) if (i < 13 || i === 13 || i === 16) p[i].y -= dn;
     if (dn) { p[14].y -= dn; p[17].y -= dn; } if (!loose || F.f.some(f => f.o.lengthSq() > 1e-6)) { this.ik(13, 14, 15, T2[0]); this.ik(16, 17, 18, T2[1]); }
   }
   fk() { const p = this.P, R = this.D.R; p[0].set(0, R[0].y, 0); for (let i = 1; i < NJ; i++) { const k = PAR[i]; p[i].copy(R[i]).sub(R[k]).applyQuaternion(this.Q[k]).add(p[k]); } }
@@ -583,13 +584,13 @@ class Model {
   lean(P, dt) {
     const f = P.f, L = this.lk || (this.lk = { b: 0, a: 0 }), e = 1 - Math.exp(-dt * 9), Q = this.Q, lie = f === 'fall' || f === 'down' || f === 'air' || f === 'getup'; L.b += ((lie ? .2 : P.n ? .45 : 1) - L.b) * e; L.a += ((lie || P.n || f === 'jump' || f === 'cast' || f === 'raise' || f === 'power' ? 0 : f === 'win' ? .55 : 1) - L.a) * e;
     const z = _v.set(0, 0, 1).applyQuaternion(Q[0]).clone(), x = _w.set(1, 0, 0).applyQuaternion(Q[0]).clone(), sw = Math.sin(this.time * 1.3) * .02 + (this.spk ? Math.sin(this.time * 5.2) * .035 : 0), roll = (i, a, b) => Q[i].premultiply(_q.setFromAxisAngle(z, a * L.b)).premultiply(_q.setFromAxisAngle(x, b * L.b));
-    roll(1, .05, .06); roll(2, .10, .13); roll(3, -.04, .10); roll(4, -.17 + sw, .02 + sw * .6);
+    const gw = this.ft ? this.ft.gw : 0, gp = gw ? Math.sin(this.ft.ph * 6.2832) : 0; const dr = Math.max(0, gp), wz = Math.sin(this.time * 1.55); this.sway = (gp * .46 + Math.sin(this.time * 1.9) * .10) * gw; roll(0, -this.sway * .34 - dr * .05 * gw, 0); roll(1, .07 + this.sway * .5, .08 + gw * (.05 + dr * .17)); roll(2, .13 + this.sway * .5, .15 + gw * (.03 + dr * .13)); this.tilt.rotation.y = (wz * .36 + gp * .14) * gw; this.tilt.position.x = (Math.sin(this.time * 1.55 + .8) * .20 + gp * .05) * gw; this.tilt.position.z = -dr * .06 * gw; roll(3, -.04, .10); roll(4, -.17 + sw, .02 + sw * .6);
     _w.set(0, 1, 0); for (const i of [13, 14, 15]) Q[i].premultiply(_q.setFromAxisAngle(_w, .08 * L.b)); for (const i of [16, 17, 18]) Q[i].premultiply(_q.setFromAxisAngle(_w, -.55 * L.b));
   }
   limp() {
-    const L = this.lk, Q = this.Q, p = this.P, k = L.a; if (k > .01) this.ik(10, 11, 12, new T.Vector3(.055, .045 + Math.sin(this.time * 2.1) * .004, .215).applyQuaternion(Q[2]).add(p[2]), k);
-    const q0 = this.hq0 || (this.hq0 = new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), new T.Vector3(.3972, -.8842, .2459).normalize()).invert()), X = new T.Vector3(-.62, -.62, .38).normalize(), Y = new T.Vector3(-.1, .3, 1); Y.addScaledVector(X, -Y.dot(X)).normalize(); _m.makeBasis(X, Y, new T.Vector3().crossVectors(X, Y));
-    _q.setFromRotationMatrix(_m).premultiply(Q[2]).multiply(q0); Q[12].slerp(_q, .9 * k);
+    const L = this.lk, Q = this.Q, p = this.P, k = L.a; if (k > .01) this.ik(10, 11, 12, new T.Vector3(.150, .075 + Math.sin(this.time * 2.1) * .005 + Math.sin(this.time * 7.3) * .0025, .235).applyQuaternion(Q[2]).add(p[2]), k);
+    const q0 = this.hq0 || (this.hq0 = new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), new T.Vector3(.3972, -.8842, .2459).normalize()).invert()), X = new T.Vector3(-.52, -.74, .36 + Math.sin(this.time * 5.1) * .05).normalize(), Y = new T.Vector3(-.1, .3, 1); Y.addScaledVector(X, -Y.dot(X)).normalize(); _m.makeBasis(X, Y, new T.Vector3().crossVectors(X, Y));
+    _q.setFromRotationMatrix(_m).premultiply(Q[2]).multiply(q0); Q[12].slerp(_q, .96 * k);
   }
   // กระติ๊บข้าวเหนียว: ยืน/เดิน = กอดสองแขนแนบอก, ตั้งการ์ด = หนีบแขนเดียว, รวมพลัง = ยกเหนือหัว, ตี = จับก้นกระติ๊บฟาด
   hug(P, dt, palm) {
