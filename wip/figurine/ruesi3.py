@@ -65,7 +65,7 @@ bt=lambda X:np.minimum(robe(X),bs(X));tb=lambda X:np.minimum(tig(X),bs(X))
 def sp(p,n,C): # ขอบผ้าลายทองพุ่ม
     y=p[:,1];a=np.arctan2(p[:,0]/1.15,p[:,2]-.012);t=((a*10/(2*np.pi))%1-.5);z=(y-.215)/.042;d=np.abs(t)*2.3+np.abs(z);s=C.max(1,keepdims=True)/238.;m=np.maximum(np.exp(-((d-.80)/.10)**2)*(np.abs(z)<1),np.exp(-((d-.36)/.10)**2));m=np.maximum(m,sm(.0042,.0028,np.abs(y-.160)));m=np.maximum(m,sm(.0030,.0018,np.abs(y-.148)));return mx(mx(C,A3(48,160,222)*s,m*.92),A3(60,74,92),sm(-.5,-.8,n[:,1]))
 V,F=M['skirt'];a=sma(ao(V,vn(V,F)),F);put('skirt',V,F,wsm(wleg(V),F,14),col=mx(CRD,CR,a*sm(-.9,.3,np.cos(np.arctan2(V[:,0]/.2,(V[:,2]-.012)/.16)*9)+.55)),post=sp,uvs=1.15)
-cull('body',robe,.003);cull('body',tig,.003);cull('pants',skirt,.004)
+cull('body',robe,.003);cull('body',tig,.003);cull('robe',tig,.004);cull('pants',skirt,.004)
 # เข็มขัดผ้าแดงเลือดหมู
 bf=lambda X:smin(hl.torso(mir(X))-.020,ell(X,A3(0,.655,.012),np.array([.172,.10,.150])),.03);sash('waA',.692,.040,.016,150,.10,MR,MRd,b0=bf,nt=6000);BZ=bz+.172;knot('knt',(-.012,.690,BZ+.004),.036,MR*1.05,MRd,bw)
 zf=lambda y,u:bz+.176+.052*sm(.66,.30,y)-.010*u*u+.005*np.cos(u*6.)
@@ -94,4 +94,4 @@ for i,(o,axx) in enumerate(((A3(-.175,.585,-.150),(.9,.35,.1)),(A3(-.150,.545,-.
     lathe('scr%d'%i,[(0,-.095),(.013,-.095),(.015,-.090),(.015,-.078),(.027,-.076),(.027,.076),(.015,.078),(.015,.090),(.013,.095),(0,.095)],o,axx,'hips',seg=28,unit=False,col=A3(170,212,236),uvs=1.2,post=lambda p,n,C,o=o,X=nz(A3(*axx)):mx(mx(C,A3(48,84,140),sm(.074,.078,np.abs((p-o)@X))),A3(60,40,150),sm(.016,.013,np.abs((p-o)@X))))
 def pch(X):q=(X-A3(-.060,.565,-.178))/.044;d=ell(q,A3(0,-.1,0),np.array([1.,1.0,.75]));d=smin(d,cone(q,A3(0,.7,0),A3(0,1.15,0),.42,.62),.35);a=np.arctan2(q[:,2],q[:,0]);return (d-.045*np.cos(a*9)*sm(.2,.9,q[:,1]))*.062
 V,F=mesh(pch,(-.12,.49,-.24),(.0,.64,-.12),.0058,2600);put('pch',V,F,bw(V),col=A3(44,66,112)*(.55+.6*sm(-.7,.7,vn(V,F)[:,1]+.2))[:,None],uvs=1.2);frope('pcs',[A3(-.060,.597,-.178)+A3(np.cos(t),0,np.sin(t)*.8)*.025 for t in np.linspace(0,2*np.pi,9)[:-1]],.0065,bw,A3(80,150,206),cl=True,m=36)
-buildhero('ruesi',[f1,c1,c2],dict(face=(mt(hface),2e-3),hair=(mt(hair),4e-3),body=(skin,2e-3),robe=(robe,2e-3),skirt=(skirt,2e-3)),pr=[[.205,0,0],[.235,.292,.275],[.235,.292,.275],[.22,.225,.17],[.22,.225,.17],[.2,.15,.1],[.2,.15,.1]])
+buildhero('ruesi',[f1,c1,c2],dict(face=(mt(hface),2e-3),hair=(mt(hair),4e-3),body=(skin,2e-3),robe=(robe,2e-3),skirt=(skirt,2e-3)),pr=[[.25,0,0],[.30,.34,.30],[.30,.34,.30],[.22,.225,.17],[.22,.225,.17],[.2,.15,.1],[.2,.15,.1]])
