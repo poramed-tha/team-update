@@ -193,7 +193,7 @@ function hero3(id, d, geo, tex, x, xs) {
   const A = { P: V, N: n, U: u, SI: si, SW: sw, I: ix }, H0 = fh ? figHands(d, x, A, R, al, fh) : x ? addHands(d, x, A, R, al) : A, B = x && x.f ? addFeet(x, H0) : H0; if (belly) bellyW(B, belly);
   g.setAttribute('position', new T.BufferAttribute(B.P, 3)); g.setAttribute('normal', new T.BufferAttribute(B.N, 3, true)); g.setAttribute('uv', new T.BufferAttribute(B.U, 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(B.SI, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(B.SW, 4, true)); g.setIndex(new T.BufferAttribute(B.I, 1)); if (x) { g.setAttribute('aHo', new T.BufferAttribute(B.O, 4)); g.setAttribute('aHn', new T.BufferAttribute(B.D, 4, true)); g.setAttribute('aHc', new T.BufferAttribute(B.C, 4, true)); } else { const z = new T.BufferAttribute(new Uint8Array(B.P.length / 3 * 4), 4, true); for (const k of ['aHo', 'aHn', 'aHc']) g.setAttribute(k, z); }
   const L = (at('lN').distanceTo(at('kN')) + at('kN').distanceTo(at('fN')) + at('lF').distanceTo(at('kF')) + at('kF').distanceTo(at('fF'))) / 2; // ความยาวขา
-  HD[id] = { bt: d.bt, tex: [t, ...xt], ready, load, uX, x, bn: d.n, tall: d.h, g, R, tN, tF, al, inv, ch, rig, belly, sq: d.sq, L, dress: /^(sida|wan)/.test(id), fig: d.fig, wpn: d.wpn, props: d.props, gp: d.gp, fc: x && x.e ? { ...d.fc, e: x.e, s: x.s } : d.fc };
+  HD[id] = { bt: d.bt, tex: [t, ...xt], ready, load, uX, x, bn: d.n, tall: d.h, g, R, tN, tF, al, inv, ch, rig, belly, sq: d.sq, cg: d.cg && new T.Vector3(...d.cg), L, dress: /^(sida|wan)/.test(id), fig: d.fig, wpn: d.wpn, props: d.props, gp: d.gp, fc: x && x.e ? { ...d.fc, e: x.e, s: x.s } : d.fc };
 }
 // ผิว: ลายนูนจากภาพ, ทองเงาวาว, แสงขอบตัว, ร่างเงา, ชุดสี 2
 const v4 = a => new T.Vector4(...a), v3 = a => new T.Vector3(...a);
@@ -374,7 +374,7 @@ class Model {
     this.join(L, C, cf, cut, b, dt);
     // แรงสะบัดแบบสปริง
     { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let s = 0; s < n; s++) for (let i = 0; i < 4; i++) { this.rv[i] += (-this.rec[i] * 190 - this.rv[i] * 15) * h; this.rec[i] = Math.max(-.7, Math.min(.7, this.rec[i] + this.rv[i] * h)); } }
-    this.solve(P, dt, wa); this.weap(P, dt); this.cloth(dt); this.flash = Math.max(0, this.flash - dt * 6); this.mat.userData.u.uF.value = this.flash; this.face(P, dt);
+    this.solve(P, dt, wa); this.weap(P, dt); if (this.D.cg && !this.opt.shadow) this.chestRay(dt); this.cloth(dt); this.flash = Math.max(0, this.flash - dt * 6); this.mat.userData.u.uF.value = this.flash; this.face(P, dt);
   }
   // เชื่อมท่าแบบรักษาความเร็วเดิม (inertialization): ส่วนต่างระหว่างท่าเก่า-ใหม่ค่อย ๆ สลายตามเส้นโค้งกระตุกต่ำสุด
   join(L, C, cf, cut, b, dt) {
@@ -505,6 +505,16 @@ class Model {
     const on = P.f === 'stand' || P.f === 'walk', p = this.P, k = this.cr = c01((this.cr || 0) + (on ? 1 : -1) * dt * 5), e = k * k * (3 - 2 * k); if (!e) return; const w = P.f === 'walk' && this.ft ? Math.sin(this.ft.ph * 6.2832) * this.ft.gw * .30 : 0, t = new T.Vector3(-.125, 0, .035).applyQuaternion(this.Q[0]).setY(0).add(p[6]), d = new T.Vector3(.10, 1, -.07 - w).applyQuaternion(this.Q[0]).normalize(); t.y = .645; t.addScaledVector(_ty.set(0, 0, 1).applyQuaternion(this.Q[0]), w * .22);
     this.wd.lerp(d, e).normalize(); this.ik(6, 7, 8, t.sub(palm(8, _tp)), e); twist(8, this.wd, 1.3); this.W.position.copy(p[8]).add(palm(8, _tp)).addScaledVector(this.wd, -.335 * e);
   }
+  // แสงเจ็ดสีเปล่งจากตรากลางอกเกราะเพชร: ลำแสงยาวไม่เท่ากัน กะพริบและแกว่งช้า ๆ
+  chestRay(dt) {
+    let G = this.cr7; if (!G) {
+      G = this.cr7 = new T.Group(); const c = document.createElement('canvas'); c.width = 256; c.height = 32; const g = c.getContext('2d'), im = g.createImageData(256, 32); for (let y = 0; y < 32; y++) for (let x = 0; x < 256; x++) { const u = x / 255, v = Math.abs(y - 15.5) / 15.5, w = .06 + .94 * (1 - u) ** 1.2, k = Math.max(0, 1 - v / w) ** 2 * Math.min(1, u * 14) * (1 - u) ** .8, i = (y * 256 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 255 * k; } g.putImageData(im, 0, 0); const tx = Model.ray = Model.ray || new T.CanvasTexture(c), pg = Model.rayG = Model.rayG || new T.PlaneGeometry(1, 1).translate(.5, 0, 0);
+      // [องศา, ยาว, หนา, สี] ตามภาพต้นแบบ
+      for (const [a, l, w, k] of [[62, .30, .034, '#ffe52e'], [18, .15, .026, '#3ee07a'], [-8, .17, .026, '#2fc4ff'], [-38, .27, .040, '#6a3cff'], [-62, .22, .034, '#b03cff'], [-108, .20, .022, '#ff8a2a'], [-138, .24, .036, '#e05aff'], [-172, .24, .026, '#6a6cff'], [112, .18, .030, '#ff3b4a'], [146, .13, .024, '#ff9a3a']]) { const m = new T.Mesh(pg, new T.MeshBasicMaterial({ map: tx, color: k, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); m.rotation.z = a * Math.PI / 180; m.L = l; m.H = w; m.renderOrder = 4; G.add(m); }
+      const h = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: typeof FX === 'undefined' ? tx : FX.glowTex, color: '#ffffff', transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })); h.renderOrder = 5; G.add(h); this.tilt.add(G);
+    }
+    const i = JI.ch, q = this.Q[i], t = this.time, b = this.rayK || 1; G.position.copy(this.D.cg).sub(this.D.R[i]).applyQuaternion(q).add(this.P[i]); G.quaternion.copy(q); G.children.forEach((m, j) => { if (!m.L) { m.scale.setScalar((.085 + .010 * Math.sin(t * 5)) * b); m.material.opacity = .8; return; } const f = .78 + .22 * Math.sin(t * (1.7 + j * .37) + j * 2.1); m.scale.set(m.L * f * b, m.H, 1); m.material.opacity = .5 + .4 * f; });
+  }
   // กระดูกหน้า: 0 ขากรรไกร 1-2 เปลือกตา 3-4 ลูกตา
   faceRig(r, dt) {
     const Q = this.Q[4], p = this.P[4], R = this.D.R[4], t = this.time, e = this.ey || (this.ey = { x: 0, y: 0, a: 0, b: 0, n: 0 }); if (t > e.n || t < e.n - 9) { e.n = t + .7 + Math.random() * 2.2; e.a = (Math.random() - .5) * .22; e.b = (Math.random() - .5) * .10; } const k = 1 - Math.exp(-dt * 26); e.x += (e.a - e.x) * k; e.y += (e.b - e.y) * k;
@@ -545,6 +555,6 @@ class Model {
   tip(v = new T.Vector3()) { if (this.W && this.D.wpn && this.D.wpn.tl) { this.root.updateMatrix(); return v.copy(this.W.position).addScaledVector(this.wd, this.D.wpn.tl).applyMatrix4(this.root.matrix); } if (!this.W || this.bow) return this.world('hN', v); this.root.updateMatrix(); return v.copy(this.W.position).addScaledVector(this.wd, TIP[this.wp]).applyMatrix4(this.root.matrix); }
   // เงาตามตัว: แช่แข็งท่าปัจจุบัน
   ghost(c, order = 2) { const b = this.bones.map(x => { const n = new T.Bone(); n.matrixWorld.copy(x.matrixWorld); return n; }), m = new T.SkinnedMesh(this.D.g, ghostMat(this.D, c)); m.bindMode = 'detached'; m.bind(new T.Skeleton(b, this.D.inv), new T.Matrix4()); m.frustumCulled = false; m.renderOrder = order; m.position.copy(this.root.position); m.quaternion.copy(this.root.quaternion); m.scale.copy(this.root.scale); m.userData.sk = m.skeleton; return m; }
-  dispose() { this.mat.dispose(); if (this.line) this.line.material.dispose(); this.mesh.skeleton.dispose(); if (this.str) { this.str.geometry.dispose(); this.str.material.dispose(); } }
+  dispose() { if (this.cr7) this.cr7.children.forEach(m => m.material.dispose()); this.mat.dispose(); if (this.line) this.line.material.dispose(); this.mesh.skeleton.dispose(); if (this.str) { this.str.geometry.dispose(); this.str.material.dispose(); } }
 }
 const ONEM = new T.Matrix4(), _fa = new T.Vector3(), _fb = new T.Vector3(), FREE = new Set(['fall', 'air', 'down', 'getup', 'jump', 'spinjump']), _e = new T.Euler(0, 0, 0, 'YXZ'), _m2 = new T.Matrix4(), _m3 = new T.Matrix4(), _cf = new T.Vector3(), _cr = new T.Vector3(), _cq = new T.Quaternion(), LEG = [[13, 14, 1], [16, 17, 2], [14, 15, 3], [17, 18, 4]], CAPS = [[0, 2, .15], [13, 14, .1], [16, 17, .1], [14, 15, .075], [17, 18, .075]];
