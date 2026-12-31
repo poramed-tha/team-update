@@ -30,9 +30,9 @@ _t=np.linspace(0,1,15);_x=MW*np.sin(_t*np.pi/2);MP=np.r_[np.c_[_x,MT-mh(_x)],np.
 MP=np.r_[np.c_[-_x[::-1],MT-mh(_x[::-1])],np.c_[_x[1:],MT-mh(_x[1:])]]
 def face0(X):
     Y=ab(X);d=ell(Y,A3(0,31,1),np.array([35.5,35,40.]))
-    d=smin(d,ell(Y,A3(0,13.5,20),np.array([23.5,16.,28.])),9) # ปากยื่น
-    d=smin(d,ell(Y,A3(19,14.5,22),np.array([10.5,9.5,12.5])),6) # แก้ม
-    d=smin(d,ell(Y,A3(0,2.5,27),np.array([14,7.0,14.5])),5) # คาง
+    d=smin(d,ell(Y,A3(0,13.5,20),np.array([23.5,15.5,27.])),9) # ปากยื่น
+    d=smin(d,ell(Y,A3(20.5,16.0,19.5),np.array([13.0,12.0,14.5])),6) # แก้ม
+    d=smin(d,ell(Y,A3(0,3.8,26.5),np.array([14.5,7.0,14.5])),5) # คาง
     d=smax(d,-ell(Y,EC+[.6,1.0,15.5],np.array([13.5,9.5,8.2])),5.) # เบ้าตาบุ๋ม
     d=smin(d,np.linalg.norm(Y-EC,axis=1)-ER-1.75,2.2) # หนังตาหุ้มลูกตา
     d=smin(d,cone(Y,A3(0,36,37.5),A3(0,23,45.),2.7,3.4),4.5) # ดั้ง
@@ -63,15 +63,16 @@ def ear(X):
     fr+=2.2*np.exp(-((u-2.5)/4.)**2-((Y[:,1]-24)/4.5)**2);bk=-2.0-5.2*sm(1,9,i);return smax(smax(d2,(n-fr)*.75,1.3),(bk-n)*.8,1.6)
 # ---------- ผม
 FO=spl([(0,37),(9,45.5),(18.5,50.5),(28,47),(33.5,36),(34,24),(31,12),(24,0),(0,-9)],26,False);FO=np.r_[FO,np.c_[-FO[1:-1,0],FO[1:-1,1]][::-1]]
-SP=[([(0,60,14),(0,84,14),(0,98,-12)],18,1),([(15,58,8),(20,80,6),(23,92,-9)],16.5,2),([(28,48,2),(38,60,1),(43,75,-11)],14.5,2),([(0,62,-14),(0,66,-55),(0,86,-49)],17,1),([(15,56,-14),(27,57,-46),(27,74,-46)],15,2),([(27,52,-10),(41,50,-28),(42.5,63,-35)],12,2),([(26,20,-10),(36,18,-28),(33,3,-33)],13.5,2),([(9,22,-20),(13,14,-41),(11,-2,-36)],16,2)]
+SP=[([(0,56,22),(0,78,27),(0,91,8)],11,1),([(8,56,20),(13,74,23),(14,85,8)],10,2),([(20,53,14),(28,66,15),(30,76,2)],10,2),([(0,60,14),(0,84,14),(0,98,-12)],18,1),([(15,58,8),(20,80,6),(23,92,-9)],16.5,2),([(28,48,2),(38,60,1),(43,75,-11)],14.5,2),([(0,62,-14),(0,66,-55),(0,86,-49)],17,1),([(15,56,-14),(27,57,-46),(27,74,-46)],15,2),([(27,52,-10),(41,50,-28),(42.5,63,-35)],12,2),([(26,20,-10),(36,18,-28),(33,3,-33)],13.5,2),([(9,22,-20),(13,14,-41),(11,-2,-36)],16,2)]
 def hair(X):
     Y=ab(X);d=ell(Y,A3(0,41,-7),np.array([38.5,36,38.]))
-    for P,r,_ in SP:d=smin(d,horn(Y if _==2 else X,P,r,.5,n=14),7.)
-    a=np.arctan2(X[:,0],np.hypot(96-X[:,1],.55*(X[:,2]-4)));d=d-(2.3*(np.sqrt(np.sin(a*11)**2+.30)-.85))*sm(6,-1,d)*sm(4,20,np.abs(X[:,0])+np.abs(X[:,1]-90)*.6)
+    for P,r,_ in SP:d=smin(d,horn(Y if _==2 else X,P,r,.5,n=14),3.8)
+    a=np.arctan2(X[:,0],np.hypot(96-X[:,1],.55*(X[:,2]-4)));d=d-(1.35*(np.sqrt(np.sin(a*11)**2+.30)-.85))*sm(6,-1,d)*sm(4,20,np.abs(X[:,0])+np.abs(X[:,1]-90)*.6)
     d=smin(d,1e3+d,1) if 0 else d
     f=polysd(FO,X[:,0],X[:,1]);d=smax(d,-np.maximum(f,2-X[:,2]),2.);return d
 allh=lambda X:np.minimum(np.minimum(face(X),ear(X)),hair(X))
-def aoh(V,N,f=allh,lo=.42):
+def aoh(V,N,f=None,lo=.42):
+    f=f or allh
     P=U_(V);a=np.zeros(len(P))
     for h,w in((1.2,.24),(3,.28),(6.5,.28),(12,.20)):a+=w*np.clip(f(P+N*h)/h,0,1)
     return lo+(1-lo)*np.clip(a*1.08,0,1)
@@ -80,10 +81,10 @@ def sma(a,F,it=5): # เกลี่ยเงาให้เนียน
     n=len(a);E=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]);A=coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),(n,n)).tocsr();d=np.asarray(A.sum(1)).ravel()+1
     for _ in range(it):a=(A@a+a)/d
     return a
-JP=A3(0,17,3) # แกนขากรรไกร
+CR=1.9;LIFT=0.;JP=A3(0,17,3) # แกนขากรรไกร
 def jaw(p):
-    x,y,z=p.T;h=mh(x);w=(1-np.clip(np.abs(x)/22,0,1)**2)**1.2;w=np.where(np.abs(x)<MW,np.maximum(h/MH,w*sm(0,1,np.abs(x)/MW)*0),0);w=np.maximum(w,.55*sm(23,9,np.abs(x))*sm(6,0,y))
-    t=sm(MT-.2,MT-np.maximum(h,2.5)+.4,y);return w*t*sm(8,24,z)*(1-.38*sm(3,-5,y))
+    x,y,z=p.T;y=y-LIFT*np.minimum(np.abs(x),MW)**2;h=mh(x)+CR*sm(.5*MW,.8*MW,np.abs(x))*sm(1.03*MW,.93*MW,np.abs(x));w=(1-np.clip(np.abs(x)/22,0,1)**2)**1.2;w=np.where(np.abs(x)<MW,np.maximum(h/MH,w*sm(0,1,np.abs(x)/MW)*0),0);w=np.maximum(w,.55*sm(23,9,np.abs(x))*sm(6,0,y))
+    t=sm(MT-.2,MT-np.maximum(h,2.5)+.4,y);return np.minimum(1,w*np.clip(41/(np.clip(z,18,60)-3),.8,1.6)*t)*sm(8,20,z)*(1-.38*sm(3,-5,y))
 HB=BI['hd'];JB,LN,LF,GN,GF=28,29,30,31,32
 def whead(V):
     w=jaw(U_(V));W=np.zeros((len(V),NBH));W[:,HB]=1-w;W[:,JB]=w;return W
@@ -113,7 +114,7 @@ def facepost(V,F):
         C=mx(C,LINE,fr*sm(1.0,.3,np.abs(v-.3-.13*(u-8)))*sm(8,9.2,u)*sm(12.8,10.5,u))
         inn=sm(-.9,-2.4,sf)*(mouth2(P[:,0],y)<2.6)*(z>10)*(y<20);dp=sm(40,24,z);C=mx(C,mx(A3(70,52,176),A3(26,12,66),dp),inn);return C
     return f
-MS=[(face,(-45,-9,-34),(45,68,56),.66,32000),(ear,(-62,6,-24),(62,50,22),.62,9000),(hair,(-46,-6,-58),(46,94,46),.9,17000)]
+MS=[(face,(-45,-9,-34),(45,68,56),.66,25000),(ear,(-62,6,-24),(62,50,22),.62,7500),(hair,(-46,-6,-58),(46,94,46),.9,17000)]
 import subprocess,hashlib,os,sys # ปั้น 3 ชิ้นใหญ่แยกโปรเซส เก็บผลไว้ใช้ซ้ำถ้ารูปทรงไม่เปลี่ยน
 _s=open('../rm/hhead.py').read();_h=lambda i:'../rm/_m%d_%s.npz'%(i,hashlib.md5(_s[:_s.index('# สีหน้า')].encode()).hexdigest()[:10])
 if 'HP' in os.environ:
@@ -183,7 +184,8 @@ pp=[(0,39,42),(8.5,46.5,40),(18.5,52.,32),(28.5,48,22),(34.5,37,14),(36,24,13),(
 band('crown',[(-x,y,z) for x,y,z in pp[::-1]]+pp[1:],3.6,3.6,.2,150)
 bp=[(35,44,15),(39,43,-4),(34,45,-28),(17,47,-44),(0,36,-50)]
 band('crownB',[(-x,y,z) for x,y,z in bp]+bp[::-1][1:],3.4,3.8,1.0,130,skb)
-def plaque(n,poly,c,nr,up,hgt,bev,cols=None,curv=0.,both=True,gemr=None,holes=(),sp=True): # แผ่นทองนูนขอบคม + ร่อง/อัญมณี
+GEMC=[A3(44,24,214),A3(72,48,246)]
+def plaque(n,poly,c,nr,up,hgt,bev,cols=None,curv=0.,both=True,gemr=None,holes=(),sp=True,b=None,nt=2400,wf=None): # แผ่นทองนูนขอบคม + ร่อง/อัญมณี
     P=spl(poly,64) if sp else np.array(poly,float);lo,hi=P.min(0)-2,P.max(0)+2;nr=nz(np.array(nr,float));up=np.array(up,float);v_=nz(up-nr*(up@nr));u_=np.cross(v_,nr)
     def f2(q):d=polysd(P,q[:,0],q[:,1]);return d
     def f(X):
@@ -192,17 +194,17 @@ def plaque(n,poly,c,nr,up,hgt,bev,cols=None,curv=0.,both=True,gemr=None,holes=()
         if gemr is not None:
             g=(np.abs(x-gemr[0])/gemr[2]+np.abs(y-gemr[1])/gemr[3]);h=np.where(g<1.02,hgt-.6+3.0*np.clip(1.02-g,0,.42)/.42,h)
         return smax(smax(d,(z-h)*.7,.6),-z-1.2,.5)
-    r=max(np.abs(P).max()+3,8);V,F=mesh(mt(f),tuple(M_(np.array(c)-r)),tuple(M_(np.array(c)+r)),.42*KH*(1.3 if r>16 else 1),3600);N=vn(V,F);q=U_(V)-c;x,y=q@u_,q@v_;d=f2(np.c_[x,y])
+    KH_,HD_=KH,np.array(HD0);r=max(np.abs(P).max()+3,8);V,F=mesh(mt(f),tuple(M_(np.array(c)-r)),tuple(M_(np.array(c)+r)),.42*KH*(1.3 if r>16 else 1),nt);N=vn(V,F);q=U_(V)-c;x,y=q@u_,q@v_;d=f2(np.c_[x,y])
     def post(p,n_,C):
-        q=U_(p)-c;x,y=q@u_,q@v_;i=-f2(np.c_[x,y]);C=mx(C,GDK*.7,.8*np.exp(-((i-bev*1.25)/.6)**2))
+        q=(p-HD_)/KH_-c;x,y=q@u_,q@v_;i=-f2(np.c_[x,y]);C=mx(C,GDK*.7,.8*np.exp(-((i-bev*1.25)/.6)**2))
         for hx,hy,hr in holes:C=mx(C,GDK*.7,.8*np.exp(-((np.hypot(x-hx,y-hy)-hr)/.6)**2))
         if gemr is not None:
-            gx,gy=(x-gemr[0])/gemr[2],(y-gemr[1])/gemr[3];g=np.abs(gx)+np.abs(gy);k=np.where(gy>0,np.where(gx<0,1.25,1.0),np.where(gx<0,.88,.68));R=A3(44,24,214)*k[:,None];R=np.where((g<.60)[:,None],A3(72,48,246)*1.0,R);R=mx(R,A3(235,225,255),sm(.22,.10,np.hypot(gx+.12,(gy-.30)*1.2)));C=mx(C,GDK*.55,sm(1.16,1.06,g));C=mx(C,R,sm(1.03,.98,g))
+            gx,gy=(x-gemr[0])/gemr[2],(y-gemr[1])/gemr[3];g=np.abs(gx)+np.abs(gy);k=np.where(gy>0,np.where(gx<0,1.25,1.0),np.where(gx<0,.88,.68));R=GEMC[0]*k[:,None];R=np.where((g<.60)[:,None],GEMC[1]*1.0,R);R=mx(R,A3(235,225,255),sm(.22,.10,np.hypot(gx+.12,(gy-.30)*1.2)));C=mx(C,GDK*.55,sm(1.16,1.06,g));C=mx(C,R,sm(1.03,.98,g))
         return C
     for s in((1,-1) if both else (1,)):
         VV=V.copy();FF=F
         if s<0:P2=U_(V);P2[:,0]*=-1;VV=M_(P2);FF=F[:,::-1]
-        put_=(lambda g:lambda p,n_,C,s=s:g(M_(U_(p)*[s,1,1]),n_,C))(post);putp(n+('F' if s>0 else 'N'),VV,FF,col=glint(np.tile(GOLD,(len(VV),1)),vn(VV,FF)),post=put_,uvs=1.7)
+        put_=(lambda g:lambda p,n_,C,s=s:g(p*[s,1,1],n_,C))(post);putp(n+('F' if s>0 else 'N'),VV,FF,None if wf is None else wf(VV),b if np.ndim(b)==0 else b[0 if s>0 else 1],col=glint(np.tile(GOLD,(len(VV),1)),vn(VV,FF)),post=put_,uvs=1.7)
 dia=lambda w,t,b:[(0,t),(.6,t*.86),(w*.52,t*.30),(w,0),(w*.52,-b*.42),(.5,-b*.93),(0,-b),(-.5,-b*.93),(-w*.52,-b*.42),(-w,0),(-w*.52,t*.30),(-.6,t*.86)]
 plaque('gemF',dia(9.4,18.5,14.5),A3(0,51.5,42.0),(0,.42,1),(0,1,0),2.6,2.0,both=False,gemr=(0,-.4,6.0,8.6),curv=.02)
 wing=[(0,-4),(5,-3.4),(10,0),(12.5,5.5),(14.2,11),(8.8,8.2),(6.4,4.4),(2.2,2.2)]

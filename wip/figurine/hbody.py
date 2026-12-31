@@ -91,7 +91,7 @@ def wleg(V,hipw=True):
         W+=g[:,None]*B(len(V),hips=1-h,**{'l'+q:h*(1-k),'k'+q:h*k*(1-f),'f'+q:h*k*f})
     return W
 # ---------- ผิวตัว
-V,F=mesh(skin,(-.47,.55,-.16),(.47,1.13,.17),.0085,22000)
+V,F=mesh(skin,(-.47,.55,-.16),(.47,1.13,.17),.0085,15000)
 W=wsm(warm(V,wtorso(V)),F,5);N=vn(V,F);a=ao(V,N)
 col=mx(A3(196,190,222),FUR,a)*1.;tip=sm(.68,.58,V[:,1])*(np.abs(V[:,0])>.2);col=mx(col,col*[.92,.92,1.0],tip*.8);ch=np.exp(-((np.abs(V[:,0])-.066)**2+(V[:,1]-.90)**2)/.0016)*(V[:,2]>.05);col=mx(col,PINK,ch*.0+.0)
 def tattoo(p,n,C): # ลายก้นหอยแดงที่ไหล่
@@ -99,7 +99,7 @@ def tattoo(p,n,C): # ลายก้นหอยแดงที่ไหล่
     return mx(C,A3(70,62,214),ln*.92)
 put('body',V,F,W,col=col,post=tattoo,uvs=1.1)
 # ---------- กางเกงพอง
-V,F=mesh(pants,(-.29,.25,-.16),(.29,.72,.18),.009,11000);W=wsm(wleg(V),F,8);N=vn(V,F);a=ao(V,N)
+V,F=mesh(pants,(-.29,.25,-.16),(.29,.72,.18),.009,8000);W=wsm(wleg(V),F,8);N=vn(V,F);a=ao(V,N)
 PT=cKDTree(V);PW=W
 def swirl(p,n,C):
     Y=mir(p);th=np.arctan2(-(Y[:,0]-K_[0]),Y[:,2]-.02);y=Y[:,1];o=np.zeros(len(p));sh=C.max(1)/255.
@@ -109,7 +109,7 @@ def swirl(p,n,C):
 put('pants',V,F,W,col=mx(CDK*.75,CRM*1.02,a),post=swirl)
 # ---------- แข้ง+เท้า
 for s,q in((1,'N'),(-1,'F')):
-    V,F=mesh(leg,(-.30,-.005,-.10),(-.05,.36,.20),.0045,15000);V=V-grad(leg,V)*leg(V)[:,None];W=wleg(V,False);N=vn(V,F);a=ao(V,N);x=(V-np.array([F_[0],0,F_[2]]))@fd;z=(V-np.array([F_[0],0,F_[2]]))@fs
+    V,F=mesh(leg,(-.30,-.005,-.10),(-.05,.36,.20),.0045,9000);V=V-grad(leg,V)*leg(V)[:,None];W=wleg(V,False);N=vn(V,F);a=ao(V,N);x=(V-np.array([F_[0],0,F_[2]]))@fd;z=(V-np.array([F_[0],0,F_[2]]))@fs
     c=mx(A3(196,190,222),FUR,a);c=mx(c,c*A3(.90,.89,1.0),sm(.075,.135,x)*sm(.09,.05,V[:,1])*.9);gap=np.zeros(len(V));nail=np.zeros(len(V))
     for i,(ss,r0,l,r1) in enumerate(TO):
         t=sm(.088,l,x);sc=ss*(.92+.14*t);u=(z-sc)/(r1*.62);v_=(x-(l-r1*.42))/(r1*.55);nail=np.maximum(nail,sm(1.05,.75,np.hypot(u,v_))*(N[:,1]>.15))
@@ -198,31 +198,33 @@ p=proj([(0,.905,.12)],sk,.003)[0];gem(p,A3(0,.05,1),.046,.022,wtorso,'gem')
 # ---------- เข็มขัด ผ้าคาด ผ้าหน้า
 bz=.012;putring('belt',(0,.640,bz),(0,1,0),.1500,.1190,.022,.0100,lambda V,q:B(len(V),hips=1.),22,both=False,sg=96,e=A3(1,0,0))
 gem(A3(0,.638,bz+.128),A3(0,.02,1),.054,.022,lambda V:B(len(V),hips=1.),'buckle')
+RIM=.0045
 def petal(n,t0,t1,L,y0,a0,b0,fl,kind,tip=.5,th=.0065,sh=0.,nu=32,nv=15): # ชายผ้าโค้งรอบสะโพก ปลายแหลม ขอบทอง
     V=[];Q=[]
     for sgn in(1,-1):
         for j in range(nv):
             v=j/(nv-1)
             for i in range(nu):
-                u=i/(nu-1);an=np.radians(t0+(t1-t0)*u);k=1-abs((u-tip)/(tip if u<tip else 1-tip))**1.7;l=L*(.30+.70*k)*v;fr=np.sin(v*np.pi*.5);x=a0+fl*fr+sgn*th/2;z=b0+fl*.8*fr+sgn*th/2;e=1-min(1,(1-v)/.03,u/.02,(1-u)/.02);V.append((np.sin(an)*(x-sgn*th*.45*e),y0-l,bz+np.cos(an)*(z-sgn*th*.45*e)));Q.append((u,v))
+                u=i/(nu-1);an=np.radians(t0+(t1-t0)*u);k=1-abs((u-tip)/(tip if u<tip else 1-tip))**1.7;l=L*(.30+.70*k)*v;fr=np.sin(v*np.pi*.5);rm_=RIM*(sgn>0)*sm(.78,.83,v)*sm(1.0,.97,v);x=a0+fl*fr+sgn*th/2+rm_;z=b0+fl*.8*fr+sgn*th/2+rm_;e=1-min(1,(1-v)/.03,u/.02,(1-u)/.02);V.append((np.sin(an)*(x-sgn*th*.45*e),y0-l,bz+np.cos(an)*(z-sgn*th*.45*e)));Q.append((u,v))
     F=[];o=nu*nv
     for j in range(nv-1):
         for i in range(nu-1):a=j*nu+i;b=a+1;c_=a+nu;d_=c_+1;F+=[(a,c_,b),(b,c_,d_),(a+o,b+o,c_+o),(b+o,d_+o,c_+o)]
     E=[i for i in range(nu)]+[j*nu+nu-1 for j in range(1,nv)]+[(nv-1)*nu+i for i in range(nu-2,-1,-1)]+[j*nu for j in range(nv-2,0,-1)]
     for a,b in zip(E,E[1:]+E[:1]):F+=[(a,b,a+o),(b,b+o,a+o)]
-    V=np.array(V);F=np.array(F);Q=np.array(Q);mg=(.010 if kind=='cream' else .019)+(.004 if 'A' in n else 0)
+    V=np.array(V);F=np.array(F);Q=np.array(Q);mg=(.010 if kind=='cream' else .019)+(.004 if 'A' in n else 0)+(.0105 if n[:2] in('rd','fl') or n[:3] in('puA','puD') else 0)
     M=(V[:o]+V[o:])/2;hf=(V[:o]-V[o:])/2;d0=nz((M-[0,0,bz])*[1,0,1]);r0=np.linalg.norm((M-[0,0,bz])*[1,0,1],axis=1).copy();r=r0.copy()
     for _ in range(40):
         X_=np.c_[d0[:,0]*r,M[:,1],bz+d0[:,2]*r];dd=pants(X_);r+=np.maximum(0,mg-dd)*.8
     G_=(r-r0).reshape(nv,nu)
     for _ in range(3):g2=cv2.GaussianBlur(G_.astype(np.float32),(0,0),1.6,borderType=cv2.BORDER_REPLICATE);G_=np.maximum(G_,g2)
-    G_[0]*=.35;G_[1]=np.maximum(G_[1]*.8,0);M=M+d0*G_.ravel()[:,None];V=np.vstack([M+hf,M-hf]);g=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);m=(F<o).all(1);d=V[F].mean(1)*[1,0,1]
+    G_[0]*=.55 if n[:2] in('rd','fl') else .35;G_[1]=np.maximum(G_[1]*.8,0);M=M+d0*G_.ravel()[:,None];V=np.vstack([M+hf,M-hf]);g=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);m=(F<o).all(1);d=V[F].mean(1)*[1,0,1]
     if np.einsum('ij,ij->i',g[m],d[m]).sum()<0:F=F[:,::-1]
     im=cloth_tex(kind);H_t,W_t=im.shape[:2];xy=np.c_[Q[:,0]*(W_t-1),Q[:,1]*(H_t-1)]
     dd,ii=PT.query(V,k=6);ww=1/(dd+.01)**2;W=(PW[ii]*ww[...,None]).sum(1)/ww.sum(1)[:,None];top=sm(.12,.0,Q[:,1]);W=W*(1-top)[:,None]+B(len(V),hips=1.)*top[:,None];lo=np.r_[np.ones(o),np.full(o,.55)]
-    put(n,V,F,W,src=(im,xy),tint=(1-lo,A3(20,16,50)),uvs=1.25)
+    put(n,V,F,W,emb=.0042,src=(im,xy),tint=(1-lo,A3(20,16,50)),uvs=1.25)
+FBG=None
 def flame(im,cx,cy,s,c,up=1): # พุ่มข้าวบิณฑ์ + กนกม้วนสองข้าง
-    bg=im[int(np.clip(cy-s*.95,0,im.shape[0]-1)),int(cx+s*.62) if cx+s*.62<im.shape[1] else int(cx)].tolist()
+    bg=FBG if FBG is not None else im[int(np.clip(cy-s*.95,0,im.shape[0]-1)),int(cx+s*.62) if cx+s*.62<im.shape[1] else int(cx)].tolist()
     def bud(k,col,dy=0):
         t=np.linspace(0,1,50);w=.30*k*np.sin(np.pi*t**.62)**1.15*(1-.25*t);y=(-.10-1.02*t)*k+dy;p=np.r_[np.c_[w,y],np.c_[-w,y][::-1]]*s;cv2.fillPoly(im,[((p*[1,up]+[cx,cy])*16).astype(np.int32)],col,cv2.LINE_AA,4)
     bud(1.,c);bud(.70,bg,-.10);bud(.44,c,-.20)
@@ -240,9 +242,9 @@ def cloth_tex(kind):
     for x in(0,w-24):cv2.rectangle(im,(x,0),(x+24,h),g,-1)
     return cv2.GaussianBlur(im,(0,0),1.2)
 for s,q in((1,'F'),(-1,'N')):
-    petal('creamA'+q,s*10,s*112,.185,.628,.149,.117,.098,'cream',.50);petal('creamB'+q,s*92,s*176,.165,.627,.147,.115,.082,'cream',.50)
-    petal('redA'+q,s*8,s*100,.105,.632,.153,.121,.088,'red',.55,th=.007);petal('redB'+q,s*86,s*178,.095,.631,.151,.120,.074,'red',.45,th=.007)
-def panel(n,x0,x1,y0,y1,tipy,zf,bones,ks,back=False,th=.010): # ผ้าหน้าทรงแหลม ลายกนก
+    petal('creamA'+q,s*10,s*112,.185,.628,.149,.117,.098,'cream',.50);petal('creamB'+q,s*92,s*184,.165,.627,.147,.115,.082,'cream',.50)
+    petal('redA'+q,s*8,s*100,.105,.632,.153,.121,.088,'red',.55,th=.007);petal('redB'+q,s*86,s*185,.095,.631,.151,.120,.074,'red',.45,th=.007)
+def panel(n,x0,x1,y0,y1,tipy,zf,bones,ks,back=False,th=.010,im0=None,xc=0.): # ผ้าหน้าทรงแหลม ลายกนก
     nu,nv=22,46;V=[];Q=[]
     for s in(1,-1):
         for j in range(nv):
@@ -261,7 +263,7 @@ def panel(n,x0,x1,y0,y1,tipy,zf,bones,ks,back=False,th=.010): # ผ้าหน�
     flame(im,W_//2,880,225,g);b=66;cv2.rectangle(im,(0,0),(b+10,H),gd,-1);cv2.rectangle(im,(W_-b-10,0),(W_,H),gd,-1);cv2.rectangle(im,(0,H-b-10),(W_,H),gd,-1);cv2.rectangle(im,(0,0),(b,H),g,-1);cv2.rectangle(im,(W_-b,0),(W_,H),g,-1);cv2.rectangle(im,(0,H-b),(W_,H),g,-1)
     cv2.line(im,(b-10,0),(b-10,H-b),hi,6);cv2.line(im,(W_-b+10,0),(W_-b+10,H-b),hi,6)
     for y in range(20,H-60,44):[cv2.circle(im,(x,y),8,gd,-1,cv2.LINE_AA) for x in(28,W_-28)]
-    im=cv2.GaussianBlur(im,(0,0),1.2);Q=np.array(Q);a,b_=bones;t=sm(ks[0],ks[1],V[:,1]);W=B(len(V));top=sm(y0-.03,y0,V[:,1]);W[:,a]=t*(1-top);W[:,b_]=(1-t);W[:,0]+=t*top;lo=np.r_[np.zeros(o),np.full(o,.5)] if not back else np.r_[np.full(o,.5),np.zeros(o)]
-    put(n,V,F,W,src=(im,np.c_[Q[:,0]*(W_-1),Q[:,1]*(H-1)]),tint=(lo,A3(16,10,40)),uvs=1.35)
+    im=cv2.GaussianBlur(im,(0,0),1.2);im=im if im0 is None else im0;H,W_=im.shape[:2];V[:,0]+=xc;Q=np.array(Q);a,b_=bones;t=sm(ks[0],ks[1],V[:,1]);W=B(len(V));top=sm(y0-.03,y0,V[:,1]);W[:,a]=t*(1-top);W[:,b_]=(1-t);W[:,0]+=t*top;lo=np.r_[np.zeros(o),np.full(o,.5)] if not back else np.r_[np.full(o,.5),np.zeros(o)]
+    put(n,V,F,W,emb=.0042,src=(im,np.c_[Q[:,0]*(W_-1),Q[:,1]*(H-1)]),tint=(lo,A3(16,10,40)),uvs=1.35)
 panel('front',.046,.078,.632,.405,.350,lambda y,u:bz+.141+.072*sm(.63,.50,y)-.010*u*u,(19,20),(.45,.53))
 panel('back',.040,.068,.632,.440,.390,lambda y,u:bz-.133-.060*sm(.63,.50,y)+.010*u*u,(26,27),(.47,.54),True)
