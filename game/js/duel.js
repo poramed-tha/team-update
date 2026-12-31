@@ -3,7 +3,7 @@
 const DUEL_LV = { res: [1.05, .86, .74, .62], ease: [1, .55, 2.4, 1.6], ok: .095, perf: .04, tug: 3.4, seq: 6 };
 Object.assign(Fight.prototype, {
   human(f) { return !this.opt.auto && (!!this.opt.two || f === this.a); },
-  skill(f) { const a = this.ai.find(a => a.f === f); return a ? a.k : .4; },
+  skill(f) { const a = this.ai.find(a => a.f === f); return a ? a.x != null ? .8 + a.x * .2 : a.k : .4; },
   openDuel(k, f, lead) {
     const d = f.foe, D = this.duel = { k, f, d, t: -lead, p: .5, i: 0, hit: 0, perf: 0, log: [], n: [0, 0], lock: [0, 0], last: [-9, -9], gap: 0, end: 0 };
     for (const x of [f, d]) { x.mv = 0; x.blk = false; x.buf = null; x.v = 0; } this.focus = null; this.slow = 1; this.stop = 0; this.q = this.q.filter(() => false);

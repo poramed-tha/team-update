@@ -1,9 +1,12 @@
 // กติกาการต่อสู้: ไม่ยุ่งกับ UI โดยตรง ส่งเหตุการณ์ออกทาง onEvent
 const BASE_HP = 1150, BASE_ATK = 34, MAXP = 300, HALF = 6.2, GAP = 1.05, RANGE = 1.75, G = 17;
 const V = () => new T.Vector3();
+// ค่าพลังจริงของฮีโร่ตามเลเวล (ตัวเลขเดียวกับที่ใช้คำนวณในสนาม) pw = พลังรวม
+const LVK = lv => 1 + .11 * (lv - 1), GUARD = id => 100 / (100 + ((DEFS[id] || 50) - 50) * .5);
+const statOf = (id, lv = 1, o = {}) => { const h = H[id], k = LVK(lv), hp = Math.round(BASE_HP * h.hp * k * (o.hpK || 1)), a = BASE_ATK * h.atk * k * (o.atkK || 1), df = DEFS[id] || 50, sk = Math.round(a * h.sp.reduce((t, s) => t + s.d, 0)); return { hp, atk: Math.round(a), df, spd: Math.round(h.spd * 100), sk, pw: Math.round(hp / GUARD(id) * .6 + a * h.spd * 22 + sk * .9) }; };
 class Fighter {
   constructor(F, spec, side) {
-    const h = this.h = H[spec.id]; this.F = F; this.side = side; this.lv = spec.lv || 1; this.shadow = spec.shadow; this.nm = spec.nm || (spec.shadow ? 'เงา' : '') + h.n; const k = 1 + .11 * (this.lv - 1);
+    const h = this.h = H[spec.id]; this.F = F; this.side = side; this.lv = spec.lv || 1; this.shadow = spec.shadow; this.nm = spec.nm || (spec.shadow ? 'เงา' : '') + h.n; const k = LVK(this.lv); this.pw = statOf(spec.id, this.lv, spec).pw;
     this.max = Math.round(BASE_HP * h.hp * k * (spec.hpK || 1)); this.hp = spec.hp ? Math.min(this.max, spec.hp) : this.max; this.atk = BASE_ATK * h.atk * k * (spec.atkK || 1);
     this.x = side * -1.9; this.dir = side; this.pow = spec.pow || 0; this.st = 'idle'; this.t = 0; this.v = 0; this.stat = {}; this.shield = 0; this.shT = 4; this.combo = 0; this.best = 0; this.cT = 0; this.hits = 0; this.inv = 0; this.blk = false; this.blkT = 9; this.safe = 0; this.chain = 0; this.buf = null; this.crit = 0; this.taken = 0; this.y = 0; this.vy = 0; this.jug = 0;
     this.m = new Model(spec.id, { shadow: spec.shadow, alt: spec.alt }); this.m.mirror = side < 0; this.m.root.rotation.y = side * Math.PI / 2; this.m.root.position.x = this.x; this.tr = FX.trail(h.fx); this.t0 = V(); this.t1 = V(); this.aw = 0;
@@ -82,6 +85,7 @@ class Fighter {
     let d = a.atk * mul * (.94 + F.rng() * .12); const A = CLASSES[a.h.cls], B = CLASSES[this.h.cls];
     if (A.beats === this.h.cls) d *= 1.15; else if (B.beats === a.h.cls) d *= .9;
     if (a.stat.fury) d *= 1.25; if (a.aw > 0) d *= a.A.atk; if (this.aw > 0) d *= this.A.def; if (a.h.id === 'phaen' && a.hp < a.max * .3) d *= 1.3; if (a.h.id === 'hanu') d *= 1 + Math.min(.5, a.combo * .05); if (a.h.id === 'chuchok') d *= 1 + .25 * (1 - a.hp / a.max); if (this.h.id === 'rama') d *= .88; if (this.h.id === 'narai') d *= .9; if (a.h.id === 'sukrip' && a.hp < a.max * .4) d *= 1.2; if (this.stat.armor) d *= .7; if (o.kind === 'sp' && a.n === 3 && a.st === 'sp' && this.rs < 1) d *= this.rs;
+    d *= GUARD(this.h.id); if (this.h.id === 'khao' && this.hp < this.max * .5) d *= .88;
     let crit = false; if (a.crit) { d *= 2; a.crit = 0; crit = true; } else if (F.rng() < (a.h.id === 'lak' ? .25 : .08)) { d *= 1.5; crit = true; }
     const guard = this.blk && (this.st === 'block' || this.st === 'idle' || this.st === 'bstun') && !o.sure;
     if (guard && o.kind === 'light' && this.blkT < .2) { a.set('stun', { dur: 1.15 }); a.chain = 0; this.power(25); if (this.h.id === 'sud') this.crit = 1; F.emit('word', { f: this, w: 'ปัดป้อง!', c: '#7ff4ff' }); FX.star(p, '#7ff4ff', 1.6); FX.ring(p, '#7ff4ff', 1.6, 0, .3); this.sfx('parry'); F.stop = .12; return false; }
@@ -90,7 +94,7 @@ class Fighter {
     if (this.st === 'air') d *= Math.max(.5, .9 - this.jug * .1); d = Math.round(d); a.hits++; a.combo++; a.cT = 1.5; a.best = Math.max(a.best, a.combo); this.combo = 0; this.damage(d, a); this.safe = 0; F.emit('num', { f: this, n: d, crit, combo: a.combo, by: a });
     a.power(o.kind === 'sp' ? 0 : o.kind === 'heavy' ? 20 : 11); this.power(o.kind === 'sp' ? 4 : 8); this.m.flash = .62; this.hv = a.an && (a.an.lim === 'kN' || o.low) ? 'hit2' : a.hits % 2 ? 'hit' : 'hit3'; if (this.dead || o.end || o.kind === 'heavy' || o.kind === 'launch') F.emit('voice', { f: this, k: this.dead ? 'k' : 'h' }); const big = o.end || o.kind === 'heavy' || o.kind === 'launch';
     FX.star(p, a.h.fx, big ? 1.9 : 1.1); FX.impact(p, a.h.fx, a.dir, big); FX.burst(p, a.h.fx, big ? 26 : 12, big ? 7 : 4.5); FX.spark(p, a.h.el, a.h.fx, big ? 9 : 4, big ? 1.4 : 1); a.sfx(big ? 'heavy' : 'hit', { foot: a.st === 'atk' && a.an && a.an.lim === 'kN' }); F.stop = big ? .11 : .06; F.punch = big ? 1 : Math.max(F.punch || 0, .3); F.shake = Math.max(F.shake, big ? .55 : .18);
-    const r = F.rng(); if (a.h.id === 'aphai' && r < .28) this.give('chill'); if (a.h.id === 'phaen' && r < .18) this.give('bleed'); if (a.h.id === 'wan') { const s = Math.min(9, this.pow); this.pow -= s; a.power(s); } if (a.h.id === 'thot') a.heal(d * .08); if (a.h.id === 'suea') a.heal(d * .06); if (a.h.id === 'ngo' && r < .2) this.give('bleed'); if (a.h.id === 'chuchok' && o.kind === 'sp') { FX.float(p, 'coin', '#ffd04a', 7, 3, .24, .9, 2.2); a.m.jig = 1; } if (this.h.id === 'chuchok') this.m.jig = big ? 1 : .55; if (a.h.id === 'kaew' && a.combo % 5 === 0) { a.power(14); F.emit('word', { f: a, w: 'ฮ่า ๆ ๆ!', c: '#c8ff7a' }); FX.float(a.m.world('hd'), 'star', '#c8ff7a', 8, 2, .22, .9, .4); } if (a.h.id === 'chang' && a.combo % 6 === 0) { a.heal(a.max * .04); FX.float(a.m.world('ch'), 'star', '#ffd04a', 14, 2.4, .26, 1, 1.4); a.sfx('chime'); }
+    const r = F.rng(); if (a.h.id === 'aphai' && r < .28) this.give('chill'); if (a.h.id === 'phaen' && r < .18) this.give('bleed'); if (a.h.id === 'wan') { const s = Math.min(9, this.pow); this.pow -= s; a.power(s); } if (a.h.id === 'thot') a.heal(d * .08); if (a.h.id === 'suea') a.heal(d * .06); if (a.h.id === 'ngo' && r < .2) this.give('bleed'); if (a.h.id === 'chuchok' && o.kind === 'sp') { FX.float(p, 'coin', '#ffd04a', 7, 3, .24, .9, 2.2); a.m.jig = 1; } if (this.h.id === 'chuchok') this.m.jig = big ? 1 : .55; if (a.h.id === 'kaew' && a.combo % 5 === 0) { a.power(14); F.emit('word', { f: a, w: 'ฮ่า ๆ ๆ!', c: '#c8ff7a' }); FX.float(a.m.world('hd'), 'star', '#c8ff7a', 8, 2, .22, .9, .4); } if (a.h.id === 'khao' && a.combo % 5 === 0) { a.heal(a.max * .025); a.power(6); F.emit('word', { f: a, w: 'กินข้าวเหนียว!', c: '#fff0b8' }); FX.float(a.m.world('hd'), 'rice', '#ffffff', 12, 2, .16, .8, 1.6); a.sfx('chime'); } if (a.h.id === 'chang' && a.combo % 6 === 0) { a.heal(a.max * .04); FX.float(a.m.world('ch'), 'star', '#ffd04a', 14, 2.4, .26, 1, 1.4); a.sfx('chime'); }
     if (a.h.id === 'krai' && a.hits % 5 === 0 && !this.dead) { FX.wave(this.x, a.dir, '#5cc8ff', 4, 1.5); this.damage(a.atk * .55, a); F.emit('num', { f: this, n: Math.round(a.atk * .55) }); this.sfx('splash'); }
     if (this.dead) return true;
     if (this.h.id === 'thot' && (this.st === 'charge' || (this.st === 'atk' && this.kind === 'heavy')) && o.kind !== 'sp') return true;
@@ -112,6 +116,7 @@ class Fighter {
   finish() {
     const s = this.s, f = this.foe, c = s.c || this.h.fx, d = this.dir, g = V().set(f.x, 0, 0), m = V().set(f.x, 1.2, .2), id = this.h.id, flip = d > 0 ? 0 : 1, F = this.F;
     if (this.n === 3) { FX.vision(this.m, V().set(f.x, 1.7, .55), 5.2, 1.1, { flip, over: 1, a: .6 }); F.shake = 1; F.flash = c; F.slow = .22; F.focus = { f, t: .8, k: 1 }; FX.ring(g, c, 6, 1, .7); FX.rocks(f.x, 12); Snd.play('boom'); }
+    if (id === 'khao') { const L = this.m.D.props && this.m.D.props.rice; FX.float(m, 'rice', '#ffffff', this.n === 3 ? 40 : 18, 3.6, .2, 1.3, 2); if (L && this.n === 3) { FX.sticky(L, f.m, 3, 12); F.emit('word', { f, w: 'ติดหนึบ!', c: '#fff0b8' }); } }
     const e = s.end; if (!e) return; if (e === 'wave' || e === 'croc' || e === 'horse' || e === 'dragon') { FX.wave(f.x, d, c, this.n === 3 ? 10 : 6, this.n === 3 ? 3.2 : 1.9); this.sfx('splash'); }
     if (e === 'croc' || e === 'horse') FX.vision(this.m, V().set(f.x - d * 2.2, 1.6, .5), 5.2, .8, { flip, over: 1, move: d * 3.4 }); if (e === 'pillar') { FX.pillar(g, c, 1.1, .9); FX.spark(m, this.h.el, c, 16, 2); } if (e === 'lotus') { FX.sigil(g, 'lotus', c, 2.8, 1.4, 0, .5); FX.pillar(g, c, .8, .8); FX.float(m, 'petal', c, 26, 3.4, .3, 1.6, .7); FX.float(m, 'heart', '#ff7ac2', id === 'wan' ? 12 : 0, 2.8, .3, 1.3, .2); }
     if (e === 'naga') { FX.vision(this.m, V().set(f.x, 1.3, .5), 4.2, 1, { flip, over: 1 }); FX.pillar(g, c, .9, .8); } if (e === 'wind') { FX.sigil(g, 'wave', '#e8f7ff', 3.2, 1.1, 0, -7); FX.float(m, 'leaf', '#dff4ff', 20, 4.4, .2, 1.1, .4); } if (e === 'dragon') FX.float(m, 'note', c, 18, 3.4, .34, 1.4, .2);
@@ -129,10 +134,10 @@ class Fighter {
     }
     const each = s.d / s.h, sure = this.n === 3; const land = (x = {}) => { const end = this.i >= s.h; if (end) this.finish(); if (f.hitBy(this, each, { kind: 'sp', end, sure, low: s.k === 'quake', ...x }) && s.st && !(f.blk && !sure) && !(n3 && f.rs < .5)) f.give(s.st); };
     if (s.k === 'rush') { if (this.gap > 1.35) { this.x += this.dir * Math.min(17 * dt, this.gap - 1.3); FX.p(this.x, .6 + F.rng() * .9, 0, 0, 0, 0, c, .35, .7); }
-      if (this.t >= this.nx && this.i < s.h) { const M = (this.h.mv || MOVES[this.h.id])[this.n - 1]; this.nx = this.t + (s.h > 8 ? .15 : .24); this.an = ANIMS[this.i === s.h - 1 ? M[M.length - 1] : M[this.i % M.length]]; this.anT = this.an.at * .55; this.i++; this.sfx('swing', { big: this.i % 3 === 0 }); if (this.gap < 2.1) { FX.arc(V().set(this.x + this.dir * .7, 1.35, .35), c, this.dir, 1.2); land(); } } }
+      if (this.t >= this.nx && this.i < s.h) { const M = (this.h.mv || MOVES[this.h.id])[this.n - 1]; this.nx = this.t + (s.h > 8 ? .15 : .24); this.an = ANIMS[this.i === s.h - 1 ? M[M.length - 1] : M[this.i % M.length]]; this.anT = this.an.at * .55; this.i++; this.sfx('swing', { big: this.i % 3 === 0 }); if (this.gap < 2.1) { FX.arc(V().set(this.x + this.dir * .7, 1.35, .35), c, this.dir, 1.2); if (this.h.id === 'khao') FX.float(f.m.world('ch'), 'rice', '#ffffff', 7, 2.8, .16, .8, 2); land(); } } }
     else if (s.k === 'proj') { const gap = s.h > 6 ? .14 : .3, M = (this.h.mv || MOVES[this.h.id])[this.n - 1]; if (this.t >= this.nx && this.i < s.h) { this.nx = this.t + gap; this.i++; this.an = ANIMS[M[(this.i - 1) % M.length]]; this.anT = this.an.at * (this.h.wp === 'bow' ? .92 : .7); const last = this.i >= s.h, gi = s.shot === 'gem' ? (this.i - 1) % 7 : -1, a = gi >= 0 && this.gm ? this.gm.children[gi].position.clone() : this.h.wp === 'bow' ? this.m.world('hF') : this.m.tip(), b = f.m.world('ch'); b.y += (F.rng() - .5) * .5; this.sfx('swing'); FX.shotAs(s.shot, a, b, gi >= 0 && this.i <= 7 ? GEM7[gi][0] : c, .24, this.n === 3 ? 1.35 : 1); F.later(.24, () => { if (f.hitBy(this, each, { kind: 'sp', end: last, sure }) && s.st && !(f.blk && !sure) && !(n3 && f.rs < .5)) f.give(s.st); }); } }
     else if (s.k === 'beam') { if (this.t >= this.nx && this.i < s.h) { this.nx = this.t + .13; this.i++; F.shake = Math.max(F.shake, .25); land(); FX.burst(V().set(f.x, 1.3, 0), c, 8, 5); FX.spark(V().set(f.x, 1.3, .1), this.h.wp === 'flute' ? 'x' : this.h.el, c, 3, 1.2); if (this.h.wp === 'flute') FX.float(V().set(this.x + this.dir, 1.5, .2), 'note', c, 3, 2.4, .32, 1, .1); } }
-    else if (s.k === 'sky') { if (this.t >= this.nx && this.i < s.h) { this.nx = this.t + (s.h > 6 ? .11 : .2); this.i++; const e = this.h.el, w = V().set(f.x + (F.rng() - .5) * .6, 1 + F.rng() * .8, .2); if (s.sig === 'lotus' || s.st === 'charm') { FX.float(w, s.st === 'charm' ? 'heart' : 'petal', c, 7, 2.6, .3, 1, .4); FX.pillar(V().set(w.x, 0, 0), c, .3, .3); this.sfx('chime'); } else if (e === 'water') { FX.wave(w.x, this.dir, c, 4, 1.8); this.sfx('splash'); } else if (e === 'star' || e === 'gold') { FX.pillar(V().set(w.x, 0, 0), c, .42, .35); this.sfx('zap'); } else { FX.bolt(w.x, c); this.sfx('zap'); } if (this.i === 1 && s.sig) FX.sigil(V().set(f.x, 0, 0), s.sig, c, 1.9, 1.3, 0, -1.4); land(); } }
+    else if (s.k === 'sky') { if (this.t >= this.nx && this.i < s.h) { this.nx = this.t + (s.h > 6 ? .11 : .2); this.i++; const e = this.h.el, w = V().set(f.x + (F.rng() - .5) * .6, 1 + F.rng() * .8, .2); if (s.sig === 'lotus' || s.st === 'charm') { FX.float(w, s.st === 'charm' ? 'heart' : 'petal', c, 7, 2.6, .3, 1, .4); FX.pillar(V().set(w.x, 0, 0), c, .3, .3); this.sfx('chime'); } else if (this.h.id === 'khao') { const L = this.m.D.props && this.m.D.props.rice; if (L) FX.riceFall(L, w, this.dir, 4); FX.float(w, 'rice', '#fff6d8', 5, 2.6, .15, .8, 1.8); FX.ring(V().set(w.x, .8 + F.rng() * .8, 0), c, 1.7, 1, .4); this.sfx('swing'); } else if (e === 'water') { FX.wave(w.x, this.dir, c, 4, 1.8); this.sfx('splash'); } else if (e === 'star' || e === 'gold') { FX.pillar(V().set(w.x, 0, 0), c, .42, .35); this.sfx('zap'); } else { FX.bolt(w.x, c); this.sfx('zap'); } if (this.i === 1 && s.sig) FX.sigil(V().set(f.x, 0, 0), s.sig, c, 1.9, 1.3, 0, -1.4); land(); } }
     else if (s.k === 'quake') { const per = s.h > 1 ? .52 : .66, loc = this.t % per; if (this.gap > 1.8 && loc < .24) this.x += this.dir * Math.min(12 * dt, this.gap - 1.7); const M = (this.h.mv || MOVES[this.h.id])[this.n - 1]; this.an = ANIMS[M[this.i % M.length]]; this.anT = Math.min(1, loc / (per * .52)) * this.an.at + Math.max(0, loc - per * .52) * .8; if (this.i < s.h && this.t > this.i * per + per * .52) { this.i++; Snd.play('boom'); F.shake = 1; const g = V().set(this.x + this.dir * 1.2, .05, 0); FX.ring(g, c, 5); FX.ring(g, '#ffffff', 3); FX.rocks(g.x, 14); land(); } }
     else if (s.k === 'ram') { // ก้มหัว ถอยตั้งหลัก แล้วพุ่งชน เด้งกลับ วนจนครบ
       this.rt = (this.rt || 0) + dt; const big = n3 && this.i === s.h - 1; if (!this.rp) { this.rp = 1; this.rt = 0; } const hd = () => { const h = this.m.world('hd'); h.y += .12; h.z += .25; return h; };
@@ -185,14 +190,15 @@ class Fighter {
   }
 }
 class AI {
-  constructor(f, skill) { this.f = f; this.k = skill; this.wait = .9; this.plan = 0; this.hold = 0; this.save = f.F.opt.ult || f.F.rng() < .6; }
+  constructor(f, skill) { this.f = f; this.k = skill; this.x = skill > 1 ? Math.min(1, skill - 1) : null; this.wait = .9; this.plan = 0; this.hold = 0; this.save = f.F.opt.ult || f.F.rng() < .6; }
   // เก็บเกจไว้ปล่อยท่าไม้ตายเป็นช่วง ๆ ไม่รีบใช้สกิลเล็กทุกครั้ง
   get rdy() { const f = this.f; return f.pow >= (f.A && f.aw <= 0 ? 200 : this.save ? 300 : 100); } // มีเกราะให้สวม: สวมทันทีที่เกจถึง
   update(dt) {
     const f = this.f, o = f.foe, k = this.k, R = f.F.rng; if (f.dead || o.dead) return; this.wait -= dt; this.hold -= dt; if (this.hold <= 0) f.blk = false;
-    if (f.canClash && o.cid !== this.cid) { this.cid = o.cid = (o.cid || 0) + 1; if (f.pow >= 100 && R() < .3 + k * .5) f.cmd(o.n === 3 && f.pow >= 300 ? 'sp3' : f.pow >= 200 && o.n > 1 ? 'sp2' : 'sp1'); } if (o.st !== 'sp') { o.cid = 0; this.cid = -1; }
+    if (f.canClash && o.cid !== this.cid) { this.cid = o.cid = (o.cid || 0) + 1; if (f.pow >= 100 && R() < (this.x != null ? .62 + this.x * .33 : .3 + k * .5)) f.cmd(o.n === 3 && f.pow >= 300 ? 'sp3' : f.pow >= 200 && o.n > 1 ? 'sp2' : 'sp1'); } if (o.st !== 'sp') { o.cid = 0; this.cid = -1; }
     if (f.st === 'sp' && f.n !== this.un) { this.un = f.n; this.save = f.F.opt.ult || R() < .6; } if (f.st !== 'sp') this.un = 0;
     const threat = (o.st === 'atk' && !o.done) || o.st === 'lunge' || (o.st === 'sp');
+    if (this.x != null) return this.pro(dt, f, o, R);
     if (threat && o !== this.seen) { this.seen = o; if (f.free && R() < .1 + k * .62) { if (o.st === 'atk' && o.kind === 'heavy' || R() < .16 * k) f.cmd('back'); else { f.blk = true; f.blkT = R() < k * .16 ? 0 : 1; this.hold = .35 + R() * .3; } } } if (!threat) this.seen = null;
     if (f.st === 'jump' && f.t > .22 && !f.buf && f.gap < 2.6) f.cmd(R() < .6 ? 'light' : 'heavy');
     if (o.st === 'charge' && f.free && o.t > .12 && R() < k * dt * 7) f.cmd(R() < .5 ? 'back' : 'light');
@@ -203,6 +209,36 @@ class AI {
     if (f.gap > 2.4 && f.h.wp === 'bow' && R() < .4) { f.cmd('heavy'); return; } if (f.gap > 2.6 && R() < .3 && !open) { f.cmd('fwd'); return; }
     if (o.blk && R() < .25 + k * .35) { f.cmd(f.gap < 1.45 && R() < .55 ? 'fwd' : 'heavy'); return; } if (f.gap < RANGE && R() < .22) { this.plan = 2 + (R() * 2 | 0); f.cmd(R() < .5 ? 'low' : 'launch'); return; } if (f.gap > 1.8 && f.gap < 3.6 && R() < .16) { f.cmd('jump'); return; } if (f.gap < 2 && R() < .16) { f.cmd('back'); return; }
     this.plan = 1 + (R() * (1.4 + k * 2.4) | 0); f.cmd('light');
+  }
+  // ระดับโหด: อ่านท่าแล้วเลือกรับให้ถูก (การ์ด/ปัดป้อง/หลบ/แก้จับทุ่ม) สวนทันทีที่พลาด และต่อคอมโบงัดลอยจนจบด้วยสกิล x = 0→1 ตามเลเวล
+  pro(dt, f, o, R) {
+    const x = this.x, near = f.gap < RANGE + .45, key = o.st === 'atk' ? o.an : o.st === 'charge' || o.st === 'lunge' || o.st === 'grab' || (o.st === 'sp' && o.phase === 'go') ? o.st : o.st === 'jump' && near ? 'jump' : null;
+    if (key && (key !== this.key || o.t < this.kt)) { this.re = R() * .045 + .075 * (1 - x); this.ans = null; const r = R(), ok = .82 + .15 * x; // ตัดสินใจครั้งเดียวต่อหนึ่งท่า
+      this.pick = r > ok ? 'miss' : key === 'charge' ? (near && R() < .55 ? 'poke' : 'wait') : key === 'grab' ? 'back' : o.st === 'atk' && o.kind === 'heavy' ? 'dodge' : o.st === 'atk' && o.kind === 'light' && R() < .10 + .24 * x ? 'parry' : 'guard'; }
+    this.key = key; this.kt = o.t;
+    if (key && this.pick !== 'miss' && !this.ans && o.t >= this.re) { const at = o.st === 'atk' ? o.an.at / o.spd : .2, left = at - o.t, P = this.pick;
+      if (P === 'poke') { if (f.free) { f.blk = false; f.cmd('light'); this.ans = 1; } }
+      else if (P === 'back') { if (f.free || (f.st === 'atk' && f.landed)) { f.blk = false; f.cmd(R() < .5 ? 'back' : 'jump'); this.ans = 1; } }
+      else if (P === 'dodge') { if (left < .17 && !o.done) { f.blk = false; f.cmd('back'); this.ans = 1; this.pun = .5; } }
+      else if (P === 'parry') { if (left < .13 && f.free && !o.done) { f.blk = true; f.blkT = 0; this.hold = .22; this.ans = 1; } }
+      else if (P === 'guard' && !o.done && (f.free || f.st === 'bstun')) { f.blk = true; f.blkT = Math.max(f.blkT, .21); this.hold = Math.max(.12, left + .1); this.ans = o.st === 'atk' ? 1 : null; } }
+    // จังหวะสวน: อีกฝ่ายฟาดลม จบท่า หรือมึน
+    this.pun = Math.max(0, (this.pun || 0) - dt); const spent = o.st === 'atk' && o.done && (!o.landed || o.chain >= o.cl) && o.t > o.an.at / o.spd + .05, open = o.st === 'stun' || spent || this.pun > 0 && !key;
+    if (open && f.st === 'block' && o.st !== 'atk') { f.blk = false; } if (spent && f.blk && o.chain >= o.cl) { f.blk = false; }
+    if (f.st === 'jump' && f.t > .2 && !f.buf && f.gap < 2.6) f.cmd(R() < .45 ? 'light' : 'heavy');
+    const arm = f.A && f.aw <= 0, kill = f.pow >= 100 && o.hp < f.atk * (f.pow >= 300 ? 8 : f.pow >= 200 ? 3.4 : 2.4), bank = arm ? 200 : this.save ? 300 : 200, sp = arm && f.pow >= 200 && f.pow < 300 ? 'sp2' : 'sp';
+    if (f.st === 'atk' && f.landed && !f.buf) { const hurt = o.st === 'hit' || o.st === 'air' || o.st === 'stun', q = f.t > f.an.at / f.spd + .02; if (q && hurt && R() < dt * (16 + 20 * x)) {
+      if ((f.pow >= bank || kill) && (o.st !== 'air' || o.jug > 1) && R() < .45 + .4 * x) { f.cmd(sp); return; }
+      f.cmd(o.st === 'air' ? 'light' : f.chain === 2 && R() < .45 + .45 * x ? 'heavy' : 'light'); return; }
+      if (q && o.blk && R() < dt * 5) { if (R() < .4) f.cmd('low'); return; } }
+    if (!f.free || f.blk || (this.wait > 0 && !open)) return; this.wait = (.34 - .24 * x) * (.45 + R());
+    if ((f.pow >= bank || kill) && (open || o.free && R() < .22 + .2 * x) && f.gap < 4) { f.cmd(sp); this.save = R() < .6; return; }
+    if (open) { f.cmd(f.gap > 2.6 ? 'fwd' : 'light'); return; }
+    if (key && this.pick !== 'miss') return;
+    if (f.gap > 2.4 && f.h.wp === 'bow' && R() < .45) { f.cmd('heavy'); return; } if (f.gap > 2.7) { f.cmd(R() < .8 ? 'fwd' : 'jump'); return; }
+    if (o.blk) { const r = R(); f.cmd(r < .55 ? (f.gap < 1.45 ? 'fwd' : 'light') : r < .85 ? 'heavy' : 'back'); return; }
+    if (f.gap < RANGE + .3 && o.free && R() < .34 + .22 * x) { f.blk = true; f.blkT = 1; this.hold = .16 + R() * .3; this.wait = this.hold; return; } // ตั้งการ์ดรอจังหวะสวน
+    const r = R(); if (r < .10 && f.gap < 2) { f.cmd('back'); this.wait = .12; return; } if (r < .18 && f.gap > 1.7) { f.cmd('jump'); return; } if (f.gap < RANGE && r < .34) { f.cmd(r < .25 ? 'low' : 'launch'); return; } if (r < .42 && f.gap < 1.45) { f.cmd('fwd'); return; } f.cmd('light');
   }
 }
 class Fight {
