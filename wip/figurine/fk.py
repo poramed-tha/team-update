@@ -119,6 +119,7 @@ class Fig:
             if 'post' in q:
                 c0=C[k].copy();C[k]=q['post'](p[k],nn[k],C[k])
                 if 'col' in q:g0=(c0[:,2]>c0[:,0]*1.55)&(c0[:,1]>c0[:,0]*1.15)&(c0[:,2]>c0[:,1]);HT[k]+=g0*np.clip(C[k].sum(1)/np.maximum(c0.sum(1),1)-1,-.55,.30)*q.get('dep',.0075)*dens
+            if 'ht' in q:HT[k]+=q['ht'](p[k])*dens
             if 'ovr' in q:m,cc=q['ovr'](p[k],nn[k]);C[k]=C[k]*(1-m[:,None])+np.asarray(cc,np.float32)*m[:,None]
         s.v,s.f,s.uv,s.nm,s.w,s.pid=v,f2,uv,n,w,pid;T=np.zeros((X,X,3),np.float32);T[M]=C.clip(0,255);m8=(~M).astype(np.uint8);_,lab=cv2.distanceTransformWithLabels(m8,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);yy,xx=np.where(M);L=np.zeros((lab.max()+1,2),int);L[lab[yy,xx]]=np.c_[yy,xx];G=L[lab];T=T[G[...,0],G[...,1]];h=np.zeros((X,X),np.float32);h[M]=HT;h=cv2.GaussianBlur(h[G[...,0],G[...,1]],(0,0),.9);cv=h-cv2.GaussianBlur(h,(0,0),4.);T=T*(1+np.clip(cv*.085,-.32,.16))[...,None];s.H=np.clip(128+h*12,0,255).astype(np.uint8);s.T=T.clip(0,255).astype(np.uint8);return s
     def show(s,fn,gs=(0,-45,-90,180,135,90),Sz=900,box=None):

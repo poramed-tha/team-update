@@ -166,6 +166,7 @@ def buildhero(id_,CH,SM,rest=1.0,inst=(),out=None,old=None,shift=None,pr=None,ex
     for p in hl.Q+hl.P:
         k=dict(p['k']);f=k.get('post')
         if f:k['post']=(lambda f:lambda a,n,C:f(a*U,n,C))(f)
+        if k.get('ht'):k['ht']=(lambda f:lambda a:f(a*U)/U)(k['ht'])
         if 'uvs' not in k:k['uvs']=1.
         W=p['W'];fig.add(p['name'],p['V']/U,p['F'],np.pad(W,((0,0),(0,NB-W.shape[1]))),**k)
     print(sorted([(len(p['F']),p['n']) for p in fig.P])[::-1][:22],sum(len(p['F']) for p in fig.P));fig.bake(2048);names=[q['n'] for q in fig.P]
@@ -178,4 +179,4 @@ def buildhero(id_,CH,SM,rest=1.0,inst=(),out=None,old=None,shift=None,pr=None,ex
         fig.v,fig.nm,fig.uv,fig.w,fig.pid,fig.f=np.vstack(VV),np.vstack(NN),np.vstack(UU),np.vstack(WW),np.concatenate(PP),np.vstack(FF);print('inst',len(fig.v),len(fig.f))
     fig.CH=[[a,(np.array(p)/U).tolist(),sd,hw/U] for a,p,sd,hw in CH];fig.J={k:p/U for k,p in J.items()}
     rig=dict(b=[M_(hl.JP).tolist()]+[M_(hl.EC*[s,1,1]).tolist() for s in(-1,1)]*2,up=78.,cl=float(np.degrees(np.arctan2(hl.MH-.1,hl.LV)))*1.05,r=rest)
-    fig.save(id_,U,dict(e=[[9,9,1,1],[9,9,1,1]],m=[9,9,1,1],s=[1,1,1],l=[1,1,1],c=8,z=9,pr=pr or D['fc']['pr']),extra=dict(wpn=D['wpn'],gp=D.get('gp'),rig=rig,**(extra or {})))
+    fig.save(id_,U,dict(e=[[9,9,1,1],[9,9,1,1]],m=[9,9,1,1],s=[1,1,1],l=[1,1,1],c=8,z=9,pr=pr or D['fc']['pr']),extra=dict(**({'props':D['props']} if 'props' in D else {}),wpn=D['wpn'],gp=D.get('gp'),rig=rig,**(extra or {})))
