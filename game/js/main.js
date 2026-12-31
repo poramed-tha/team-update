@@ -134,7 +134,11 @@ function trial(me) {
 }
 function train(me) {
   battle({ train: 1, arena: 'garden', label: 'ลานฝึก', a: { id: me, lv: lvOf(me), pow: 300 }, b: { id: me === 'krai' ? 'sud' : 'krai', lv: lvOf(me), shadow: 1, nm: 'หุ่นฝึก' }, ai: 0, done() {} });
-  const d = document.createElement('div'); d.className = 'tut drill'; d.innerHTML = `<b>ฝึกได้ไม่จำกัด</b> เบา 3 แล้วหนัก = ฟาดปิดท้าย  |  กันค้าง + หนัก = งัดลอย  |  พุ่งประชิด = จับทุ่ม  |  พิเศษ = ไม้ตาย<span class="dr"><button class="btn b s" data-g="res">ฝึกต้านท่าไม้ตาย</button><button class="btn b s" data-g="tug">ปะทะพลัง: รัวปุ่ม</button><button class="btn b s" data-g="seq">ปะทะพลัง: กดตรา</button></span>`; ui.append(d); on('.drill [data-g]', e => { if (fight && fight.on) fight.demo(e.target.dataset.g); });
+  // คำแนะนำอยู่ในหน้าต่างที่กดเปิดเอง ไม่วางทับสนามฝึก
+  const m = document.createElement('button'); m.id = 'dm'; m.className = 'dm'; m.textContent = 'วิธีฝึก'; ui.append(m);
+  m.addEventListener('click', () => { if (!fight || paused || fight.duel || fight.cine) return; paused = true; const d = document.createElement('div'), shut = () => { d.remove(); paused = false; };
+    d.innerHTML = `<div class="dim"></div><div class="box drb"><h2>ลานฝึก</h2><dl>${[['เบา 3 ครั้ง แล้วหนัก', 'ฟาดปิดท้าย'], ['ป้องกันค้าง + หนัก', 'งัดลอย'], ['พุ่งเข้าประชิด', 'จับทุ่ม'], ['ปุ่ม 1 2 3', 'สกิล (3 = ท่าไม้ตาย)']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p>ฝึกมินิเกม</p><div class="dr"><button class="btn b s" data-g="res">ต้านท่าไม้ตาย</button><button class="btn b s" data-g="tug">รัวปุ่ม</button><button class="btn b s" data-g="seq">กดตรา</button></div><button class="btn" data-c>ฝึกต่อ</button></div>`; ui.append(d);
+    on('.drb [data-c]', shut); on('.drb [data-g]', e => { shut(); if (fight && fight.on) fight.demo(e.dataset.g); }); });
 }
 function tower(me) {
   let fl = 1, hp = 0, pow = 0, sum = 0; const ks = Object.keys(ARENAS); const go = () => { const gift = TOWER_GIFT[fl], pick = gift || HEROES[(fl * 7 + Math.random() * 10 | 0) % HEROES.length].id; battle({ taunt: fl === 1 || !!gift, arena: ks[(fl * 3) % ks.length], a: { id: me, lv: lvOf(me), hp, pow }, b: { id: pick, lv: Math.min(20, 1 + Math.floor(fl * 1.1)), shadow: !gift, hpK: .55 + Math.min(.45, fl * .04), atkK: .75 }, ai: Math.min(.85, .2 + fl * .06), label: 'ชั้น ' + fl, done: (win, F) => {
