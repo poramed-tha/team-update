@@ -1,0 +1,7 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/voice/*
+  Cache-Control: public, max-age=86400
+/music/*
+  Cache-Control: public, max-age=604800
