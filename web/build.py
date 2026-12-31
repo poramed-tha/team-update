@@ -12,6 +12,7 @@ head = f'''<meta name="description" content="{D}">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website"><meta property="og:title" content="ปิดงบอลเวง"><meta property="og:description" content="{D}"><meta property="og:image" content="{url}og.jpg"><meta name="twitter:card" content="summary_large_image">
 '''
+if url: head += f'<meta property="og:url" content="{url}"><link rel="canonical" href="{url}">\n'
 p = out / 'index.html'; s = p.read_text(); s = re.sub(r'<meta name="claude:search"[^>]*>\n', '', s); p.write_text(s.replace('</head>', head + '</head>'))
 F = [f for f in out.rglob('*') if f.is_file()]; big = max(f.stat().st_size for f in F)
 print(len(F), 'ไฟล์', sum(f.stat().st_size for f in F) >> 20, 'MB ใหญ่สุด', round(big / 1048576, 1), 'MB'); assert big < 25 << 20
