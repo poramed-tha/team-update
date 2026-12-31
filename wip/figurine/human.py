@@ -179,4 +179,4 @@ def buildhero(id_,CH,SM,rest=1.0,inst=(),out=None,old=None,shift=None,pr=None,ex
         fig.v,fig.nm,fig.uv,fig.w,fig.pid,fig.f=np.vstack(VV),np.vstack(NN),np.vstack(UU),np.vstack(WW),np.concatenate(PP),np.vstack(FF);print('inst',len(fig.v),len(fig.f))
     fig.CH=[[a,(np.array(p)/U).tolist(),sd,hw/U] for a,p,sd,hw in CH];fig.J={k:p/U for k,p in J.items()}
     rig=dict(b=[M_(hl.JP).tolist()]+[M_(hl.EC*[s,1,1]).tolist() for s in(-1,1)]*2,up=78.,cl=float(np.degrees(np.arctan2(hl.MH-.1,hl.LV)))*1.05,r=rest)
-    fig.save(id_,U,dict(e=[[9,9,1,1],[9,9,1,1]],m=[9,9,1,1],s=[1,1,1],l=[1,1,1],c=8,z=9,pr=pr or D['fc']['pr']),extra=dict(**({'props':D['props']} if 'props' in D else {}),wpn=D['wpn'],gp=D.get('gp'),rig=rig,**(extra or {})))
+    fig.save(id_,U,dict(e=[[9,9,1,1],[9,9,1,1]],m=[9,9,1,1],s=[1,1,1],l=[1,1,1],c=8,z=9,pr=pr or D['fc']['pr']),extra=dict(**({'props':D['props']} if 'props' in D else {}),wpn=D.get('wpn'),gp=D.get('gp'),rig=rig,**(extra or {})))

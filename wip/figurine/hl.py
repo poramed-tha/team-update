@@ -20,7 +20,7 @@ def _load(fn):
     exec(compile(ast.Module(o,[]),fn,'exec'),globals())
 _load('hbody.py');_load('hhead.py')
 def meshes(MS,cut,fn): # ปั้นหลายชิ้นขนานกัน เก็บผลไว้ถ้ารูปทรงไม่เปลี่ยน | MS: ชื่อ→(sdf เมตร, lo, hi, step, n)
-    s=open(fn).read();s=s[:s.index(cut)]+open('../rm/human.py').read().split('#CUT')[0]+(open('../rm/fem.py').read().split('#CUT')[0] if 'fem' in s else '');tag=os.path.basename(fn)[:-3];h=lambda i:'../rm/_g_%s_%s_%s.npz'%(tag,i,hashlib.md5(s.encode()).hexdigest()[:10])
+    s=open(fn).read();s=s[:s.index(cut)]+open('../rm/human.py').read().split('#CUT')[0]+''.join(open('../rm/%s.py'%m).read().split('#CUT')[0] for m in('fem','male') if m in s);tag=os.path.basename(fn)[:-3];h=lambda i:'../rm/_g_%s_%s_%s.npz'%(tag,i,hashlib.md5(s.encode()).hexdigest()[:10])
     if 'HP' in os.environ:
         for i in os.environ['HP'].split(','):
             f,a,b,st,n=MS[i];V,F=mesh(f,a,b,st,n);np.savez(h(i),V=V,F=F)
