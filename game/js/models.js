@@ -207,9 +207,48 @@ function bellyW(B, b) {
     const kp = sm - W[i * 4 + lo] || 1; for (let k = 0; k < 4; k++) W[i * 4 + k] = k === lo ? 0 : Math.round(W[i * 4 + k] / kp * sm * (1 - w)); S[i * 4 + lo] = b.o; let r = 0; for (let k = 0; k < 4; k++) if (k !== lo) r += W[i * 4 + k]; W[i * 4 + lo] = Math.max(0, sm - r);
   }
 }
+// รูปหน้าประจำตัว (ปรับโครงหัวทั้งชุดพร้อมผมและมงกุฎ จึงไม่มีรอยทะลุ)
+// j = กราม, c = แก้ม, e = ระดับตา, f = หน้าผากขึ้นไป (ตัวคูณความกว้าง), lo = ความยาวช่วงล่าง, up = ช่วงบน, n = จมูก, es = ขนาดตา, sl = หางตาเฉียง, ch = คางยื่น
+const SKULL = {
+  krai: { j: 1.24, c: 1.09, e: 1.02, f: 1.05, lo: 1.12, up: .86, n: 1.3, es: .90, sl: .05, ch: .012 },
+  sud: { j: 1.02, c: 1.18, e: 1.11, f: 1.10, lo: .87, up: 1, n: .86, es: 1.12, sl: 0, ch: -.004 },
+  phaen: { j: .78, c: .87, e: .94, f: .95, lo: 1.25, up: 1.06, n: 1.12, es: .92, sl: .20, ch: .006 },
+  aphai: { j: .76, c: .86, e: .92, f: .92, lo: 1.12, up: 1.13, n: .96, es: 1, sl: .02, ch: 0 },
+  lak: { j: .96, c: 1.06, e: 1.05, f: 1.03, lo: .93, up: .93, n: 1, es: 1.04, sl: .11, ch: .002 },
+  rama: { j: .86, c: .94, e: .96, f: .97, lo: 1.10, up: 1.04, n: 1.05, es: 1, sl: .05, ch: .003 },
+  suriya: { j: .88, c: .90, e: .97, f: 1.05, lo: 1.08, up: 1.16, n: 1.10, es: 1.02, sl: -.15, ch: 0 },
+  khao: { j: 1.18, c: 1.22, e: 1.09, f: 1.05, lo: .90, up: .90, n: 1.36, es: .88, sl: .02, ch: .006 },
+  sida: { j: .95, c: 1.10, e: 1.03, f: 1, lo: .89, up: 1, n: .88, es: 1.12, sl: 0, ch: 0 },
+  wan: { j: .74, c: .87, e: .95, f: .96, lo: 1.17, up: 1.02, n: .98, es: .96, sl: .19, ch: 0 },
+  kaew: { j: .90, c: .92, e: .97, f: 1, lo: 1.20, up: 1, n: 1.05, es: 1.06, sl: 0, ch: .008 },
+  narai: { j: .90, c: .95, e: .98, f: .98, lo: 1.05, up: 1.04, n: 1.04, es: .96, sl: .10, ch: 0 },
+  inda: { j: .88, c: .93, e: 1, f: 1.02, lo: 1.13, up: 1, n: 1.15, es: .93, sl: .14, ch: .010 },
+  ruesi: { j: .92, c: .92, e: .96, f: .97, lo: 1.08, up: 1.03, n: 1.2, es: .92, sl: -.06, ch: 0 },
+};
+SKULL.suriyax = SKULL.suriya;
+// โทนสีผมประจำตัว (คูณกับสีผมเดิม)
+const HAIRC = { krai: [1.22, .98, .80], phaen: [.62, .60, .70], aphai: [1.06, .92, .92], lak: [.75, .68, .62], suriya: [1.42, 1.2, .92], suriyax: [1.42, 1.2, .92], khao: [.85, .78, .72], rama: [.7, .72, .85], sida: [1.15, .92, .84], wan: [.72, .62, .75], kaew: [1.12, .95, .82] };
+function skull(d, V, N, SI, SW, S) {
+  const E = d.rig.b[1], ye = E[1], ex = Math.abs(E[0]) + .040, eZ = E[2] + .07, hm = (x, a, b, u, v) => { const t = c01((x - a) / (b - a)), k = t * t * (3 - 2 * t); return u + (v - u) * k; };
+  const W = y => y < -.055 ? hm(y, -.125, -.055, S.j, S.c) : y < .005 ? hm(y, -.055, .005, S.c, S.e) : hm(y, .005, .11, S.e, S.f);
+  const map = (p, w, o, eye) => { const x = p[0], y = p[1] - ye, z = p[2], fr = c01((z - .02) / .08), k = w * c01((y + .22) / .07); if (k <= 0) { o[0] = x; o[1] = p[1]; o[2] = z; return; }
+    const wx = W(y); let X = x * wx, Y = y < 0 ? y * S.lo : y * S.up, Z = z * (1 + (wx - 1) * .35);
+    // รอบดวงตาย่อขยายเท่ากันทุกแกนและหมุนเฉียง เปลือกตาจึงยังปิดสนิท
+    const sg = x < 0 ? -1 : 1, a0 = Math.abs(x) - ex, r2 = a0 * a0 + y * y, ge = eye ? 1 : Math.exp(-r2 * r2 / 6.5e-6) * fr, X0 = ex * W(0), cs = Math.cos(S.sl), sn = Math.sin(S.sl), Ze = eZ * (1 + (S.e - 1) * .35) + (z - eZ) * S.es; X += (sg * (X0 + (a0 * cs - y * sn) * S.es) - X) * ge; Y += ((y * cs + a0 * sn) * S.es - Y) * ge; Z += (Ze - Z) * ge;
+    const ny = Y + .043 * S.lo, gn = Math.exp(-(X * X) / .0011 - ny * ny / .0010) * fr; X *= 1 + (S.n - 1) * gn; Z += (S.n - 1) * gn * .050; // จมูก
+    const cy = Y + .108 * S.lo; Z += S.ch * Math.exp(-(X * X) / .0030 - cy * cy / .0010) * fr;
+    o[0] = x + (X - x) * k; o[1] = p[1] + (ye + Y - p[1]) * k; o[2] = z + (Z - z) * k; };
+  const h = .0015, a = [0, 0, 0], q = [0, 0, 0], J = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (let i = 0; i < V.length / 3; i++) {
+    const i3 = i * 3; if (V[i3 + 1] < ye - .22) continue; let b = 0, t = 0; for (let k = 0; k < 4; k++) { const w = SW[i * 4 + k], j = SI[i * 4 + k]; t += w; if (j < 4 || j > 4 && j < 19) b += w; } const w = t ? 1 - b / t : 0; if (w < .01) continue; const p = [V[i3], V[i3 + 1], V[i3 + 2]]; map(p, w, a);
+    for (let c = 0; c < 3; c++) { const v = p.slice(); v[c] += h; map(v, w, q); for (let r = 0; r < 3; r++) J[r][c] = (q[r] - a[r]) / h; }
+    const n0 = N[i3], n1 = N[i3 + 1], n2 = N[i3 + 2], [A, B, C] = J, cf = (r1, r2, c) => r1[(c + 1) % 3] * r2[(c + 2) % 3] - r1[(c + 2) % 3] * r2[(c + 1) % 3]; const m = [0, 0, 0]; [[B, C], [C, A], [A, B]].forEach(([r1, r2], r) => { m[r] = cf(r1, r2, 0) * n0 + cf(r1, r2, 1) * n1 + cf(r1, r2, 2) * n2; }); const l = 127 / (Math.hypot(...m) || 1);
+    V[i3] = a[0]; V[i3 + 1] = a[1]; V[i3 + 2] = a[2]; N[i3] = Math.round(m[0] * l); N[i3 + 1] = Math.round(m[1] * l); N[i3 + 2] = Math.round(m[2] * l);
+  }
+  for (const b of d.rig.b) { map(b, 1, a, b[0] !== 0); b[0] = a[0]; b[1] = a[1]; b[2] = a[2]; }
+}
 function hero3(id, d, geo, tex, x, xs) {
   const fh = window.CHAND !== 0 && FHAND[id]; if (fh) { x = { fh: 1, h: { N: { s: fh.s, c: fh.c }, F: { s: fh.s, c: fh.c } } }; d.gp = null; }
-  const [P, n, u, si, sw, ix] = unpack(geo), g = new T.BufferGeometry(), k = d.m / 32767, V = new Float32Array(P.length); for (let i = 0; i < P.length; i++) V[i] = P[i] * k;
+  const [P, n, u, si, sw, ix] = unpack(geo), g = new T.BufferGeometry(), k = d.m / 32767, V = new Float32Array(P.length); for (let i = 0; i < P.length; i++) V[i] = P[i] * k; { const S = window.SKULL0 ? 0 : SKULL[id.replace(/2$/, '')]; if (S && d.rig && d.fig) skull(d, V, n, si, sw, S); }
   const im = new Image(), t = new T.Texture(im); t.anisotropy = 8; t.flipY = false; let ready = new Promise(r => { im.onload = () => { t.needsUpdate = true; r(); }; im.onerror = r; }); im.src = tex;
   if (d.bm) { const bi = new Image(), bt = d.bt = new T.Texture(bi); bt.format = T.LuminanceFormat; bt.flipY = false; bt.anisotropy = 4; const r0 = ready, r1 = new Promise(r => { bi.onload = () => { bt.needsUpdate = true; r(); }; bi.onerror = r; }); bi.src = d.bm; d.bm = 1; ready = Promise.all([r0, r1]); } // แผนที่ความนูน
   if (d.fc && d.fc.bk) { const bi = new Image(), bt = d.fc.bt = new T.Texture(bi); bt.flipY = false; bt.generateMipmaps = false; bt.minFilter = T.LinearFilter; const r0 = ready, r1 = new Promise(r => { bi.onload = () => { bt.needsUpdate = true; r(); }; bi.onerror = r; }); bi.src = d.fc.bk; d.fc.bk = 1; ready = Promise.all([r0, r1]); } // เปลือกตาปิด
@@ -224,7 +263,7 @@ function hero3(id, d, geo, tex, x, xs) {
   const A = { P: V, N: n, U: u, SI: si, SW: sw, I: ix }, H0 = fh ? figHands(d, x, A, R, al, fh) : x ? addHands(d, x, A, R, al) : A, B = x && x.f ? addFeet(x, H0) : H0; if (belly) bellyW(B, belly);
   g.setAttribute('position', new T.BufferAttribute(B.P, 3)); g.setAttribute('normal', new T.BufferAttribute(B.N, 3, true)); g.setAttribute('uv', new T.BufferAttribute(B.U, 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(B.SI, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(B.SW, 4, true)); g.setIndex(new T.BufferAttribute(B.I, 1)); if (x) { g.setAttribute('aHo', new T.BufferAttribute(B.O, 4)); g.setAttribute('aHn', new T.BufferAttribute(B.D, 4, true)); g.setAttribute('aHc', new T.BufferAttribute(B.C, 4, true)); } else { const z = new T.BufferAttribute(new Uint8Array(B.P.length / 3 * 4), 4, true); for (const k of ['aHo', 'aHn', 'aHc']) g.setAttribute(k, z); }
   const L = (at('lN').distanceTo(at('kN')) + at('kN').distanceTo(at('fN')) + at('lF').distanceTo(at('kF')) + at('kF').distanceTo(at('fF'))) / 2; // ความยาวขา
-  HD[id] = { bt: d.bt, tex: [t, ...xt], ready, load, uX, x, bn: d.n, tall: d.h, g, R, tN, tF, al, inv, ch, rig, belly, sq: d.sq, cg: d.cg && new T.Vector3(...d.cg), L, dress: /^(sida|wan)/.test(id), fig: d.fig, wpn: d.wpn, props: d.props, gp: d.gp, fc: x && x.e ? { ...d.fc, e: x.e, s: x.s } : d.fc };
+  HD[id] = { hr: d.fig && HAIRC[id.replace(/2$/, '')], bt: d.bt, tex: [t, ...xt], ready, load, uX, x, bn: d.n, tall: d.h, g, R, tN, tF, al, inv, ch, rig, belly, sq: d.sq, cg: d.cg && new T.Vector3(...d.cg), L, dress: /^(sida|wan)/.test(id), fig: d.fig, wpn: d.wpn, props: d.props, gp: d.gp, fc: x && x.e ? { ...d.fc, e: x.e, s: x.s } : d.fc };
 }
 // ผิว: ลายนูนจากภาพ, ทองเงาวาว, แสงขอบตัว, ร่างเงา, ชุดสี 2
 const v4 = a => new T.Vector4(...a), v3 = a => new T.Vector3(...a);
@@ -258,12 +297,12 @@ let DTX = null; const detail = () => DTX || (DTX = (() => {
 const HAND_V = 'attribute vec4 aHo,aHn,aHc;uniform vec2 uHo;varying vec4 vHc;varying vec2 vHf;varying float vNz;\n';
 function heroMat(D, o = {}) {
   const X = D.x || {}, hc = k => new T.Vector3(...((X.h && X.h[k] || {}).c || [.6, .45, .35])), fr = X.fr || [99, 99, 1];
-  const u = { uF: { value: 0 }, uR: { value: new T.Color(o.shadow ? '#a03bff' : o.rim || '#ffffff') }, uK: { value: o.shadow ? 1.5 : .2 }, uSh: { value: o.shadow ? 1 : 0 }, uFg: { value: D.fig ? 1 : 0 }, uH: { value: o.alt ? 1 : 0 }, uGl: { value: o.glow || new T.Color(0, 0, 0) }, uAm: { value: o.amb || new T.Color('#fff') }, uX: D.uX, tB: { value: D.bt || null }, uB: { value: D.bt ? 1 : 0 }, tN: { value: D.tex[1] || null }, tM: { value: D.tex[2] || null }, tF: { value: (D.fc && D.fc.bt) || D.tex[3] || null }, uLi: { value: D.fc && D.fc.bt ? 1 : 0 }, tG: { value: D.tex[4] || null }, tD: { value: detail() }, uFr: { value: new T.Vector3(...(D.fc && D.fc.bw || fr)) }, uHN: { value: hc('N') }, uHF: { value: hc('F') }, uHo: { value: new T.Vector2() }, ...faceU(D, o) }, m = new T.MeshPhongMaterial({ map: D.tex[0], skinning: true, shininess: 38, specular: '#fff0cc', side: T.DoubleSide }); m.extensions = { derivatives: true }; m.userData.u = u; if (D.load) D.load();
+  const u = { uF: { value: 0 }, uR: { value: new T.Color(o.shadow ? '#a03bff' : o.rim || '#ffffff') }, uK: { value: o.shadow ? 1.5 : .2 }, uHr: { value: new T.Vector3(...(D.hr || [-1, 1, 1])) }, uSh: { value: o.shadow ? 1 : 0 }, uFg: { value: D.fig ? 1 : 0 }, uH: { value: o.alt ? 1 : 0 }, uGl: { value: o.glow || new T.Color(0, 0, 0) }, uAm: { value: o.amb || new T.Color('#fff') }, uX: D.uX, tB: { value: D.bt || null }, uB: { value: D.bt ? 1 : 0 }, tN: { value: D.tex[1] || null }, tM: { value: D.tex[2] || null }, tF: { value: (D.fc && D.fc.bt) || D.tex[3] || null }, uLi: { value: D.fc && D.fc.bt ? 1 : 0 }, tG: { value: D.tex[4] || null }, tD: { value: detail() }, uFr: { value: new T.Vector3(...(D.fc && D.fc.bw || fr)) }, uHN: { value: hc('N') }, uHF: { value: hc('F') }, uHo: { value: new T.Vector2() }, ...faceU(D, o) }, m = new T.MeshPhongMaterial({ map: D.tex[0], skinning: true, shininess: 38, specular: '#fff0cc', side: T.DoubleSide }); m.extensions = { derivatives: true }; m.userData.u = u; if (D.load) D.load();
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u); s.vertexShader = FACE_V + HAND_V + s.vertexShader.replace('#include <begin_vertex>', FACE_VB + `
 vNz=normal.z;vHf=vec2(aHo.w,0.);vHc=aHc;if(aHo.w>.5&&aHo.w<2.5){float k=aHo.w<1.5?uHo.x:uHo.y;transformed+=aHo.xyz*k;vHc.x=mix(aHc.x,aHn.w*2.,k);}`).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
 if(aHo.w>.5&&aHo.w<2.5)objectNormal=normalize(objectNormal+aHn.xyz*2.*(aHo.w<1.5?uHo.x:uHo.y));`);
-    s.fragmentShader = `uniform float uF,uK,uSh,uH;uniform vec3 uR,uGl,uAm,uHN,uHF;uniform sampler2D tN,tM,tG,tD;varying vec4 vHc;varying vec2 vHf;varying float vNz;uniform float uFg;vec3 gFg;float gGold,gSkin,gHair,gCloth,gAO,gFc,gEye,gLip,gHand,gNail;vec2 gDt;
+    s.fragmentShader = `uniform float uF,uK,uSh,uH;uniform vec3 uR,uGl,uAm,uHN,uHF,uHr;uniform sampler2D tN,tM,tG,tD;varying vec4 vHc;varying vec2 vHf;varying float vNz;uniform float uFg;vec3 gFg;float gGold,gSkin,gHair,gCloth,gAO,gFc,gEye,gLip,gHand,gNail;vec2 gDt;
 ` + FACE_F + s.fragmentShader
       .replace('#include <lights_phong_pars_fragment>', `#include <lights_phong_pars_fragment>
 // ผิว: แสงซึมใต้ผิว + เงามัน 2 ชั้น / ผม: ประกายตามแนวเส้น / ผ้า: ขอบนวล / ทอง: เงาคม
@@ -284,7 +323,7 @@ sp+=gCloth*(m.diffuseColor*.9+.05)*(pow(1.-nv,3.)*.5+pow(nh,12.)*.16);
 r.directSpecular+=sp*L.color*s*gAO;}
 #undef RE_Direct
 #define RE_Direct heroDirect`)
-      .replace('#include <map_fragment>', `vec4 mc=texture2D(map,vUv,-.4);vec3 c=mc.rgb;gHand=step(.5,vHf.x);if(gHand<.5&&mc.a<.4)discard;float cuf=step(2.5,vHf.x),X=uX*(1.-gHand);gEye=gLip=gNail=gFc=0.;gDt=vec2(0.);
+      .replace('#include <map_fragment>', `vec4 mc=texture2D(map,vUv,-.4);vec3 c=mc.rgb;if(uHr.x>=0.&&vR.y>1.04&&vHf.x<.5){float hm=max(c.r,max(c.g,c.b)),hn=min(c.r,min(c.g,c.b));c*=mix(vec3(1.),uHr,(1.-smoothstep(.30,.52,hm))*(1.-smoothstep(.20,.34,hm-hn)));}gHand=step(.5,vHf.x);if(gHand<.5&&mc.a<.4)discard;float cuf=step(2.5,vHf.x),X=uX*(1.-gHand);gEye=gLip=gNail=gFc=0.;gDt=vec2(0.);
 vec4 fx=vec4(0.);if(gHand<.5){vec2 fq=vec2((vR.x-uFr.x)/uFr.z+.5,.5-(vR.y-uFr.y)/uFr.z);if(X>.5&&vNz>-.05&&fq.x>0.&&fq.x<1.&&fq.y>0.&&fq.y<1.&&vR.z>uFz.x){float k=texture2D(tG,fq).r*smoothstep(-.05,.25,vNz);c=mix(c,texture2D(tF,fq,-.5).rgb,k);fx.x=k;gFc=k;}c=face(c);if(uDt>0.)c=hurt(c);
 if(fx.x>.3){vec2 q1=(vR.xy-uE1.xy)/uE1.zw,q2=(vR.xy-uE2.xy)/uE2.zw,q3=(vR.xy-uMm.xy)/vec2(uMm.z,max(uMm.w,uMm.z*.28));vec2 qe=dot(q1,q1)<dot(q2,q2)?q1:q2;gEye=(1.-smoothstep(.35,.6,dot(qe,qe)))*smoothstep(-.55,-.15,qe.y)*(1.-smoothstep(.2,.5,uBk));gLip=(1.-smoothstep(.6,1.,dot(q3,q3)))*uFz.z;}}
 {float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),d=mx-mn,sa=d/(mx+.001),h=(c.g-c.b)/(d+.001),w=step(c.g,c.r)*step(c.b,c.g),l=dot(c,vec3(.3,.59,.11)),au=w*smoothstep(.5,.68,sa)*smoothstep(.4,.55,h)*smoothstep(.3,.55,mx);{vec3 cb=texture2D(map,vUv,2.).rgb;float bx=max(cb.r,max(cb.g,cb.b)),bn=min(cb.r,min(cb.g,cb.b)),bh=(cb.g-cb.b)/(bx-bn+.001);au*=smoothstep(.42,.6,(bx-bn)/(bx+.001))*smoothstep(.34,.5,bh);}
