@@ -1,15 +1,15 @@
 {
 // ---------- ปุ่มสนับสนุนค่าขนมเด็กอ้วน ----------
-// ตั้งค่าที่นี่: pp = เบอร์มือถือ 10 หลัก หรือเลขผู้เสียภาษี 13 หลักที่ผูกพร้อมเพย์, name = ชื่อบัญชีที่ผู้จ่ายจะเห็น
-// ค่าในไฟล์นี้คนที่เปิดเกมมองเห็นได้ทุกคน
-const TIP = { pp: '', name: '', amt: [20, 50, 100] };
+// ข้อมูลรับเงินอยู่ในไฟล์ pay.js (ไม่เก็บใน git เพราะคลังโค้ดเป็นสาธารณะ) ไม่มีไฟล์นี้คิวอาร์จะไม่ขึ้น
+// globalThis.PAY = { pp: 'เบอร์มือถือ 10 หลัก / เลขผู้เสียภาษี 13 หลัก / วอลเล็ต 15 หลัก', name: 'ชื่อบัญชี' };
+const TIP = { pp: '', name: '', amt: [20, 50, 100], ...globalThis.PAY };
 const { $, sfx } = UX, esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const KID = { ...LOOK.hero_m, hair: 'messy', hc: '#2b1a17', fs: 'chubby', es: 'round', bs: 'belly', bw: 1.32, bh: .9, top: 'tee', tc: '#ff9a3d', ac: '#ffffff', bt: 'shorts', bc: '#1d3a8a', glasses: 0, cap: 0, band: 0, phones: 0 };
 // QR พร้อมเพย์ตามรูปแบบ EMVCo: แท็ก + ความยาว + ค่า แล้วปิดด้วย CRC-16
 const tv = (t, v) => t + String(v.length).padStart(2, '0') + v;
 function ppCode(id, amt) {
-  const d = id.replace(/\D/g, ''), a = d.length === 10 && d[0] === '0' ? tv('01', '0066' + d.slice(1)) : d.length === 13 ? tv('02', d) : ''; if (!a) return '';
-  const s = tv('00', '01') + tv('01', amt ? '12' : '11') + tv('29', tv('00', 'A000000677010111') + a) + tv('58', 'TH') + tv('53', '764') + (amt ? tv('54', amt.toFixed(2)) : '') + '6304';
+  const d = id.replace(/\D/g, ''), a = d.length === 10 && d[0] === '0' ? tv('01', '0066' + d.slice(1)) : d.length === 13 ? tv('02', d) : d.length === 15 ? tv('03', d) : ''; if (!a) return '';
+  const s = tv('00', '01') + tv('01', amt ? '12' : '11') + tv('29', tv('00', 'A000000677010111') + a) + tv('53', '764') + (amt ? tv('54', amt.toFixed(2)) : '') + tv('58', 'TH') + '6304';
   let c = 0xffff; for (const ch of s) { c ^= ch.charCodeAt(0) << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? (c << 1 ^ 0x1021) & 0xffff : c << 1 & 0xffff; } return s + c.toString(16).toUpperCase().padStart(4, '0');
 }
 const BAG = [['#e5383b', '#ffcf33'], ['#2a9d8f', '#fff1dd'], ['#ff9a3d', '#e5383b'], ['#3f79d9', '#ffcf33'], ['#8a5fa8', '#ffd9e6'], ['#f28ab2', '#ffffff']];
