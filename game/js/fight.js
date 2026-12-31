@@ -63,7 +63,7 @@ class Fighter {
     if (this.inv > 0 && !o.sure) { if (!this.evT && this.st !== 'fall') { this.evT = .5; F.emit('word', { f: this, w: 'หลบได้!', c: '#fff' }); this.power(12); if (this.h.id === 'sud') this.crit = 1; } return false; }
     let d = a.atk * mul * (.94 + F.rng() * .12); const A = CLASSES[a.h.cls], B = CLASSES[this.h.cls];
     if (A.beats === this.h.cls) d *= 1.15; else if (B.beats === a.h.cls) d *= .9;
-    if (a.stat.fury) d *= 1.25; if (a.h.id === 'phaen' && a.hp < a.max * .3) d *= 1.3; if (a.h.id === 'hanu') d *= 1 + Math.min(.5, a.combo * .05); if (this.h.id === 'rama') d *= .88; if (this.stat.armor) d *= .7;
+    if (a.stat.fury) d *= 1.25; if (a.h.id === 'phaen' && a.hp < a.max * .3) d *= 1.3; if (a.h.id === 'hanu') d *= 1 + Math.min(.5, a.combo * .05); if (this.h.id === 'rama') d *= .88; if (this.h.id === 'narai') d *= .9; if (a.h.id === 'sukrip' && a.hp < a.max * .4) d *= 1.2; if (this.stat.armor) d *= .7;
     let crit = false; if (a.crit) { d *= 2; a.crit = 0; crit = true; } else if (F.rng() < (a.h.id === 'lak' ? .25 : .08)) { d *= 1.5; crit = true; }
     const guard = this.blk && (this.st === 'block' || this.st === 'idle' || this.st === 'bstun') && !o.sure;
     if (guard && o.kind === 'light' && this.blkT < .2) { a.set('stun', { dur: 1.15 }); a.chain = 0; this.power(25); if (this.h.id === 'sud') this.crit = 1; F.emit('word', { f: this, w: 'ปัดป้อง!', c: '#7ff4ff' }); FX.star(p, '#7ff4ff', 1.6); FX.ring(p, '#7ff4ff', 1.6, 0, .3); this.sfx('parry'); F.stop = .12; return false; }
@@ -72,7 +72,7 @@ class Fighter {
     if (this.st === 'air') d *= Math.max(.5, .9 - this.jug * .1); d = Math.round(d); a.hits++; a.combo++; a.cT = 1.5; a.best = Math.max(a.best, a.combo); this.combo = 0; this.damage(d, a); this.safe = 0; F.emit('num', { f: this, n: d, crit, combo: a.combo, by: a });
     a.power(o.kind === 'sp' ? 0 : o.kind === 'heavy' ? 20 : 11); this.power(o.kind === 'sp' ? 4 : 8); this.m.flash = .62; this.hv = a.an && (a.an.lim === 'kN' || o.low) ? 'hit2' : a.hits % 2 ? 'hit' : 'hit3'; if (this.dead || o.end || o.kind === 'heavy' || o.kind === 'launch') F.emit('voice', { f: this, k: this.dead ? 'k' : 'h' }); const big = o.end || o.kind === 'heavy' || o.kind === 'launch';
     FX.star(p, a.h.fx, big ? 1.9 : 1.1); FX.impact(p, a.h.fx, a.dir, big); FX.burst(p, a.h.fx, big ? 26 : 12, big ? 7 : 4.5); FX.spark(p, a.h.el, a.h.fx, big ? 9 : 4, big ? 1.4 : 1); a.sfx(big ? 'heavy' : 'hit', { foot: a.st === 'atk' && a.an && a.an.lim === 'kN' }); F.stop = big ? .11 : .06; F.punch = big ? 1 : Math.max(F.punch || 0, .3); F.shake = Math.max(F.shake, big ? .55 : .18);
-    const r = F.rng(); if (a.h.id === 'aphai' && r < .28) this.give('chill'); if (a.h.id === 'phaen' && r < .18) this.give('bleed'); if (a.h.id === 'wan') { const s = Math.min(9, this.pow); this.pow -= s; a.power(s); } if (a.h.id === 'thot') a.heal(d * .08);
+    const r = F.rng(); if (a.h.id === 'aphai' && r < .28) this.give('chill'); if (a.h.id === 'phaen' && r < .18) this.give('bleed'); if (a.h.id === 'wan') { const s = Math.min(9, this.pow); this.pow -= s; a.power(s); } if (a.h.id === 'thot') a.heal(d * .08); if (a.h.id === 'suea') a.heal(d * .06); if (a.h.id === 'ngo' && r < .2) this.give('bleed'); if (a.h.id === 'chang' && a.combo % 6 === 0) { a.heal(a.max * .04); FX.float(a.m.world('ch'), 'star', '#ffd04a', 14, 2.4, .26, 1, 1.4); a.sfx('chime'); }
     if (a.h.id === 'krai' && a.hits % 5 === 0 && !this.dead) { FX.wave(this.x, a.dir, '#5cc8ff', 4, 1.5); this.damage(a.atk * .55, a); F.emit('num', { f: this, n: Math.round(a.atk * .55) }); this.sfx('splash'); }
     if (this.dead) return true;
     if (this.h.id === 'thot' && (this.st === 'charge' || (this.st === 'atk' && this.kind === 'heavy')) && o.kind !== 'sp') return true;
@@ -114,7 +114,7 @@ class Fighter {
       let dot = 0; for (const k in this.stat) { if ((this.stat[k] -= dt) <= 0) delete this.stat[k]; else if (STATUS[k].dot) dot += STATUS[k].dot * (1 + .08 * (f.lv - 1)); }
       if (dot) { this.dotT -= dt; if (this.dotT <= 0) { this.dotT = .5; const d = Math.round(dot / 2); this.damage(d, f); F.emit('num', { f: this, n: d, dot: 1 }); const k = Object.keys(this.stat).find(k => STATUS[k].dot); if (k) FX.burst(this.m.world('ch'), STATUS[k].c, 7, 2.4, .2, 2); } }
       if (this.h.id === 'phip' && (this.shT -= dt) <= 0) { this.shT = 12; this.shield = 90 * (1 + .11 * (this.lv - 1)); F.emit('word', { f: this, w: 'ยันต์ลงดวง', c: '#6dff9a' }); FX.sigil(this.m.world('ch').setZ(.45), 'zodiac', '#6dff9a', .8, .8, 1); }
-      if (this.h.id === 'sida' && this.safe > 3) this.hp = Math.min(this.max, this.hp + this.max * .012 * dt); if (this.dead) return;
+      if (this.h.id === 'ruesi') this.power(2.2 * dt); if (this.h.id === 'sida' && this.safe > 3) this.hp = Math.min(this.max, this.hp + this.max * .012 * dt); if (this.dead) return;
     }
     if (this.buf && F.on && !this.dead && this.act(this.buf)) this.buf = null;
     let P = POSES.idle, k = 16; const S = this.st; if (this.tnt > 0) this.tnt -= dt;

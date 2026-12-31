@@ -4,7 +4,7 @@ const GEO = {
   s: new T.SphereGeometry(1, 20, 14), b: new T.BoxGeometry(1, 1, 1), c: new T.ConeGeometry(1, 1, 14), y: new T.CylinderGeometry(1, 1, 1, 16),
   o: new T.OctahedronGeometry(1), t: new T.TorusGeometry(1, .16, 8, 28), d: new T.DodecahedronGeometry(1), p: new T.PlaneGeometry(1, 1, 12, 16),
 };
-const SIZE = { krai: 1, sud: .88, phaen: 1.02, wan: .95, aphai: 1.01, hanu: 1.06, lak: 1, sida: .95, phip: 1.06, rama: 1.03, inda: 1.05, thot: 1.22 };
+const SIZE = { krai: 1, sud: .88, phaen: 1.02, wan: .95, aphai: 1.01, hanu: 1.06, lak: 1, sida: .95, phip: 1.06, rama: 1.03, inda: 1.05, thot: 1.22, chang: 1.02, ngo: .94, sukrip: 1.06, suea: 1.12, ruesi: 1, narai: 1.05 };
 const c01 = x => Math.min(1, Math.max(0, x)), ez = x => x * x * (3 - 2 * x);
 /* ---------- ท่าทาง ----------
  A(เวลารวม, เวลาที่โดน, ส่วนที่ใช้ตี, { c คลิป, w อาวุธชี้ตามแขนแค่ไหนตอนง้าง→ตอนโดน (0 = ตั้งตามนิ้วโป้ง, 1 = พุ่งตรงตามแขน), s ตัวคูณความเร็วคลิปสูงสุด }) */
@@ -41,6 +41,7 @@ const STYLE = {
   krai: { idle: 'idle_kar', stand: 'stand_strong', win: 'win_strong', walk: 'walk_strong' }, sud: { idle: 'idle_guard', stand: 'stand', win: 'win' }, phaen: { idle: 'idle_ready', stand: 'stand', win: 'win' }, wan: { idle: 'idle_lady', stand: 'stand_lady', win: 'win_lady', walk: 'walk_lady' },
   aphai: { idle: 'idle_guard', stand: 'stand', win: 'win' }, hanu: { idle: 'idle_ready', stand: 'idle_ready', win: 'win' }, lak: { idle: 'idle_guard', stand: 'stand_strong', win: 'win' }, sida: { idle: 'idle_lady', stand: 'stand_lady', win: 'win_lady', walk: 'walk_lady' },
   phip: { idle: 'idle_kar', stand: 'stand_strong', win: 'win_genie', walk: 'walk_strong' }, rama: { idle: 'idle_guard', stand: 'stand_strong', win: 'win' }, inda: { idle: 'idle_guard', stand: 'stand_strong', win: 'win_strong' }, thot: { idle: 'idle_ready', stand: 'stand_strong', win: 'win_strong', walk: 'walk_strong' },
+  chang: { idle: 'idle_kar', stand: 'stand_strong', win: 'win_strong', walk: 'walk_strong' }, ngo: { idle: 'idle_guard', stand: 'stand', win: 'win' }, sukrip: { idle: 'idle_ready', stand: 'stand_strong', win: 'win_strong', walk: 'walk_strong' }, suea: { idle: 'idle_guard', stand: 'stand_strong', win: 'win_genie', walk: 'walk_strong' }, ruesi: { idle: 'idle_guard', stand: 'stand', win: 'win_genie' }, narai: { idle: 'idle_guard', stand: 'stand_strong', win: 'win' },
 };
 // ท่า → [คลิป, ความเร็ว, เวลาผสมท่า(วิ), เล่นครั้งเดียว?]
 const PCLIP = { block: ['block', 1, .09], dashF: ['run', 1.15, .1], dashB: ['back', 1.7, .1], walk: ['walk', 1, .2], jump: ['jump', 1, .1, 1], spinjump: ['spinjump', 1.25, .08, 1], fall: ['fall', 2.1, .09, 1], air: ['ko', 1.35, .1, 1], down: ['down', 1, .14], getup: ['getup', 5.5, .16, 1], stun: ['stun', 1, .2], cast: ['cast', 1, .1], power: ['power', 1, .14], raise: ['raise', 1, .12], flute: ['flute', 1, .16], draw: ['draw', 1, .14], hit: ['*', 1, .05], hit2: ['*', 1, .05], hit3: ['*', 1, .05] };
@@ -74,6 +75,12 @@ function addHands(d, x, A, R, al) {
 }
 // มือชิบิ 5 นิ้วของตัวละครแบบใหม่: ตัดก้อนมือเดิมที่ขอบกำไล แล้วต่อมือที่กำ/แบได้ (s ขนาด, t จุดตัดตามแนวแขน, c สีผิว, X แขนเสริม [ข้อมือ, ทิศ, ขนาด, แบบ])
 const FHAND = {
+  narai2: { s: 1.32, nc: 1, xr: [.0300, .0305], c: [.49, .70, 1.0], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459], X: [[-.470, 1.135, -.070, -.426, .891, .152, .98, 1], [.470, 1.135, -.070, .426, .891, .152, .98, 0]] },
+  ruesi2: { s: 1.34, nc: 1, c: [.96, .715, .57], N: [-0.4008, 0.5907, 0.0393, 0.0385, 0.0395, -0.3972, -0.8842, 0.2459], F: [0.4008, 0.5907, 0.0393, 0.0385, 0.0395, 0.3972, -0.8842, 0.2459] },
+  chang2: { s: 1.6, nc: 1, c: [1.0, .755, .595], N: [-0.4607, 0.6026, 0.0492, 0.0470, 0.0480, -0.4262, -0.8619, 0.2747], F: [0.4607, 0.6026, 0.0492, 0.0470, 0.0480, 0.4262, -0.8619, 0.2747] },
+  suea2: { s: 1.58, nc: 1, c: [.375, .675, .63], N: [-0.4507, 0.5986, 0.0442, 0.0455, 0.0465, -0.4320, -0.8641, 0.2583], F: [0.4507, 0.5986, 0.0442, 0.0455, 0.0465, 0.4320, -0.8641, 0.2583] },
+  sukrip2: { s: 1.42, nc: 1, c: [.985, .74, .60], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459] },
+  ngo2: { s: 1.34, nc: 1, c: [.60, .36, .235], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459] },
   phip2: { s: 1.46, nc: 1, c: [0.294, 0.612, 0.4], N: [-0.4288, 0.5903, 0.0425, 0.0410, 0.0420, -0.4180, -0.8731, 0.2508], F: [0.4288, 0.5903, 0.0425, 0.0410, 0.0420, 0.4180, -0.8731, 0.2508] },
   sida2: { s: 1.12, nc: 1, c: [1.036, 0.881, 0.767], N: [-0.3128, 0.6102, 0.0385, 0.0300, 0.0310, -0.3759, -0.8940, 0.2438], F: [0.3128, 0.6102, 0.0385, 0.0300, 0.0310, 0.3759, -0.8940, 0.2438] },
   wan2: { s: 1.12, nc: 1, c: [1.032, 0.856, 0.734], N: [-0.3128, 0.6102, 0.0385, 0.0300, 0.0310, -0.3759, -0.8940, 0.2438], F: [0.3128, 0.6102, 0.0385, 0.0300, 0.0310, 0.3759, -0.8940, 0.2438] },

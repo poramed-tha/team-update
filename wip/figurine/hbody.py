@@ -199,6 +199,8 @@ p=proj([(0,.905,.12)],sk,.003)[0];gem(p,A3(0,.05,1),.046,.022,wtorso,'gem')
 bz=.012;putring('belt',(0,.640,bz),(0,1,0),.1500,.1190,.022,.0100,lambda V,q:B(len(V),hips=1.),22,both=False,sg=96,e=A3(1,0,0))
 gem(A3(0,.638,bz+.128),A3(0,.02,1),.054,.022,lambda V:B(len(V),hips=1.),'buckle')
 RIM=.0045
+LAY={} # ดันชั้นนอกให้พ้นชั้นใน
+PETS={}
 def petal(n,t0,t1,L,y0,a0,b0,fl,kind,tip=.5,th=.0065,sh=0.,nu=32,nv=15): # ชายผ้าโค้งรอบสะโพก ปลายแหลม ขอบทอง
     V=[];Q=[]
     for sgn in(1,-1):
@@ -206,12 +208,13 @@ def petal(n,t0,t1,L,y0,a0,b0,fl,kind,tip=.5,th=.0065,sh=0.,nu=32,nv=15): # ช�
             v=j/(nv-1)
             for i in range(nu):
                 u=i/(nu-1);an=np.radians(t0+(t1-t0)*u);k=1-abs((u-tip)/(tip if u<tip else 1-tip))**1.7;l=L*(.30+.70*k)*v;fr=np.sin(v*np.pi*.5);rm_=RIM*(sgn>0)*sm(.78,.83,v)*sm(1.0,.97,v);x=a0+fl*fr+sgn*th/2+rm_;z=b0+fl*.8*fr+sgn*th/2+rm_;e=1-min(1,(1-v)/.03,u/.02,(1-u)/.02);V.append((np.sin(an)*(x-sgn*th*.45*e),y0-l,bz+np.cos(an)*(z-sgn*th*.45*e)));Q.append((u,v))
+    PETS[n]=(t0,t1,L,y0,a0,b0,tip)
     F=[];o=nu*nv
     for j in range(nv-1):
         for i in range(nu-1):a=j*nu+i;b=a+1;c_=a+nu;d_=c_+1;F+=[(a,c_,b),(b,c_,d_),(a+o,b+o,c_+o),(b+o,d_+o,c_+o)]
     E=[i for i in range(nu)]+[j*nu+nu-1 for j in range(1,nv)]+[(nv-1)*nu+i for i in range(nu-2,-1,-1)]+[j*nu for j in range(nv-2,0,-1)]
     for a,b in zip(E,E[1:]+E[:1]):F+=[(a,b,a+o),(b,b+o,a+o)]
-    V=np.array(V);F=np.array(F);Q=np.array(Q);mg=(.010 if kind=='cream' else .019)+(.004 if 'A' in n else 0)+(.0105 if n[:2] in('rd','fl') or n[:3] in('puA','puD') else 0)
+    V=np.array(V);F=np.array(F);Q=np.array(Q);mg=(.010 if kind=='cream' else .019)+(.004 if 'A' in n else 0)+LAY.get(n[:2],0)+(.0105 if n[:2] in('rd','fl') or n[:3] in('puA','puD') else 0)
     M=(V[:o]+V[o:])/2;hf=(V[:o]-V[o:])/2;d0=nz((M-[0,0,bz])*[1,0,1]);r0=np.linalg.norm((M-[0,0,bz])*[1,0,1],axis=1).copy();r=r0.copy()
     for _ in range(40):
         X_=np.c_[d0[:,0]*r,M[:,1],bz+d0[:,2]*r];dd=pants(X_);r+=np.maximum(0,mg-dd)*.8
@@ -220,7 +223,7 @@ def petal(n,t0,t1,L,y0,a0,b0,fl,kind,tip=.5,th=.0065,sh=0.,nu=32,nv=15): # ช�
     G_[0]*=.55 if n[:2] in('rd','fl') else .35;G_[1]=np.maximum(G_[1]*.8,0);M=M+d0*G_.ravel()[:,None];V=np.vstack([M+hf,M-hf]);g=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);m=(F<o).all(1);d=V[F].mean(1)*[1,0,1]
     if np.einsum('ij,ij->i',g[m],d[m]).sum()<0:F=F[:,::-1]
     im=cloth_tex(kind);H_t,W_t=im.shape[:2];xy=np.c_[Q[:,0]*(W_t-1),Q[:,1]*(H_t-1)]
-    dd,ii=PT.query(V,k=6);ww=1/(dd+.01)**2;W=(PW[ii]*ww[...,None]).sum(1)/ww.sum(1)[:,None];top=sm(.12,.0,Q[:,1]);W=W*(1-top)[:,None]+B(len(V),hips=1.)*top[:,None];lo=np.r_[np.ones(o),np.full(o,.55)]
+    dd,ii=PT.query(V,k=6);ww=1/(dd+.01)**2;W=(PW[ii]*ww[...,None]).sum(1)/ww.sum(1)[:,None];top=sm(.12,.0,Q[:,1])*(1-LAY.get('nopin',0));W=W*(1-top)[:,None]+B(len(V),hips=1.)*top[:,None];lo=np.r_[np.ones(o),np.full(o,.55)]
     put(n,V,F,W,emb=.0042,src=(im,xy),tint=(1-lo,A3(20,16,50)),uvs=1.25)
 FBG=None
 def flame(im,cx,cy,s,c,up=1): # พุ่มข้าวบิณฑ์ + กนกม้วนสองข้าง

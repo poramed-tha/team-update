@@ -161,7 +161,7 @@ def quiver(c,ax,L,r,col,n=6,arr=True):
         for q in range(2):
             t=a+q*np.pi/2;d=e*np.cos(t)+g*np.sin(t);b=np.cross(d,ax);P=[(-1,0),(-1.1,.060),(-.6,.080),(.6,.080),(1.1,.060),(1,0)];v=np.array([o+ax*(l-.088+h)+d*x*.017+b*z*.0028 for z in(-1,1) for x,h in P]);f=[(0,1,2),(0,2,3),(0,3,4),(0,4,5)];f=f+[(a_+6,c_+6,b_+6) for a_,b_,c_ in f];v=np.vstack([v]);V.append(v);F.append(np.array(f)+m);m+=len(v);C.append(np.tile(A3(150,215,245),(len(v),1)))
     V=np.vstack(V);F=np.vstack(F);putp('arrows',V,F,b=BI['ch'],col=np.vstack(C),uvs=1.)
-def buildhero(id_,CH,SM,rest=1.0,inst=(),out=None,old=None,shift=None,pr=None,extra=None):
+def buildhero(id_,CH,SM,rest=1.0,inst=(),out=None,old=None,shift=None,pr=None,extra=None,warp=None):
     U=1.66/220;s=open('../rm/%s_old.js'%id_).read();i=s.index('{');D,_=json.JSONDecoder().raw_decode(s[i:]);fig=Fig({},1);NB=hl.NB
     for p in hl.Q+hl.P:
         k=dict(p['k']);f=k.get('post')
@@ -177,6 +177,10 @@ def buildhero(id_,CH,SM,rest=1.0,inst=(),out=None,old=None,shift=None,pr=None,ex
         VV,NN,UU,WW,PP,FF=[fig.v[ke]],[fig.nm[ke]],[fig.uv[ke]],[fig.w[ke]],[fig.pid[ke]],[mk[fig.f[~mf]]];o=ke.sum()
         for R3,k_,c_,t_ in TS:VV.append(((v0-c_)*k_@R3.T+t_)/U);NN.append(n0@R3.T);UU.append(u0);WW.append(w0);PP.append(p0);FF.append(f0+o);o+=len(ix)
         fig.v,fig.nm,fig.uv,fig.w,fig.pid,fig.f=np.vstack(VV),np.vstack(NN),np.vstack(UU),np.vstack(WW),np.concatenate(PP),np.vstack(FF);print('inst',len(fig.v),len(fig.f))
-    fig.CH=[[a,(np.array(p)/U).tolist(),sd,hw/U] for a,p,sd,hw in CH];fig.J={k:p/U for k,p in J.items()}
-    rig=dict(b=[M_(hl.JP).tolist()]+[M_(hl.EC*[s,1,1]).tolist() for s in(-1,1)]*2,up=78.,cl=float(np.degrees(np.arctan2(hl.MH-.1,hl.LV)))*1.05,r=rest)
+    G=warp or (lambda X,W:X) # ปรับสัดส่วนทั้งตัวหลังอบภาพผิว (ลายผ้าไม่เพี้ยน)
+    if warp:
+        X=fig.v*U;w_=fig.w;e_=1e-4;Jm=np.stack([(G(X+np.eye(3)[i]*e_,w_)-G(X-np.eye(3)[i]*e_,w_))/(2*e_) for i in range(3)],2);fig.nm=nz(np.einsum('nji,nj->ni',np.linalg.inv(Jm),fig.nm));fig.v=G(X,w_)/U
+    g1=lambda k,p:G(np.array(p,float)[None],np.eye(NB)[[hl.BI[k]]])[0]
+    fig.CH=[[a,np.array([g1('hips',q)/U for q in p]).tolist(),sd,hw/U] for a,p,sd,hw in CH];fig.J={k:(g1(k,p) if k in hl.BI else p)/U for k,p in J.items()}
+    rig=dict(b=[g1('hd',M_(hl.JP)).tolist()]+[g1('hd',M_(hl.EC*[s,1,1])).tolist() for s in(-1,1)]*2,up=78.,cl=float(np.degrees(np.arctan2(hl.MH-.1,hl.LV)))*1.05,r=rest)
     fig.save(id_,U,dict(e=[[9,9,1,1],[9,9,1,1]],m=[9,9,1,1],s=[1,1,1],l=[1,1,1],c=8,z=9,pr=pr or D['fc']['pr']),extra=dict(**({'props':D['props']} if 'props' in D else {}),wpn=D.get('wpn'),gp=D.get('gp'),rig=rig,**(extra or {})))
