@@ -1,0 +1,8 @@
+{
+  // เว็บเกมปิดงบอลเวง: https://pidngob.goodteam.workers.dev
+  "name": "pidngob",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "build": { "command": "rm -rf dist && python3 web/build.py dist https://pidngob.goodteam.workers.dev" },
+  "assets": { "directory": "./dist" }
+}
