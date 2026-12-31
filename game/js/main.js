@@ -9,7 +9,15 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(sv)); } catc
 // ---------- แบบตัวละคร: ใหม่ (ปั้น 3 มิติตามชีตล่าสุด) หรือคลาสสิก ----------
 const NEW = ['rama', 'hanu', 'thot', 'lak', 'sida', 'phip', 'phaen', 'wan'], skin = () => window.CLASSIC ? '' : '2'; window.CLASSIC = sv.skin === 'old';
 const loadJs = src => new Promise((r, j) => { const e = document.createElement('script'); e.src = src; e.onload = r; e.onerror = () => { e.remove(); j(); }; document.head.append(e); });
-const needSkin = () => Promise.all(NEW.filter(id => !HD[id + skin()]).map(id => loadJs(`heroes${skin()}/${id}.js`))).then(() => Promise.all(NEW.map(id => HD[id + skin()].ready)));
+// โหลดโมเดลทีละตัวเมื่อต้องใช้ (โหลดซ้ำเองหนึ่งครั้งถ้าเน็ตสะดุด)
+const hKey = id => NEW.includes(id) ? id + skin() : id, hOk = {}, hP = {}, hasHero = id => hOk[hKey(id)];
+const loadHero = id => { const k = hKey(id), src = `heroes${k === id ? '' : '2'}/${id}.js`; return hP[k] || (hP[k] = loadJs(src).catch(() => loadJs(src)).then(() => HD[k].ready).then(() => { hOk[k] = 1; }).catch(e => { delete hP[k]; throw e; })); };
+const needSkin = () => Promise.all(NEW.map(loadHero));
+// รอตัวละครที่ยังโหลดไม่เสร็จแล้วค่อยทำต่อ ถ้าพร้อมอยู่แล้วทำทันที
+function wait(ids, fn) {
+  const m = [...new Set(ids)].filter(id => id && !hasHero(id)); if (!m.length) return false; paused = true; let d = $('#wt'); if (!d) { d = document.createElement('div'); d.id = 'wt'; d.setAttribute('role', 'status'); document.body.append(d); }
+  const go = () => { d.onclick = null; d.innerHTML = '<p>กำลังเรียกตัวละครเข้าฉาก...</p>'; Promise.all(m.map(loadHero)).then(() => { d.remove(); paused = false; fn(); }, () => { d.innerHTML = '<p>โหลดไม่สำเร็จ แตะเพื่อลองใหม่</p>'; d.onclick = go; }); }; go(); return true;
+}
 function setSkin(old) { const was = window.CLASSIC; window.CLASSIC = old; return needSkin().then(() => { sv.skin = old ? 'old' : 'new'; save(); show([]); for (const k in pool) if (NEW.includes(k.replace(/^[~+]/, ''))) delete pool[k]; if (was !== old) for (const id of NEW) { const D = HD[id + (was ? '' : '2')]; if (D) { D.g.dispose(); D.tex.forEach(t => t.dispose()); } } }).catch(e => { window.CLASSIC = was; throw e; }); }
 const lvOf = id => sv.lv[id] || 1, cost = id => 80 + lvOf(id) * 70, MAXLV = 12; Snd.on = sv.snd;
 const starHTML = n => `<span class="st" aria-label="${n} ดาว">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
@@ -21,12 +29,12 @@ let bgKey = 'river'; function poster() { const c = $('#poster'), g = c.getContex
   const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(5,8,18,.55)'); q.addColorStop(.35, 'rgba(5,8,18,.12)'); q.addColorStop(1, 'rgba(5,8,18,.88)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }
 const backdrop = k => { if (k !== bgKey) { bgKey = k; poster(); } };
 // ความละเอียดจอ: เริ่มเต็มจอจริง (สูงสุด 3 เท่า) ถ้าเครื่องวาดไม่ทันค่อยลดทีละขั้น
-let prMax = 3, slowN = 0, frN = 0; function pace(d) { if (mode !== 'fight' || paused || d > .25) return; frN++; if (d > .024) slowN++; if (frN >= 90) { const now = Math.min(devicePixelRatio || 1, prMax); if (slowN > 45 && now > 1.5) { prMax = Math.max(1.5, now - .5); resize(); } frN = slowN = 0; } }
+let prMax = Math.min(3, (sv.pr || 3) + .5), slowN = 0, frN = 0, half = 0, odd = 0; function pace(d) { if (half) R.shadowMap.needsUpdate = !!(odd ^= 1); if (mode !== 'fight' || paused || d > .25) return; frN++; if (d > .024) slowN++; if (frN >= 90) { const now = Math.min(devicePixelRatio || 1, prMax); if (slowN > 45) { if (!half) { half = 1; R.shadowMap.autoUpdate = false; } else if (now > 1.5) { sv.pr = prMax = Math.max(1.5, now - .5); save(); resize(); } } frN = slowN = 0; } } // ขั้นแรกวาดเงาเฟรมเว้นเฟรม แล้วจึงลดความละเอียด
 function resize() { W = innerWidth; Hh = innerHeight; const pr = Math.min(devicePixelRatio || 1, prMax); R.setPixelRatio(pr); R.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix(); FX.uni.h.value = Hh * pr * 1.8; poster(); if (relayout) relayout(); }
 // จัดตัวละครบนฉากเมนู: x,y = ตำแหน่งเท้าบนจอ (0..1), h = ความสูงบนจอ
 // คืนหน่วยความจำภาพของตัวละครที่ไม่ได้ใช้ (เก็บ 5 ตัวล่าสุด) ภาพจะส่งกลับเข้าการ์ดจอเองเมื่อเรียกใช้
 const recent = []; function keep(ids) { for (const id of ids) { const i = recent.indexOf(id); if (i >= 0) recent.splice(i, 1); recent.unshift(id); } for (const id of recent.splice(Math.max(5, ids.length))) for (const k of [id, id + '2']) { const D = HD[k]; if (D) for (const t of [...D.tex, D.bt, D.fc && D.fc.bt]) t && t.dispose(); } }
-function show(list) { keep([...new Set(list.map(c => c.id))]); cast.forEach(c => stage.remove(c.m.root)); cast = list.map(c => { const q = c.shadow ? '~' : c.alt ? '+' : '', m = q ? (pool[q + c.id] || (pool[q + c.id] = new Model(c.id, { shadow: c.shadow, alt: c.alt }))) : model(c.id); m.mirror = c.x > .5; stage.add(m.root); if (c.fresh !== false) m.snap(POSES.dashF); return { p: POSES.stand, ...c, m }; }); placeCast(); }
+let showN = 0; function show(all) { const tk = ++showN, list = all.filter(c => hasHero(c.id)), ms = all.filter(c => !hasHero(c.id)); if (ms.length) Promise.all(ms.map(c => loadHero(c.id))).then(() => { if (tk === showN) show(all); }, () => {}); keep([...new Set(list.map(c => c.id))]); cast.forEach(c => stage.remove(c.m.root)); cast = list.map(c => { const q = c.shadow ? '~' : c.alt ? '+' : '', m = q ? (pool[q + c.id] || (pool[q + c.id] = new Model(c.id, { shadow: c.shadow, alt: c.alt }))) : model(c.id); m.mirror = c.x > .5; stage.add(m.root); if (c.fresh !== false) m.snap(POSES.dashF); return { p: POSES.stand, ...c, m }; }); placeCast(); }
 function placeCast() { const D = 14, vh = 2 * D * Math.tan(13 * D2R), vw = vh * W / Hh; for (const c of cast) { const k = c.h * vh / Math.max(2.35, c.m.tall * c.m.B.h); c.m.root.scale.setScalar(k * c.m.B.h); c.m.root.position.set((c.x - .5) * vw, (.5 - c.y) * vh, c.z || 0); c.m.root.rotation.y = c.ry !== undefined ? c.ry : (c.x > .5 ? -1 : 1) * .45; } }
 let relayout = null;
 function menuCam() { if (cam.fov !== 26) { cam.fov = 26; cam.updateProjectionMatrix(); } cam.position.set(0, 0, 14); cam.lookAt(0, 0, 0); }
@@ -78,6 +86,7 @@ const voGot = {}, vo = n => { if (voGot[n]) return; voGot[n] = 1; const s = docu
 const secs = t => .5 + t.replace(/<[^>]*>/g, '').length * .062; // เวลาพูดโดยประมาณ ใช้เมื่อปิดเสียง
 const GEST = ['command', 'beckon', 'command', 'roar', 'beckon', 'palm'];
 function talk(lines, arena, sc, done, key = '') {
+  if (wait(['krai', ...lines.map(l => l[0])], () => talk(lines, arena, sc, done, key))) return;
   let i = 0, lastX = 0; const sceneNow = sc || buildArena(arena), L = {}, ox = () => W < Hh ? .66 : 1.05, put = (id, x) => { for (const k in L) if (Math.sign(L[k].x) === Math.sign(x)) { sceneNow.remove(L[k].m.root); delete L[k]; } if (!id) return; const m = model(id); m.mirror = x > 0; m.root.scale.setScalar(m.B.h); m.root.position.set(x, 0, 0); m.root.rotation.y = x > 0 ? -.6 : .6; m.snap(POSES.dashF); sceneNow.add(m.root); L[id] = { m, x }; };
   let ended = 0; const fin = () => { if (ended) return; ended = 1; Snd.hush(); put(null, -1); put(null, 1); talking = null; done(sceneNow); }; const step = () => {
     if (i >= lines.length) return fin(); const [who, tx, ex = 0] = lines[i++]; if (tx === '__choice__') return choose(fin); if (who && !L[who]) { const x = i === 1 ? (who === 'krai' ? -ox() : ox()) : lastX ? -Math.sign(lastX) * ox() : ox(); if (i === 1 && who !== 'krai') put('krai', -ox()); put(who, x); } if (who) lastX = L[who].x; if (!who && i > 1) { put(null, -1); put(null, 1); lastX = 0; }
@@ -146,6 +155,7 @@ function result(win, F, o) {
 let hud = null, paused = false;
 const TUT = [['ลากจอยซ้ายเพื่อเดินเข้าหาคู่ต่อสู้', f => f.mv > 0 || f.best >= 3], ['แตะปุ่มโจมตีใหญ่รัว ๆ เพื่อต่อคอมโบ', f => f.best >= 3], ['กด "ป้องกัน" ค้างไว้เพื่อรับการโจมตี', f => f.blk], ['กด "ป้องกัน" ค้าง แล้วแตะ "หนัก" เพื่องัดให้ลอย', f => f.kind === 'launch'], ['กด "กระโดด" แล้วแตะโจมตีเพื่อเตะกลางอากาศ', f => f.kind === 'air'], ['เกจเต็มช่องแล้ว! แตะปุ่มสกิลที่สว่าง', f => f.st === 'sp']];
 function battle(o) {
+  if (wait([o.a.id, o.b.id], () => battle(o))) return;
   ui.classList.remove('done'); document.body.classList.remove('pre');
   if (fight) { fight.dispose(); fight = null; } relayout = null; show([]); fight = new Fight(o); keep([fight.a.h.id, fight.b.h.id]); for (const f of [fight.a, fight.b]) for (const t of f.m.D.tex) if (t) R.initTexture(t); scene = fight.scene; mode = 'fight'; paused = false; Snd.mood('fight'); $('#nums').innerHTML = ''; fight.done = o.done; fight.tut = !!o.tut; let tutI = 0;
   const side = (f, r) => `<div class="hp ${r} ${f.shadow ? 'shadow' : ''}" style="--c:${f.h.c}">${fc(f.h.id)}<div class="n">${f.nm} <small>${o.two ? (r ? '2P ' : '1P ') + `<span class="pips">${'●'.repeat(o.wins[r ? 1 : 0]) + '○'.repeat(2 - o.wins[r ? 1 : 0])}</span>` : 'Lv ' + f.lv}</small></div><div class="bar"><i class="lag"></i><i class="now"></i><i class="sh"></i></div><div class="pw"><u><i></i></u><u><i></i></u><u><i></i></u></div><div class="tags"></div></div>`;
@@ -239,7 +249,10 @@ function tick(raw) {
 }
 let last = 0; function loop(t) { requestAnimationFrame(loop); const d = (t - last) / 1000; last = t; if (!document.hidden) { tick(d); pace(d); } }
 // โหลดโมเดลและภาพเป็นไฟล์สคริปต์ (เปิดจากไฟล์ในเครื่องได้โดยไม่ต้องมีเซิร์ฟเวอร์)
-{ const list = ['art/depth.js', 'art/arenas.js', ...HEROES.map(h => NEW.includes(h.id) ? `heroes${skin()}/${h.id}.js` : `heroes/${h.id}.js`)]; let n = 0, bad = 0; const bar = $('#ld'), add = (src, again = 1) => new Promise(r => { const e = document.createElement('script'); e.src = src; e.onload = () => { n++; if (bar) bar.style.transform = `scaleX(${n / list.length})`; r(); }; e.onerror = () => { e.remove(); again ? add(src, 0).then(r) : (bad++, r()); }; document.head.append(e); });
-  Promise.all(list.map(x => add(x))).then(() => { if (bad) throw 0; return Promise.all([...HEROES.map(h => heroData(h.id).ready), ...Object.values(artImg).map(i => i.decode().catch(() => {}))]); }).then(() => { addEventListener('resize', resize); resize(); title(); requestAnimationFrame(loop); window.__ready = 1; }).catch(() => { $('.boot').innerHTML = 'โหลดตัวละครไม่ครบ ตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่'; }); }
+// เปิดหน้าแรกทันทีที่ตัวละครหน้าแรกพร้อม ตัวที่เหลือโหลดต่อเบื้องหลังทีละสองตัว
+{ const first = window.CLASSIC ? ['thot', 'hanu', 'rama', 'sida', 'krai'] : ['thot', 'hanu', 'rama', 'lak'], n = first.length + 2, bar = $('#ld'); let k = 0; const step = p => p.then(() => { k++; if (bar) bar.style.transform = `scaleX(${k / n})`; }), js = u => loadJs(u).catch(() => loadJs(u));
+  Promise.all([step(js('art/depth.js')), step(js('art/arenas.js')), ...first.map(id => step(loadHero(id)))]).then(() => Promise.all(Object.values(artImg).map(i => i.decode().catch(() => {})))).then(() => { addEventListener('resize', resize); resize(); title(); requestAnimationFrame(loop); window.__ready = 1;
+    const q = ['krai', sv.last, ...HEROES.map(h => h.id)].filter((id, i, a) => H[id] && a.indexOf(id) === i), run = () => { const id = q.shift(); return id ? loadHero(id).catch(() => {}).then(run) : 0; }; Promise.all([run(), run()]).then(() => { window.__all = 1; });
+  }).catch(() => { $('.boot').innerHTML = 'โหลดตัวละครไม่ครบ ตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่'; }); }
 window.__game = { R, talk, get talking() { return talking; }, get fight() { return fight; }, get sv() { return sv; }, set sv(v) { sv = v; }, battle, select, map, title, storyFight, unlocked, credits, talk, tower, tick, Fight };
 }

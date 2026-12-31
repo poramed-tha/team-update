@@ -1,0 +1,6 @@
+// เทียบโมเดลก่อน/หลังบีบ: ทุกจุดทุกสามเหลี่ยมต้องตรงกันทุกบิต
+const fs=require('fs'),c=require('crypto');const s=fs.readFileSync(__dirname+'/gt/js/models.js','utf8'),a=s.indexOf('const inflate'),b=s.indexOf('function hero3(id, d, geo');const {unpack}=new Function("const b64=s=>{const b=Buffer.from(s,'base64');return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)};"+s.slice(a,b)+';return {unpack}')();
+const get=f=>{let r;new Function('hero3',fs.readFileSync(f,'utf8'))((i,d,g)=>r=g);const t=Date.now(),A=unpack(g=r);return[A,Date.now()-t,r[0]]};let g;
+for(const [o,n] of [['orig1','heroes'],['orig2','heroes2']])for(const f of fs.readdirSync(o)){const [A]=get(`${o}/${f}`),[B,ms,z]=get(`gt/${n}/${f}`);const K=[3,3,2,4,4];let ok=1;
+ const tri=R=>{const n=R[0].length/3,H=new Array(n);for(let i=0;i<n;i++){let s='';for(let k=0;k<5;k++)for(let j=0;j<K[k];j++)s+=R[k][i*K[k]+j]+',';H[i]=s}const T=[];for(let i=0;i<R[5].length;i+=3){const q=[H[R[5][i]],H[R[5][i+1]],H[R[5][i+2]]];T.push(q.join('|'))}T.sort();const h=c.createHash('md5');T.forEach(x=>h.update(x));return h.digest('hex')};
+ if(n==='heroes')for(let k=0;k<6;k++)ok&=Buffer.compare(Buffer.from(A[k].buffer),Buffer.from(B[k].buffer))===0;else ok=tri(A)===tri(B)&&A[0].length===B[0].length;console.log(n,f,z,ok?'ตรง':'ไม่ตรง!!',ms+'ms')}

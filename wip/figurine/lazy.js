@@ -1,0 +1,8 @@
+// เน็ตช้า: หน้าแรกต้องมาก่อน กดเข้าต่อสู้ตัวที่ยังไม่โหลดต้องรอแล้วเข้าได้ และเน็ตหลุดต้องกดลองใหม่ได้
+const { chromium } = require('playwright');(async()=>{const b=await chromium.launch({args:['--allow-file-access-from-files']});const p=await b.newPage({viewport:{width:844,height:390}});const E=[];p.on('pageerror',e=>E.push(e.message));let dead=new Set(['wan']);const log=[];
+await p.route('**/heroes*/*.js',async r=>{const id=r.request().url().split('/').pop().slice(0,-3);log.push(id);if(dead.has(id))return r.abort();if(!['thot','hanu','rama','lak'].includes(id))await new Promise(q=>setTimeout(q,2500));r.continue()});
+const t=Date.now();await p.goto('file://'+__dirname+'/gt/index.html');await p.waitForFunction('window.__ready');console.log('title',Date.now()-t,'ms loaded',log.join());
+await p.evaluate(()=>{__game.battle({arena:'garden',a:{id:'sida',lv:5},b:{id:'inda',lv:5},ai:.5,done(){}})});console.log('overlay',await p.locator('#wt').innerText(),'fight',await p.evaluate('!!__game.fight'));
+await p.waitForFunction('__game.fight',null,{timeout:30000});console.log('fight',await p.evaluate('[__game.fight.a.h.id,__game.fight.b.h.id,!document.querySelector("#wt")].join()'));
+await p.evaluate(()=>{__game.battle({arena:'garden',a:{id:'wan',lv:5},b:{id:'rama',lv:5},ai:.5,done(){}})});await p.waitForFunction('/ลองใหม่/.test(document.querySelector("#wt").textContent)',null,{timeout:20000});dead.clear();await p.click('#wt');await p.waitForFunction('__game.fight&&__game.fight.a.h.id==="wan"',null,{timeout:30000});console.log('retry ok');
+await p.waitForFunction('window.__all',null,{timeout:40000});console.log('all; errors',E,'dups',log.filter((x,i)=>log.indexOf(x)!==i).join());await b.close()})()

@@ -161,4 +161,4 @@ def book():
         for x,y in q:V.append(c+nr*d+u*x+up*y)
     V=np.array(V);F=np.array([(0,1,2),(0,2,3),(4,6,5),(4,7,6),(0,4,5),(0,5,1),(1,5,6),(1,6,2),(2,6,7),(2,7,3),(3,7,4),(3,4,0)]);F=F if trimesh.Trimesh(V,F).volume>0 else F[:,::-1];putp('bkp',M_(V),F,RG(M_(V)),col=A3(176,214,238),post=lambda p,n,C:C*(.80+.20*sm(-.2,.6,np.sin(((p/.005-c)@nr)*7)))[:,None],uvs=1.4)
 bodyunit(book)
-buildhero('phip',[f1,c1],dict(face=(mt(df),2e-3),hair=(mt(hair),4e-3),robe=(robe,2e-3),pants=(pants,2e-3)),rest=.75)
+buildhero('phip',[f1,c1],dict(face=(mt(df),2e-3),hair=(mt(hair),4e-3),robe=(robe,2e-3),pants=(pants,2e-3)),rest=.75,pr=[[.18,0,0],[.19,.22,.18],[.19,.22,.18],[.19,.15,.08],[.19,.15,.08]])
