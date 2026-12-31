@@ -53,7 +53,7 @@ class Fighter {
   }
   fire() {
     const s = this.s, n = this.n; this.fired = 1; this.t = 0; this.phase = 'cast';
-    this.F.emit('special', { f: this, s, n }); this.sfx(n === 3 ? 'ult' : 'cast'); if (n === 3) { const k = this.F.seen = this.F.seen || {}; this.F.cine = { f: this, t: CINE, sp: k[this.h.id] ? 1.5 : 1 }; k[this.h.id] = 1; } else { this.F.slow = .06; this.F.focus = { f: this, t: .95 }; } this.F.emit('voice', { f: this, k: n - 1 });
+    this.F.emit('special', { f: this, s, n }); this.sfx(n === 3 ? 'ult' : 'cast'); if (this.h.id === 'kaew') { this.sfx('neigh', { n }); if (n !== 2) this.sfx('hoof', { n }); } if (n === 3) { const k = this.F.seen = this.F.seen || {}; this.F.cine = { f: this, t: CINE, sp: k[this.h.id] ? 1.5 : 1 }; k[this.h.id] = 1; } else { this.F.slow = .06; this.F.focus = { f: this, t: .95 }; } this.F.emit('voice', { f: this, k: n - 1 });
     if (s.self) this.give(s.self); if (s.heal) this.heal(this.max * s.heal / 100); if (s.drain) { const d = Math.min(this.foe.pow, s.drain); this.foe.pow -= d; }
     const c = s.c || this.h.fx; FX.ring(V().set(this.x, .1, 0), c, 2.4); if (s.sig) { FX.sigil(V().set(this.x, 0, 0), s.sig, c, n === 3 ? 2.1 : 1.4, n === 3 ? CINE + .4 : 1.2); if (n > 1) FX.sigil(V().set(this.x - this.dir * .35, 1.25, -.6), s.sig, c, n === 3 ? 1.7 : 1.2, n === 3 ? CINE + .8 : 1.3, 1, -.9); }
     FX.spark(this.m.world('ch'), this.h.el, c, 8, 1.2);
@@ -71,7 +71,7 @@ class Fighter {
     if (this.inv > 0 && !o.sure) { if (!this.evT && this.st !== 'fall') { this.evT = .5; F.emit('word', { f: this, w: 'หลบได้!', c: '#fff' }); this.power(12); if (this.h.id === 'sud') this.crit = 1; } return false; }
     let d = a.atk * mul * (.94 + F.rng() * .12); const A = CLASSES[a.h.cls], B = CLASSES[this.h.cls];
     if (A.beats === this.h.cls) d *= 1.15; else if (B.beats === a.h.cls) d *= .9;
-    if (a.stat.fury) d *= 1.25; if (a.h.id === 'phaen' && a.hp < a.max * .3) d *= 1.3; if (a.h.id === 'hanu') d *= 1 + Math.min(.5, a.combo * .05); if (this.h.id === 'rama') d *= .88; if (this.h.id === 'narai') d *= .9; if (a.h.id === 'sukrip' && a.hp < a.max * .4) d *= 1.2; if (this.stat.armor) d *= .7; if (o.kind === 'sp' && a.n === 3 && a.st === 'sp' && this.rs < 1) d *= this.rs;
+    if (a.stat.fury) d *= 1.25; if (a.h.id === 'phaen' && a.hp < a.max * .3) d *= 1.3; if (a.h.id === 'hanu') d *= 1 + Math.min(.5, a.combo * .05); if (a.h.id === 'chuchok') d *= 1 + .25 * (1 - a.hp / a.max); if (this.h.id === 'rama') d *= .88; if (this.h.id === 'narai') d *= .9; if (a.h.id === 'sukrip' && a.hp < a.max * .4) d *= 1.2; if (this.stat.armor) d *= .7; if (o.kind === 'sp' && a.n === 3 && a.st === 'sp' && this.rs < 1) d *= this.rs;
     let crit = false; if (a.crit) { d *= 2; a.crit = 0; crit = true; } else if (F.rng() < (a.h.id === 'lak' ? .25 : .08)) { d *= 1.5; crit = true; }
     const guard = this.blk && (this.st === 'block' || this.st === 'idle' || this.st === 'bstun') && !o.sure;
     if (guard && o.kind === 'light' && this.blkT < .2) { a.set('stun', { dur: 1.15 }); a.chain = 0; this.power(25); if (this.h.id === 'sud') this.crit = 1; F.emit('word', { f: this, w: 'ปัดป้อง!', c: '#7ff4ff' }); FX.star(p, '#7ff4ff', 1.6); FX.ring(p, '#7ff4ff', 1.6, 0, .3); this.sfx('parry'); F.stop = .12; return false; }
@@ -80,7 +80,7 @@ class Fighter {
     if (this.st === 'air') d *= Math.max(.5, .9 - this.jug * .1); d = Math.round(d); a.hits++; a.combo++; a.cT = 1.5; a.best = Math.max(a.best, a.combo); this.combo = 0; this.damage(d, a); this.safe = 0; F.emit('num', { f: this, n: d, crit, combo: a.combo, by: a });
     a.power(o.kind === 'sp' ? 0 : o.kind === 'heavy' ? 20 : 11); this.power(o.kind === 'sp' ? 4 : 8); this.m.flash = .62; this.hv = a.an && (a.an.lim === 'kN' || o.low) ? 'hit2' : a.hits % 2 ? 'hit' : 'hit3'; if (this.dead || o.end || o.kind === 'heavy' || o.kind === 'launch') F.emit('voice', { f: this, k: this.dead ? 'k' : 'h' }); const big = o.end || o.kind === 'heavy' || o.kind === 'launch';
     FX.star(p, a.h.fx, big ? 1.9 : 1.1); FX.impact(p, a.h.fx, a.dir, big); FX.burst(p, a.h.fx, big ? 26 : 12, big ? 7 : 4.5); FX.spark(p, a.h.el, a.h.fx, big ? 9 : 4, big ? 1.4 : 1); a.sfx(big ? 'heavy' : 'hit', { foot: a.st === 'atk' && a.an && a.an.lim === 'kN' }); F.stop = big ? .11 : .06; F.punch = big ? 1 : Math.max(F.punch || 0, .3); F.shake = Math.max(F.shake, big ? .55 : .18);
-    const r = F.rng(); if (a.h.id === 'aphai' && r < .28) this.give('chill'); if (a.h.id === 'phaen' && r < .18) this.give('bleed'); if (a.h.id === 'wan') { const s = Math.min(9, this.pow); this.pow -= s; a.power(s); } if (a.h.id === 'thot') a.heal(d * .08); if (a.h.id === 'suea') a.heal(d * .06); if (a.h.id === 'ngo' && r < .2) this.give('bleed'); if (a.h.id === 'chang' && a.combo % 6 === 0) { a.heal(a.max * .04); FX.float(a.m.world('ch'), 'star', '#ffd04a', 14, 2.4, .26, 1, 1.4); a.sfx('chime'); }
+    const r = F.rng(); if (a.h.id === 'aphai' && r < .28) this.give('chill'); if (a.h.id === 'phaen' && r < .18) this.give('bleed'); if (a.h.id === 'wan') { const s = Math.min(9, this.pow); this.pow -= s; a.power(s); } if (a.h.id === 'thot') a.heal(d * .08); if (a.h.id === 'suea') a.heal(d * .06); if (a.h.id === 'ngo' && r < .2) this.give('bleed'); if (a.h.id === 'chuchok' && o.kind === 'sp') { FX.float(p, 'coin', '#ffd04a', 7, 3, .24, .9, 2.2); a.m.jig = 1; } if (this.h.id === 'chuchok') this.m.jig = big ? 1 : .55; if (a.h.id === 'kaew' && a.combo % 5 === 0) { a.power(14); F.emit('word', { f: a, w: 'ฮ่า ๆ ๆ!', c: '#c8ff7a' }); FX.float(a.m.world('hd'), 'star', '#c8ff7a', 8, 2, .22, .9, .4); } if (a.h.id === 'chang' && a.combo % 6 === 0) { a.heal(a.max * .04); FX.float(a.m.world('ch'), 'star', '#ffd04a', 14, 2.4, .26, 1, 1.4); a.sfx('chime'); }
     if (a.h.id === 'krai' && a.hits % 5 === 0 && !this.dead) { FX.wave(this.x, a.dir, '#5cc8ff', 4, 1.5); this.damage(a.atk * .55, a); F.emit('num', { f: this, n: Math.round(a.atk * .55) }); this.sfx('splash'); }
     if (this.dead) return true;
     if (this.h.id === 'thot' && (this.st === 'charge' || (this.st === 'atk' && this.kind === 'heavy')) && o.kind !== 'sp') return true;
@@ -91,7 +91,12 @@ class Fighter {
   }
   damage(d, by, soft) {
     if (this.shield > 0) { const s = Math.min(this.shield, d); this.shield -= s; d -= s; } if (this.F.tut && this.side > 0) d = Math.min(d, this.hp - 1);
-    this.hp = Math.max(this.F.opt.train ? 1 : 0, this.hp - d); this.taken += d; this.wd = (this.wd || 0) + d; if (!soft && this.wd > this.max * .075) { this.m.hurt(Math.random() < .34 ? 0 : 1 + (Math.random() * 3 | 0), this.wd / this.max); this.wd = 0; } if (!this.dead && !this.lowSaid && this.hp < this.max * .3) { this.lowSaid = 1; this.F.emit('line', { f: this, k: 'l' }); } if (this.dead) { this.blk = false; this.set('ko'); this.v = -this.dir * 5; this.vy = 4.5; this.y = Math.max(this.y, .02); this.F.ko(this); }
+    this.hp = Math.max(this.F.opt.train ? 1 : 0, this.hp - d); this.taken += d; this.wd = (this.wd || 0) + d; if (!soft && this.wd > this.max * .075) { this.m.hurt(Math.random() < .34 ? 0 : 1 + (Math.random() * 3 | 0), this.wd / this.max); this.wd = 0; } if (!this.dead && !this.lowSaid && this.hp < this.max * .3) { this.lowSaid = 1; this.F.emit('line', { f: this, k: 'l' }); } if (this.dead) { this.blk = false; if (this.h.id === 'chuchok') this.burst(); this.set('ko'); this.v = -this.dir * 5; this.vy = 4.5; this.y = Math.max(this.y, .02); this.F.ko(this); }
+  }
+  // ท้องแตก: พองสุดแล้วระเบิดเป็นเหรียญ ของกิน และดาว
+  burst() {
+    const m = this.m, F = this.F; if (m.pop != null) return; m.pop = 0; this.sfx('swell'); m.onPop = () => { const p = m.world('sp').setZ(.35), g = V().set(p.x, .05, 0); this.sfx('pop'); F.shake = 1; F.flash = '#ffe9a0'; F.emit('word', { f: this, w: 'ท้องแตก!', c: '#ffd04a' });
+      FX.star(p, '#fff2b0', 3.4); FX.ring(g, '#ffd04a', 5, 0, .6); FX.burst(p, '#ffb040', 40, 7); FX.float(p, 'coin', '#ffd04a', 34, 4.6, .3, 1.7, 3); FX.float(p, 'star', '#ffffff', 14, 4, .3, 1.2, 1); if (FX.food) FX.food(p, 22); FX.dust(p.x, 1, 10); FX.dust(p.x, -1, 10); };
   }
   // ฉากปิดท่าพิเศษ
   finish() {
@@ -130,6 +135,7 @@ class Fighter {
       if (this.h.id === 'phip' && (this.shT -= dt) <= 0) { this.shT = 12; this.shield = 90 * (1 + .11 * (this.lv - 1)); F.emit('word', { f: this, w: 'ยันต์ลงดวง', c: '#6dff9a' }); FX.sigil(this.m.world('ch').setZ(.45), 'zodiac', '#6dff9a', .8, .8, 1); }
       if (this.h.id === 'ruesi') this.power(2.2 * dt); if (this.h.id === 'sida' && this.safe > 3) this.hp = Math.min(this.max, this.hp + this.max * .012 * dt); if (this.dead) return;
     }
+    if (this.h.id === 'chuchok') this.m.fat = 1 - Math.max(0, this.hp) / this.max;
     if (this.buf && F.on && !this.dead && this.act(this.buf)) this.buf = null;
     let P = POSES.idle, k = 16; const S = this.st; if (this.tnt > 0) this.tnt -= dt;
     if (S === 'idle' || S === 'block') { this.st = this.blk ? 'block' : 'idle'; const w = F.on && !this.blk && !this.dead ? this.mv || 0 : 0; this.m.wk = w ? w * 2 : 1; P = this.blk ? POSES.block : w || (F.ent > 0 && !F.on) ? POSES.walk : POSES.idle; k = 22; if (w) { const s = this.stat.chill ? .7 : 1; this.v = w > 0 && this.gap < GAP + .06 ? 0 : this.dir * w * s * (w > 0 ? 2.5 : 2.1); } if (F.tk && F.tk.f === this && F.tk.g) { const a = ANIMS[F.tk.g], q = F.tk.t / 1.7; if (q < 1) { P = sampleAnim(a, Math.min(q * 1.5, a.at / a.d + .14)); k = 14; } else P = POSES.stand; } else if (this.tnt > 0 && !this.blk) { P = sampleAnim(ANIMS[this.h.id === 'thot' || this.h.id === 'hanu' ? 'roar' : 'beckon'], 1 - this.tnt / 1.1); } }
@@ -203,7 +209,7 @@ class Fight {
     if (this.focus && (this.focus.t -= raw) <= 0) this.focus = null; if (!this.over && this.slow < 1) this.slow = Math.min(1, this.slow + raw * (this.focus && this.slow < .3 ? .32 : 1.25));
     if (this.on && this.opt.train) { this.time = 99; this.a.pow = Math.max(this.a.pow, this.a.st === 'sp' ? 0 : 300); this.a.hp = this.a.max; if (this.b.combo === 0 && this.a.cT <= 0) this.b.hp = Math.min(this.b.max, this.b.hp + this.b.max * dt); }
     if (this.on) { this.time -= dt; if (this.time <= 0 && this.opt.two && Math.abs(this.a.hp / this.a.max - this.b.hp / this.b.max) < .001) { this.time = 10; for (const f of [this.a, this.b]) this.emit('word', { f, w: 'ต่อเวลา!', c: '#ffc21a' }); }
-      if (this.time <= 0) { this.time = 0; const l = this.opt.sv || this.a.hp / this.a.max >= this.b.hp / this.b.max ? this.b : this.a; l.hp = 0; l.set('ko'); this.ko(l); } for (const a of this.ai) a.update(dt); }
+      if (this.time <= 0) { this.time = 0; const l = this.opt.sv || this.a.hp / this.a.max >= this.b.hp / this.b.max ? this.b : this.a; l.hp = 0; if (l.h.id === 'chuchok') l.burst(); l.set('ko'); this.ko(l); } for (const a of this.ai) a.update(dt); }
     this.q = this.q.filter(e => (e.t -= dt) > 0 || (this.on && e.fn(), false));
     this.a.update(dt); this.b.update(dt); this.place(); FX.update(dt);
   }

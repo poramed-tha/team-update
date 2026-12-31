@@ -4,7 +4,8 @@ const GEO = {
   s: new T.SphereGeometry(1, 20, 14), b: new T.BoxGeometry(1, 1, 1), c: new T.ConeGeometry(1, 1, 14), y: new T.CylinderGeometry(1, 1, 1, 16),
   o: new T.OctahedronGeometry(1), t: new T.TorusGeometry(1, .16, 8, 28), d: new T.DodecahedronGeometry(1), p: new T.PlaneGeometry(1, 1, 12, 16),
 };
-const SIZE = { krai: 1, sud: .88, phaen: 1.02, wan: .95, aphai: 1.01, hanu: 1.06, lak: 1, sida: .95, phip: 1.06, rama: 1.03, inda: 1.05, thot: 1.22, chang: 1.02, ngo: .94, sukrip: 1.06, suea: 1.12, ruesi: 1, narai: 1.05 };
+const POPT = .34; // เวลาพองก่อนพุงแตก (วินาทีของตัวละคร ฉากช้าอยู่แล้ว)
+const SIZE = { krai: 1, sud: .88, phaen: 1.02, wan: .95, aphai: 1.01, hanu: 1.06, lak: 1, sida: .95, phip: 1.06, rama: 1.03, inda: 1.05, thot: 1.22, chang: 1.02, ngo: .94, sukrip: 1.06, suea: 1.12, ruesi: 1, narai: 1.05, chuchok: 1, kaew: .95 };
 const c01 = x => Math.min(1, Math.max(0, x)), ez = x => x * x * (3 - 2 * x);
 /* ---------- ท่าทาง ----------
  A(เวลารวม, เวลาที่โดน, ส่วนที่ใช้ตี, { c คลิป, w อาวุธชี้ตามแขนแค่ไหนตอนง้าง→ตอนโดน (0 = ตั้งตามนิ้วโป้ง, 1 = พุ่งตรงตามแขน), s ตัวคูณความเร็วคลิปสูงสุด }) */
@@ -43,6 +44,7 @@ const STYLE = {
   aphai: { idle: 'idle_guard', stand: 'stand', win: 'win' }, hanu: { idle: 'idle_ready', stand: 'idle_ready', win: 'win' }, lak: { idle: 'idle_guard', stand: 'stand_strong', win: 'win' }, sida: { idle: 'idle_lady', stand: 'stand_lady', win: 'win_lady', walk: 'walk_lady' },
   phip: { idle: 'idle_kar', stand: 'stand_strong', win: 'win_genie', walk: 'walk_strong' }, rama: { idle: 'idle_guard', stand: 'stand_strong', win: 'win' }, inda: { idle: 'idle_guard', stand: 'stand_strong', win: 'win_strong' }, thot: { idle: 'idle_ready', stand: 'stand_strong', win: 'win_strong', walk: 'walk_strong' },
   chang: { idle: 'idle_kar', stand: 'stand_strong', win: 'win_strong', walk: 'walk_strong' }, ngo: { idle: 'idle_guard', stand: 'stand', win: 'win' }, sukrip: { idle: 'idle_ready', stand: 'stand_strong', win: 'win_strong', walk: 'walk_strong' }, suea: { idle: 'idle_guard', stand: 'stand_strong', win: 'win_genie', walk: 'walk_strong' }, ruesi: { idle: 'idle_guard', stand: 'stand', win: 'win_genie' }, narai: { idle: 'idle_guard', stand: 'stand_strong', win: 'win' },
+  chuchok: { idle: 'idle_ready', stand: 'stand_strong', win: 'win_genie', walk: 'walk_strong' }, kaew: { idle: 'idle_ready', stand: 'stand', win: 'win' },
 };
 // ท่า → [คลิป, ความเร็ว, เวลาผสมท่า(วิ), เล่นครั้งเดียว?]
 const PCLIP = { block: ['block', 1, .09], dashF: ['run', 1.15, .1], dashB: ['back', 1.7, .1], walk: ['walk', 1, .2], jump: ['jump', 1, .1, 1], spinjump: ['spinjump', 1.25, .08, 1], fall: ['fall', 2.1, .09, 1], air: ['ko', 1.35, .1, 1], down: ['down', 1, .14], getup: ['getup', 5.5, .16, 1], stun: ['stun', 1, .2], cast: ['cast', 1, .1], power: ['power', 1, .14], raise: ['raise', 1, .12], flute: ['flute', 1, .16], draw: ['draw', 1, .14], hit: ['*', 1, .05], hit2: ['*', 1, .05], hit3: ['*', 1, .05] };
@@ -79,10 +81,12 @@ const FHAND = {
   narai2: { s: 1.32, nc: 1, xr: [.0300, .0305], c: [.49, .70, 1.0], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459], X: [[-.470, 1.135, -.070, -.426, .891, .152, .98, 1], [.470, 1.135, -.070, .426, .891, .152, .98, 0]] },
   ruesi2: { s: 1.34, nc: 1, c: [.96, .715, .57], N: [-0.4008, 0.5907, 0.0393, 0.0385, 0.0395, -0.3972, -0.8842, 0.2459], F: [0.4008, 0.5907, 0.0393, 0.0385, 0.0395, 0.3972, -0.8842, 0.2459] },
   chang2: { s: 1.6, nc: 1, c: [1.0, .755, .595], N: [-0.4607, 0.6026, 0.0492, 0.0470, 0.0480, -0.4262, -0.8619, 0.2747], F: [0.4607, 0.6026, 0.0492, 0.0470, 0.0480, 0.4262, -0.8619, 0.2747] },
+  chuchok2: { s: 1.62, nc: 1, c: [.91, .665, .492], N: [-0.5737, 0.4726, 0.0572, 0.0470, 0.0480, -0.4262, -0.8619, 0.2747], F: [0.5737, 0.4726, 0.0572, 0.0470, 0.0480, 0.4262, -0.8619, 0.2747] },
   suea2: { s: 1.58, nc: 1, c: [.375, .675, .63], N: [-0.4507, 0.5986, 0.0442, 0.0455, 0.0465, -0.4320, -0.8641, 0.2583], F: [0.4507, 0.5986, 0.0442, 0.0455, 0.0465, 0.4320, -0.8641, 0.2583] },
   sukrip2: { s: 1.42, nc: 1, c: [.985, .74, .60], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459] },
   ngo2: { s: 1.34, nc: 1, c: [.60, .36, .235], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459] },
   phip2: { s: 1.46, nc: 1, c: [0.294, 0.612, 0.4], N: [-0.4288, 0.5903, 0.0425, 0.0410, 0.0420, -0.4180, -0.8731, 0.2508], F: [0.4288, 0.5903, 0.0425, 0.0410, 0.0420, 0.4180, -0.8731, 0.2508] },
+  kaew2: { s: 1.12, nc: 1, c: [1.03, .87, .77], N: [-0.3128, 0.6102, 0.0385, 0.0300, 0.0310, -0.3759, -0.8940, 0.2438], F: [0.3128, 0.6102, 0.0385, 0.0300, 0.0310, 0.3759, -0.8940, 0.2438] },
   sida2: { s: 1.12, nc: 1, c: [1.036, 0.881, 0.767], N: [-0.3128, 0.6102, 0.0385, 0.0300, 0.0310, -0.3759, -0.8940, 0.2438], F: [0.3128, 0.6102, 0.0385, 0.0300, 0.0310, 0.3759, -0.8940, 0.2438] },
   wan2: { s: 1.12, nc: 1, c: [1.032, 0.856, 0.734], N: [-0.3128, 0.6102, 0.0385, 0.0300, 0.0310, -0.3759, -0.8940, 0.2438], F: [0.3128, 0.6102, 0.0385, 0.0300, 0.0310, 0.3759, -0.8940, 0.2438] },
   krai2: { s: 1.4, nc: 1, c: [.995, .77, .575], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459] },
@@ -159,6 +163,16 @@ const unpack = g => { // คืนค่าพิกัดเดิมครบ�
   const rd = (C, k, two) => { const A = new C(n * k); for (let c = 0; c < k; c++) { let v = 0; for (let i = 0; i < n; i++) { const e = two ? X[o + i] | X[o + n + i] << 8 : X[o + i]; v += e >> 1 ^ -(e & 1); A[i * k + c] = v; } o += two ? n * 2 : n; } return A; };
   const r = [rd(Int16Array, 3, 1), rd(Int8Array, 3), rd(Uint16Array, 2, 1), rd(Uint8Array, 4), rd(Uint8Array, 4)], I = n < 65536 ? new Uint16Array(m) : new Uint32Array(m), hi = z === 'Z1'; let h = 0; for (let i = 0; i < m; i++) { const e = X[o + i] | X[o + m + i] << 8 | X[o + 2 * m + i] << 16; if (hi) { I[i] = h - e; if (!e) h++; } else { h += e >> 1 ^ -(e & 1); I[i] = h; } } r.push(I); return r;
 };
+// น้ำหนักกระดูกพุง: ไล่นุ่มจากกลางพุงออกไป เว้นแขน หัว และหลัง (ผ้า ลูกประคำ ผ้าคาดที่ทับอยู่ขยายตามเอง)
+function bellyW(B, b) {
+  const st = (a, c, x) => { x = c01((x - a) / (c - a)); return x * x * (3 - 2 * x); }, S = B.SI, W = B.SW;
+  for (let i = 0, n = B.P.length / 3; i < n; i++) {
+    const x = (B.P[i * 3] - b.c.x) / b.r[0], y = (B.P[i * 3 + 1] - b.c.y) / b.r[1], z = (B.P[i * 3 + 2] - b.c.z) / b.r[2], e = Math.sqrt(x * x + y * y + z * z); if (e > 1.75) continue;
+    let no = 0, sm = 0, lo = 0; for (let k = 0; k < 4; k++) { const j = S[i * 4 + k], w = W[i * 4 + k]; sm += w; if (j === 4 || j > 5 && j < 9 || j > 9 && j < 13) no += w; if (w < W[i * 4 + lo]) lo = k; } if (!sm) continue;
+    const w = st(1.75, 1.05, e) * st(-.7, .05, z) * (1 - st(.02, .4, no / sm)); if (w < .01) continue;
+    const kp = sm - W[i * 4 + lo] || 1; for (let k = 0; k < 4; k++) W[i * 4 + k] = k === lo ? 0 : Math.round(W[i * 4 + k] / kp * sm * (1 - w)); S[i * 4 + lo] = b.o; let r = 0; for (let k = 0; k < 4; k++) if (k !== lo) r += W[i * 4 + k]; W[i * 4 + lo] = Math.max(0, sm - r);
+  }
+}
 function hero3(id, d, geo, tex, x, xs) {
   const fh = window.CHAND !== 0 && FHAND[id]; if (fh) { x = { fh: 1, h: { N: { s: fh.s, c: fh.c }, F: { s: fh.s, c: fh.c } } }; d.gp = null; }
   const [P, n, u, si, sw, ix] = unpack(geo), g = new T.BufferGeometry(), k = d.m / 32767, V = new Float32Array(P.length); for (let i = 0; i < P.length; i++) V[i] = P[i] * k;
@@ -171,11 +185,12 @@ function hero3(id, d, geo, tex, x, xs) {
   // หมุนจากท่าพักของโมเดลไปท่าพักของโครงต้นแบบ
   const al = new Float32Array(NJ * 4); JN.forEach((j, i) => { const q = new T.Quaternion(); if (SRC[j]) { const a = j[0] === 'h' ? at(j).clone().sub(at('e' + j[1])) : j[0] === 'f' ? (j === 'fN' ? tN : tF).clone().sub(at(j)) : at(child[j]).clone().sub(at(j)); q.setFromUnitVectors(a.normalize(), new T.Vector3(...SRC[j]).normalize()); } q.toArray(al, i * 4); });
   const inv = [], ch = []; for (const r of R) inv.push(new T.Matrix4().makeTranslation(-r.x, -r.y, -r.z)); for (const [par, pts, , side, hw] of d.c) { const q = pts.map(a => new T.Vector3(...a)); ch.push({ par, side, hw, p: q, o: inv.length, l: q.slice(1).map((v, i) => v.distanceTo(q[i])) }); for (let i = 0; i < q.length - 1; i++) inv.push(new T.Matrix4().makeTranslation(-q[i].x, -q[i].y, -q[i].z)); }
-  const rig = d.rig && { o: inv.length, p: d.rig.b.map(a => new T.Vector3(...a)), up: d.rig.up * Math.PI / 180, cl: d.rig.cl * Math.PI / 180, r: d.rig.r || .55 }; if (rig) for (const a of rig.p) inv.push(new T.Matrix4().makeTranslation(-a.x, -a.y, -a.z)); // ขากรรไกร เปลือกตา ลูกตา
-  const A = { P: V, N: n, U: u, SI: si, SW: sw, I: ix }, H0 = fh ? figHands(d, x, A, R, al, fh) : x ? addHands(d, x, A, R, al) : A, B = x && x.f ? addFeet(x, H0) : H0;
+  if (d.rig && d.clk) d.rig.cl *= d.clk; const rig = d.rig && { o: inv.length, p: d.rig.b.map(a => new T.Vector3(...a)), up: d.rig.up * Math.PI / 180, cl: d.rig.cl * Math.PI / 180, r: d.rig.r || .55 }; if (rig) for (const a of rig.p) inv.push(new T.Matrix4().makeTranslation(-a.x, -a.y, -a.z)); // ขากรรไกร เปลือกตา ลูกตา
+  const belly = d.belly && { o: inv.length, c: new T.Vector3(...d.belly.c), r: d.belly.r }; if (belly) inv.push(new T.Matrix4().makeTranslation(-belly.c.x, -belly.c.y, -belly.c.z)); // กระดูกพุง (ขยายได้)
+  const A = { P: V, N: n, U: u, SI: si, SW: sw, I: ix }, H0 = fh ? figHands(d, x, A, R, al, fh) : x ? addHands(d, x, A, R, al) : A, B = x && x.f ? addFeet(x, H0) : H0; if (belly) bellyW(B, belly);
   g.setAttribute('position', new T.BufferAttribute(B.P, 3)); g.setAttribute('normal', new T.BufferAttribute(B.N, 3, true)); g.setAttribute('uv', new T.BufferAttribute(B.U, 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(B.SI, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(B.SW, 4, true)); g.setIndex(new T.BufferAttribute(B.I, 1)); if (x) { g.setAttribute('aHo', new T.BufferAttribute(B.O, 4)); g.setAttribute('aHn', new T.BufferAttribute(B.D, 4, true)); g.setAttribute('aHc', new T.BufferAttribute(B.C, 4, true)); } else { const z = new T.BufferAttribute(new Uint8Array(B.P.length / 3 * 4), 4, true); for (const k of ['aHo', 'aHn', 'aHc']) g.setAttribute(k, z); }
   const L = (at('lN').distanceTo(at('kN')) + at('kN').distanceTo(at('fN')) + at('lF').distanceTo(at('kF')) + at('kF').distanceTo(at('fF'))) / 2; // ความยาวขา
-  HD[id] = { bt: d.bt, tex: [t, ...xt], ready, load, uX, x, bn: d.n, tall: d.h, g, R, tN, tF, al, inv, ch, rig, L, dress: /^(sida|wan)/.test(id), fig: d.fig, wpn: d.wpn, props: d.props, gp: d.gp, fc: x && x.e ? { ...d.fc, e: x.e, s: x.s } : d.fc };
+  HD[id] = { bt: d.bt, tex: [t, ...xt], ready, load, uX, x, bn: d.n, tall: d.h, g, R, tN, tF, al, inv, ch, rig, belly, L, dress: /^(sida|wan)/.test(id), fig: d.fig, wpn: d.wpn, props: d.props, gp: d.gp, fc: x && x.e ? { ...d.fc, e: x.e, s: x.s } : d.fc };
 }
 // ผิว: ลายนูนจากภาพ, ทองเงาวาว, แสงขอบตัว, ร่างเงา, ชุดสี 2
 const v4 = a => new T.Vector4(...a), v3 = a => new T.Vector3(...a);
@@ -467,7 +482,20 @@ class Model {
     { // มือแบ/กำตามท่า
       const f = P.f, ow = this.mat.userData.u.uHo.value, hold = W && !(this.bow || (this.wp === 'flute' && f === 'flute')), fr = P.n ? (P.an ? 0 : .35) : f === 'cast' || f === 'power' || f === 'raise' || f === 'win' ? 1 : f === 'stand' || f === 'down' || f === 'stun' || f === 'air' || f === 'fall' ? .85 : f === 'hit' || f === 'hit2' || f === 'hit3' || f === 'jump' ? .7 : 0; let n = hold ? 0 : fr, q = fr; if (f === 'flute' && this.wp === 'flute') n = q = 0; if (this.bow) { q = 0; if (f === 'draw' || P.n === 'shoot') n = 0; } if (this.gk > .2) q = 0; const k = 1 - Math.exp(-dt * 20); ow.x += (n - ow.x) * k; ow.y += (q - ow.y) * k; }
     for (let i = 0; i < NJ; i++) { const b = this.bones[i]; b.matrixWorld.compose(p[i], Q[i], ONE); }
-    if (this.D.rig) this.faceRig(this.D.rig, dt);
+    if (this.D.rig) this.faceRig(this.D.rig, dt); if (this.D.belly) this.gut(this.D.belly, dt);
+  }
+  // พุง: fat 0-1 = เลือดที่หายไป โตขึ้นเรื่อย ๆ และเด้งตามแรง | pop = เวลาตั้งแต่ล้ม พองสุดแล้วแตก (การ์ตูน ไม่มีเลือด)
+  gut(b, dt) {
+    const g = this.gu || (this.gu = { f: 0, x: 0, v: 0, sq: 1, y: this.P[1].y, vy: 0 }), h = Math.min(dt, .04), y = this.P[1].y; let a = 0, tr = 0;
+    if (this.pop != null) { this.pop += dt; const t = this.pop; if (t < POPT) { const u = t / POPT; a = g.f + (1.8 - g.f) * u * u; tr = u * .05; this.hole && (this.hole.visible = false); } else { if (!this.popd) { this.popd = 1; g.x = 1.6; g.v = 0; this.tear(b); } a = -.62; } } else { g.f += ((this.fat || 0) - g.f) * (1 - Math.exp(-h * 3.2)); a = g.f; if (this.popd) { this.popd = 0; if (this.hole) this.hole.visible = false; } }
+    const vy = h ? (y - g.y) / h : 0; g.v += Math.max(-30, Math.min(30, (vy - g.vy) * -1.1)) * .12 + (this.jig || 0) * 6; this.jig = 0; g.y = y; g.vy = vy; for (let n = 0; n < 4; n++) { g.v += (-g.x * 210 - g.v * 7.5) * h / 4; g.x = Math.max(-1.5, Math.min(1.8, g.x + g.v * h / 4)); }
+    const w = g.x * .085 * (1 + Math.max(0, a) * .8), q = Math.sin(this.time * 2.1) * .012 + (tr ? Math.sin(this.time * 95) * tr : 0) + (a > .55 && !tr ? Math.sin(this.time * 17) * .012 * a : 0), S = _tx.set(1 + a * .40 + w * .7 + q, 1 + a * .36 - w + q, 1 + a * .46 + w + q), Q = _q.copy(this.Q[1]).slerp(this.Q[0], .35);
+    _v.copy(b.c).sub(this.D.R[1]).applyQuaternion(Q).add(this.P[1]); _u.set(0, a > 0 ? a * .012 : 0, a > 0 ? a * b.r[2] * .10 : a * b.r[2] * .2).applyQuaternion(Q); this.bones[b.o].matrixWorld.compose(_v.add(_u), Q, S); if (this.hole && this.hole.visible) { this.hole.position.set(0, 0, b.r[2] * .90 * S.z).applyQuaternion(Q).add(_v); this.hole.quaternion.copy(Q); }
+  }
+  // รอยแตกบนพุง: รูแฉกขอบผ้า/ผิวฉีก ข้างในมืด มีแสงทองลอดออกมา
+  tear(b) {
+    if (!this.hole) { const sh = (r, k, n = 13) => { const s = new T.Shape(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI, q = r * (i % 2 ? k : 1 + .22 * Math.sin(i * 2.7)); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q * .86); } return new T.ShapeGeometry(s); }, G = this.hole = new T.Group(), R = b.r[0] * .52, L = [[1.18, .66, '#f0b98c'], [1.02, .64, '#b4583c'], [.84, .66, '#4a1712'], [.5, .7, '#ffcf4a']]; L.forEach(([r, k, c], i) => { const g = sh(R * r, k), p = g.attributes.position; for (let j = 0; j < p.count; j++) p.setZ(j, -.55 * (p.getX(j) ** 2 + p.getY(j) ** 2) / b.r[2] + i * .006); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: c, side: T.DoubleSide })); m.frustumCulled = false; G.add(m); }); this.tilt.add(G); }
+    this.hole.visible = true; if (this.onPop) this.onPop();
   }
   // กระดูกหน้า: 0 ขากรรไกร 1-2 เปลือกตา 3-4 ลูกตา
   faceRig(r, dt) {
