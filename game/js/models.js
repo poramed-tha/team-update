@@ -92,7 +92,7 @@ const FHAND = {
   wan2: { s: 1.12, nc: 1, c: [1.032, 0.856, 0.734], N: [-0.3128, 0.6102, 0.0385, 0.0300, 0.0310, -0.3759, -0.8940, 0.2438], F: [0.3128, 0.6102, 0.0385, 0.0300, 0.0310, 0.3759, -0.8940, 0.2438] },
   krai2: { s: 1.4, nc: 1, c: [.995, .77, .575], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459] },
   aphai2: { s: 1.28, nc: 1, c: [1.03, .85, .70], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459] },
-  suriya2: { s: 1.3, nc: 1, c: [.98, .77, .59], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459] },
+  suriya2: { s: 1.3, nc: 1, k: 1, c: [.98, .77, .59], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459] },
   suriyax2: { s: 1.36, nc: 1, c: [.98, .77, .59], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459] },
   sud2: { s: 1.3, nc: 1, c: [1.015, .81, .64], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459] },
   inda2: { s: 1.38, nc: 1, c: [.318, .640, .345], N: [-.4005, .5905, .0390, .0385, .0395, -.3972, -.8842, .2459], F: [.4005, .5905, .0390, .0385, .0395, .3972, -.8842, .2459] },
@@ -103,8 +103,10 @@ hanu2: { s: 1.42, nc: 1, c: [1.0, .90, .88], N: [-.4005, .5905, .0390, .0385, .0
   thot2: { s: 1.66, nc: 1, xr: [.0345, .0355], c: [.385, .555, .27], N: [-.4764, .5975, .0458, .0455, .0465, -.459, -.849, .261], F: [.4764, .5975, .0458, .0455, .0465, .459, -.849, .261], X: [[-0.5471, 1.1521, -0.1, -0.715, 0.694, 0.0841, 1.08, 2], [-0.6678, 1.006, -0.1, -0.9436, 0.3212, 0.0803, 1.08, 0], [-0.698, 0.8348, -0.1, -0.9939, -0.078, 0.078, 1.08, 2], [-0.6577, 0.6738, -0.1, -0.9103, -0.4067, 0.0775, 1.08, 1], [0.5471, 1.1521, -0.1, 0.715, 0.694, 0.0841, 1.08, 2], [0.6678, 1.006, -0.1, 0.9436, 0.3212, 0.0803, 1.08, 1], [0.698, 0.8348, -0.1, 0.9939, -0.078, 0.078, 1.08, 2], [0.6577, 0.6738, -0.1, 0.9103, -0.4067, 0.0775, 1.08, 0]] },
 };
 let CB = null; const chandB = () => CB || (CB = ['H', 'L'].map(k => { const H = CHAND[k], i16 = b => new Int16Array(b64(H[b])), i8 = b => new Int8Array(b64(H[b])); return { n: H.n, g: i16('g'), o: i16('o'), ng: i8('ng'), no: i8('no'), c: new Uint8Array(b64(H.c)), f: new Uint16Array(b64(H.f)) }; }));
+// มือเกร็งงอของง่อย: ข้างไม้ค้ำกำปกติ ข้างที่ว่างนิ้วหงิกค้าง
+const chandK = side => { const H = chandB()[0], K = CHAND.K, i16 = b => new Int16Array(b64(b)), i8 = b => new Int8Array(b64(b)), c1 = new Uint8Array(b64(K.c1)), c2 = new Uint8Array(b64(K.c2)), c = H.c.slice(); for (let i = 0; i < H.n; i++) { if (side === 'F') c[i * 4] = c1[i]; c[i * 4 + 3] = c2[i]; } return { ...H, u: H.o, g: side === 'F' ? i16(K.p1) : H.g, ng: side === 'F' ? i8(K.n1) : H.ng, o: i16(K.p2), no: i8(K.n2), c }; };
 function figHands(d, x, A, R, al, cfg) {
-  const L = [], q0 = new T.Quaternion(), P = A.P, nb = P.length / 3; for (const k of ['N', 'F']) { const hb = k === 'F' ? 12 : 8, z = cfg[k], u = z[5] ? new T.Vector3(z[5], z[6], z[7]).normalize() : R[hb].clone().sub(R[hb - 1]).normalize(); L.push({ k, hb, m: k === 'F' ? 1 : -1, s: cfg.s, u, p: new T.Vector3(z[0], z[1], z[2]), r: [z[3], z[4]], q: new T.Quaternion().setFromUnitVectors(new T.Vector3(k === 'F' ? 1 : -1, 0, 0), u), ob: hb - 1, R0: .115 * cfg.s + .03, far: .3, fl: k === 'F' ? 2 : 1, H: chandB()[0], md: 3 }); }
+  const L = [], q0 = new T.Quaternion(), P = A.P, nb = P.length / 3; for (const k of ['N', 'F']) { const hb = k === 'F' ? 12 : 8, z = cfg[k], u = z[5] ? new T.Vector3(z[5], z[6], z[7]).normalize() : R[hb].clone().sub(R[hb - 1]).normalize(); L.push({ k, hb, m: k === 'F' ? 1 : -1, s: cfg.s, u, p: new T.Vector3(z[0], z[1], z[2]), r: [z[3], z[4]], q: new T.Quaternion().setFromUnitVectors(new T.Vector3(k === 'F' ? 1 : -1, 0, 0), u), ob: hb - 1, R0: .115 * cfg.s + .03, far: .3, fl: k === 'F' ? 2 : 1, H: cfg.k ? chandK(k) : chandB()[0], md: 3 }); }
   for (const [a, b, c, dx, dy, dz, s, md] of cfg.X || []) { const u = new T.Vector3(dx, dy, dz).normalize(), m = a > 0 ? 1 : -1; L.push({ hb: 2, m, s, u, p: new T.Vector3(a, b, c), q: new T.Quaternion().setFromUnitVectors(new T.Vector3(m, 0, 0), u).multiply(q0.setFromAxisAngle(X1, -Math.PI / 2).clone()), ob: 2, r: cfg.xr || [.05 * s, .052 * s], R0: .085, far: .2, fl: 2, H: chandB()[1], md }); }
   let I = cfg.nc ? Array.from(A.I) : A.I; const a = new T.Vector3(), b = new T.Vector3();
   if (cfg.nc) for (const h of L) { h.r = h.r.map(v => v / (.0285 * h.s)); if (h.k) x.h[h.k].w = h.p.clone().sub(R[h.hb]); if (h.k) x.h[h.k].q = h.q; } else for (const h of L) { // ตัดก้อนมือ แล้ววัดหน้าตัดข้อมือ
@@ -122,7 +124,7 @@ function figHands(d, x, A, R, al, cfg) {
     for (let i = 0; i < H.n; i++, v++) {
       wr(a, G, i); wr(b, H.o, i); B.P[v * 3] = a.x + h.p.x; B.P[v * 3 + 1] = a.y + h.p.y; B.P[v * 3 + 2] = a.z + h.p.z; if (!st) { B.O[v * 4] = b.x - a.x; B.O[v * 4 + 1] = b.y - a.y; B.O[v * 4 + 2] = b.z - a.z; } B.O[v * 4 + 3] = h.fl;
       a.set(NG[i * 3] * m, NG[i * 3 + 1], NG[i * 3 + 2]).applyQuaternion(h.q); b.set(H.no[i * 3] * m, H.no[i * 3 + 1], H.no[i * 3 + 2]).applyQuaternion(h.q); B.N[v * 3] = a.x; B.N[v * 3 + 1] = a.y; B.N[v * 3 + 2] = a.z; if (!st) { B.D[v * 4] = (b.x - a.x) / 2; B.D[v * 4 + 1] = (b.y - a.y) / 2; B.D[v * 4 + 2] = (b.z - a.z) / 2; }
-      const c0 = H.c[i * 4 + (op ? 3 : 0)]; B.D[v * 4 + 3] = (st ? c0 : H.c[i * 4 + 3]) >> 1; B.C[v * 4] = c0; B.C[v * 4 + 1] = H.c[i * 4 + 1]; B.C[v * 4 + 2] = H.c[i * 4 + 2]; B.U[v * 2] = 26000 + H.o[i * 3] * .8; B.U[v * 2 + 1] = 32000 + H.o[i * 3 + 2] * .8; B.SI[v * 4] = h.hb; B.SW[v * 4] = 255;
+      const c0 = H.c[i * 4 + (op ? 3 : 0)]; B.D[v * 4 + 3] = (st ? c0 : H.c[i * 4 + 3]) >> 1; B.C[v * 4] = c0; B.C[v * 4 + 1] = H.c[i * 4 + 1]; B.C[v * 4 + 2] = H.c[i * 4 + 2]; B.U[v * 2] = 26000 + (H.u || H.o)[i * 3] * .8; B.U[v * 2 + 1] = 32000 + (H.u || H.o)[i * 3 + 2] * .8; B.SI[v * 4] = h.hb; B.SW[v * 4] = 255;
     }
     for (let i = 0; i < H.f.length; i += 3) m > 0 ? I.push(v0 + H.f[i], v0 + H.f[i + 1], v0 + H.f[i + 2]) : I.push(v0 + H.f[i], v0 + H.f[i + 2], v0 + H.f[i + 1]);
   }
@@ -416,7 +418,8 @@ class Model {
       if (this.look && this.spw > .02 && !lie && h > .15) { let d = this.look - Math.atan2(f.x, f.z); d = Math.atan2(Math.sin(d), Math.cos(d)); d = Math.max(-.95, Math.min(.95, d)) * this.spw; _w.set(0, 1, 0); Q[3].premultiply(_q.setFromAxisAngle(_w, d * .45)); Q[4].premultiply(_q.setFromAxisAngle(_w, d)); f.set(0, 0, 1).applyQuaternion(Q[4]); }
       if (f.y < want && h > .15) { const g = Math.min(1, (Math.asin(want) - Math.asin(Math.max(-1, f.y)))) * this.hk * c01((up - .35) / .3) * .92; _w.set(-f.z / h, 0, f.x / h); Q[3].premultiply(_q.setFromAxisAngle(_w, g * .4)); Q[4].premultiply(_q.setFromAxisAngle(_w, g)); }
       this.hy = (this.hy || 0) + ((P.f === 'power' ? 1 : 0) - (this.hy || 0)) * (1 - Math.exp(-dt * 10)); if (this.hy > .01) { f.set(0, 0, 1).applyQuaternion(Q[4]); const g = -Math.atan2(f.x, f.z) * this.hy * .92; _w.set(0, 1, 0); Q[3].premultiply(_q.setFromAxisAngle(_w, g * .5)); Q[4].premultiply(_q.setFromAxisAngle(_w, g)); } }
-    this.fk(); if (an && an.kneel) this.kneel(c01(P.q * 2.2) * (P.q > 1.6 ? (2 - P.q) / .4 : 1));
+    if (this.id === 'suriya') this.lean(P, dt);
+    this.fk(); if (this.id === 'suriya') this.limp(); if (an && an.kneel) this.kneel(c01(P.q * 2.2) * (P.q > 1.6 ? (2 - P.q) / .4 : 1));
     // วางเท้าให้แตะพื้นพอดี (หรือส่วนที่ต่ำสุดของตัวตอนล้ม)
     let lo = 9; const z = (i, h) => { lo = Math.min(lo, p[i].y - h); }; z(15, R[15].y); z(18, R[18].y); for (const [i, q] of [[15, D.tN], [18, D.tF]]) { _v.copy(q).sub(R[i]).applyQuaternion(Q[i]).add(p[i]); lo = Math.min(lo, _v.y - q.y); } z(0, .15); z(4, .1); z(2, .17); z(8, .05); z(12, .05); z(14, .07); z(17, .07); z(7, .05); z(11, .05);
     const air = this.lift > 0 ? this.lift : Math.min(.5, this.cf[3] * D.L * .6), dx = this.cf[0] * D.L, dz = this.cf[2] * D.L, loose = this.lift > 0 || FREE.has(P.f); let dy = air - lo;
@@ -480,7 +483,7 @@ class Model {
         const x = this.wx.copy(this.wp === 'fan' ? H : _w.set(0, 1, 0)).cross(this.wd); if (x.lengthSq() < .001) x.set(1, 0, 0); x.normalize(); _m.makeBasis(x, new T.Vector3().crossVectors(this.wd, x), this.wd); W.quaternion.setFromRotationMatrix(_m);
         // กันปลายอาวุธจมพื้น
         const L = TIP[this.wp], ty = W.position.y + this.wd.y * L; if (ty < .04 && this.wp !== 'lotus') { this.wd.y = Math.max(-.98, (.04 - W.position.y) / L); this.wd.normalize(); W.quaternion.setFromUnitVectors(_v.set(0, 0, 1), this.wd); }
-        if (GRIP[this.wp] && (P.f === 'idle' || P.f === 'block' || P.n === 'thrust' || P.n === 'stab')) { const b = W.position.clone().addScaledVector(this.wd, P.n ? -.36 : .42); if (b.distanceTo(p[10]) < .62) this.gk = Math.min(1, (this.gk || 0) + dt * 7); else this.gk = Math.max(0, (this.gk || 0) - dt * 7); if (this.gk) { const fw = _td.copy(this.wd); if (_tz.set(0, 0, 1).applyQuaternion(hq(12, _tq)).dot(fw) < 0) fw.negate(); twist(12, fw, 1.2); this.ik(10, 11, 12, b.sub(palm(12, _tp)), this.gk); twist(12, fw, 1.2); } } else this.gk = 0; }
+        if (GRIP[this.wp] && this.id !== 'suriya' && (P.f === 'idle' || P.f === 'block' || P.n === 'thrust' || P.n === 'stab')) { const b = W.position.clone().addScaledVector(this.wd, P.n ? -.36 : .42); if (b.distanceTo(p[10]) < .62) this.gk = Math.min(1, (this.gk || 0) + dt * 7); else this.gk = Math.max(0, (this.gk || 0) - dt * 7); if (this.gk) { const fw = _td.copy(this.wd); if (_tz.set(0, 0, 1).applyQuaternion(hq(12, _tq)).dot(fw) < 0) fw.negate(); twist(12, fw, 1.2); this.ik(10, 11, 12, b.sub(palm(12, _tp)), this.gk); twist(12, fw, 1.2); } } else this.gk = 0; }
     }
     { // มือแบ/กำตามท่า
       const f = P.f, ow = this.mat.userData.u.uHo.value, hold = W && !(this.bow || (this.wp === 'flute' && f === 'flute')), fr = P.n ? (P.an ? 0 : .35) : f === 'cast' || f === 'power' || f === 'raise' || f === 'win' ? 1 : f === 'stand' || f === 'down' || f === 'stun' || f === 'air' || f === 'fall' ? .85 : f === 'hit' || f === 'hit2' || f === 'hit3' || f === 'jump' ? .7 : 0; let n = hold ? 0 : fr, q = fr; if (f === 'flute' && this.wp === 'flute') n = q = 0; if (this.bow) { q = 0; if (f === 'draw' || P.n === 'shoot') n = 0; } if (this.gk > .2) q = 0; const k = 1 - Math.exp(-dt * 20); ow.x += (n - ow.x) * k; ow.y += (q - ow.y) * k; }
@@ -501,6 +504,18 @@ class Model {
     this.hole.visible = true; if (this.onPop) this.onPop();
   }
   // ไม้ค้ำยันใต้รักแร้ตอนยืนและเดินกะเผลก: มือกำคานจับ ปลายไม้แตะพื้น ก้าวไปพร้อมขาที่เจ็บ
+  // ร่างกายของง่อย: ลำตัวค้อมเอียง คอเอียง ขาข้างพันผ้าบิดเข้า แขนข้างหนึ่งงอเกร็งแนบอก ข้อมือพับ
+  lean(P, dt) {
+    const f = P.f, L = this.lk || (this.lk = { b: 0, a: 0 }), e = 1 - Math.exp(-dt * 9), Q = this.Q, lie = f === 'fall' || f === 'down' || f === 'air' || f === 'getup'; L.b += ((lie ? .2 : P.n ? .45 : 1) - L.b) * e; L.a += ((lie || P.n || f === 'jump' || f === 'cast' || f === 'raise' || f === 'power' ? 0 : f === 'win' ? .55 : 1) - L.a) * e;
+    const z = _v.set(0, 0, 1).applyQuaternion(Q[0]).clone(), x = _w.set(1, 0, 0).applyQuaternion(Q[0]).clone(), sw = Math.sin(this.time * 1.3) * .02 + (this.spk ? Math.sin(this.time * 5.2) * .035 : 0), roll = (i, a, b) => Q[i].premultiply(_q.setFromAxisAngle(z, a * L.b)).premultiply(_q.setFromAxisAngle(x, b * L.b));
+    roll(1, .05, .06); roll(2, .10, .13); roll(3, -.04, .10); roll(4, -.17 + sw, .02 + sw * .6);
+    _w.set(0, 1, 0); for (const i of [13, 14, 15]) Q[i].premultiply(_q.setFromAxisAngle(_w, .08 * L.b)); for (const i of [16, 17, 18]) Q[i].premultiply(_q.setFromAxisAngle(_w, -.55 * L.b));
+  }
+  limp() {
+    const L = this.lk, Q = this.Q, p = this.P, k = L.a; if (k > .01) this.ik(10, 11, 12, new T.Vector3(.055, .045 + Math.sin(this.time * 2.1) * .004, .215).applyQuaternion(Q[2]).add(p[2]), k);
+    const q0 = this.hq0 || (this.hq0 = new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), new T.Vector3(.3972, -.8842, .2459).normalize()).invert()), X = new T.Vector3(-.62, -.62, .38).normalize(), Y = new T.Vector3(-.1, .3, 1); Y.addScaledVector(X, -Y.dot(X)).normalize(); _m.makeBasis(X, Y, new T.Vector3().crossVectors(X, Y));
+    _q.setFromRotationMatrix(_m).premultiply(Q[2]).multiply(q0); Q[12].slerp(_q, .9 * k);
+  }
   crutch(P, dt, palm, twist) {
     const on = P.f === 'stand' || P.f === 'walk', p = this.P, k = this.cr = c01((this.cr || 0) + (on ? 1 : -1) * dt * 5), e = k * k * (3 - 2 * k); if (!e) return; const w = P.f === 'walk' && this.ft ? Math.sin(this.ft.ph * 6.2832) * this.ft.gw * .30 : 0, t = new T.Vector3(-.125, 0, .035).applyQuaternion(this.Q[0]).setY(0).add(p[6]), d = new T.Vector3(.10, 1, -.07 - w).applyQuaternion(this.Q[0]).normalize(); t.y = .645; t.addScaledVector(_ty.set(0, 0, 1).applyQuaternion(this.Q[0]), w * .22);
     this.wd.lerp(d, e).normalize(); this.ik(6, 7, 8, t.sub(palm(8, _tp)), e); twist(8, this.wd, 1.3); this.W.position.copy(p[8]).add(palm(8, _tp)).addScaledVector(this.wd, -.335 * e);
