@@ -33,9 +33,10 @@ let amt = TIP.amt[0];
 // คำอ้อนตามยอดที่เลือก (0 = ใส่เอง)
 const SAY = { 0: 'กี่บาทก็ดีใจ พุงน้อย ๆ นี้ไม่เลือกขนมเลย', 20: 'ขอขนมถุงเดียวน้า เดี๋ยวมีแรงทำเกมต่อเลย', 50: 'โห ได้ขนมกับชานมด้วย! คืนนี้นั่งทำด่านใหม่ยาว ๆ', 100: 'ใจดีที่สุดเลย! อิ่มพุงกางแล้วจะรีบทำเกมให้สนุกกว่าเดิม' };
 function body() {
-  const code = TIP.pp && ppCode(TIP.pp, amt); let q;
-  if (code) { const r = qrcode(0, 'M'); r.addData(code); r.make(); q = r.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); } else q = '<p>ยังไม่ได้ใส่พร้อมเพย์ของเจ้าของเกม</p>';
-  return `<div class="tpq${code ? '' : ' no'}" role="img" aria-label="คิวอาร์พร้อมเพย์">${q}</div><p class="tpn">${code ? `${amt ? `<b>${amt.toLocaleString('th-TH')} บาท</b> ` : ''}${TIP.name ? 'ชื่อบัญชี ' + esc(TIP.name) : ''}` : 'คิวอาร์จะขึ้นตรงนี้'}</p>`;
+  // วอลเล็ต 15 หลักใช้คิวอาร์แบบไม่ใส่ยอดเหมือนต้นฉบับของธนาคารเท่านั้น เพราะบางแอปหาบัญชีไม่เจอเมื่อเติมยอดเอง
+  const wal = TIP.pp.replace(/\D/g, '').length === 15, code = TIP.pp && ppCode(TIP.pp, wal ? 0 : amt); let q;
+  if (code) { const r = qrcode(0, 'M'); r.addData(code); r.make(); const n = r.getModuleCount(), z = 16, c = document.createElement('canvas'); c.width = c.height = (n + 8) * z; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.width); g.fillStyle = '#000'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (r.isDark(y, x)) g.fillRect((x + 4) * z, (y + 4) * z, z, z); q = `<img alt="คิวอาร์พร้อมเพย์" src="${c.toDataURL()}">`; } else q = '<p>ยังไม่ได้ใส่พร้อมเพย์ของเจ้าของเกม</p>';
+  return `<div class="tpq${code ? '' : ' no'}">${q}</div><p class="tpn">${code ? `${amt ? `<b>${wal ? 'พิมพ์ยอด ' : ''}${amt.toLocaleString('th-TH')} บาท${wal ? ' ในแอปธนาคาร' : ''}</b><br>` : '<b>พิมพ์ยอดเองในแอปธนาคาร</b><br>'}${TIP.name ? 'ชื่อบัญชี ' + esc(TIP.name) : ''}<br><small>เล่นบนมือถือ: แตะค้างที่คิวอาร์เพื่อบันทึกรูป หรือแคปหน้าจอ แล้วเปิดจากแอปธนาคาร</small>` : 'คิวอาร์จะขึ้นตรงนี้'}</p>`;
 }
 function open() {
   sfx.tap(); warm(['kid']); const chips = () => [...TIP.amt, 0].map(a => `<button type="button" class="chip" data-tp="${a}" aria-pressed="${a === amt}">${a ? a + ' บาท' : 'ใส่เอง'}</button>`).join('');
