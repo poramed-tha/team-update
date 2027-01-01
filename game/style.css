@@ -241,3 +241,5 @@ q{quotes:none}
 /* จอใหญ่แนวนอน: แถบชื่ออยู่ล่างสุด ไม่คาดกลางตัวละคร */
 @media(orientation:landscape) and (min-height:481px){.sel .plates{top:auto;bottom:12px}}
 @media(orientation:landscape) and (min-height:621px) and (max-height:800px){.sel .vs{font-size:62px}}
+.box .say{display:grid;grid-template-columns:54px 1fr;gap:12px;align-items:center;text-align:left;font-size:16px;line-height:1.45;margin:0}.box .say .fc{width:54px;height:62px;display:block;background-size:300% 200%}
+@media(orientation:landscape) and (max-height:520px){.box{padding:12px 20px;gap:7px;width:min(92vw,600px)}.box h2{font-size:27px;line-height:1.2}.box .st{font-size:24px;line-height:1.1}.box dl{grid-template-columns:1fr auto 1fr auto;column-gap:14px;font-size:14px;margin:0}.box .say{font-size:15px;grid-template-columns:44px 1fr}.box .say .fc{width:44px;height:50px}.box .btn{min-height:42px;padding-block:6px;font-size:17px}}
