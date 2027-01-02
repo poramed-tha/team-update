@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><title>ไถกรุงเทพ</title>
-<meta name="claude:search" content="ไถกรุงเทพ เกมสเก็ตบอร์ด 3 มิติในกรุงเทพฯ ย่อส่วน ผู้เล่นไถบอร์ดเก็บเหรียญสิบและถ่ายรูปเช็กอินที่สยาม วัดพระแก้ว เสาชิงช้า เยาวราช และวัดอรุณ เปลี่ยนเป็นกลางวัน เย็น กลางคืนได้ A 3D Bangkok skateboarding and sightseeing game with temples, tuk-tuks, a skytrain and neon streets.">
+<meta name="claude:search" content="ไถกรุงเทพ เกมสเก็ตบอร์ด 3 มิติในกรุงเทพฯ ย่อส่วน ผู้เล่นไถบอร์ดเก็บเหรียญสิบและถ่ายรูปเช็กอินที่สยาม วัดพระแก้ว เสาชิงช้า เยาวราช และวัดอรุณ เลือกตัวละครคนไทยได้สองคน เปลี่ยนเป็นกลางวัน เย็น กลางคืนได้ A 3D Bangkok skateboarding and sightseeing game with temples, tuk-tuks, a skytrain and neon streets.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -18,7 +18,8 @@ button:focus-visible{outline:3px solid #ffd35c;outline-offset:3px}
 h1{margin:0;font-size:clamp(50px,13vw,104px);line-height:1.15;font-weight:600;text-shadow:0 4px 0 #0e2f86,0 10px 26px #06245a80}
 #title span{display:inline-block}#title p{margin:0;font-size:clamp(17px,2.4vw,22px);max-width:22em;text-shadow:0 1px 8px #062a66,0 0 2px #062a66}
 #start{position:fixed;z-index:3;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 30px);text-align:center}#start p{margin:16px 16px 0;font-size:15px;text-shadow:0 1px 6px #000,0 0 2px #000}
-.play #title,.play #start,#hud{display:none}.play #hud{display:block}
+.play #title,.play #start,#hud{display:none}
+#who{display:inline-flex;gap:6px;background:#12307fd9;border-radius:16px;padding:5px;margin:0 12px 14px 0;vertical-align:bottom}#who button{background:none;min-width:72px}#who [aria-pressed=true]{background:#ffd35c;color:#3c2400}.play #hud{display:block}
 #top{position:fixed;z-index:3;top:calc(env(safe-area-inset-top) + 12px);left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
 #goalb{display:flex;align-items:center;gap:12px;background:#12307fd9;border-radius:16px;padding:9px 16px 9px 11px}#goalb svg{width:34px;height:34px;flex:none}#goal{font-weight:600;line-height:1.25}#dist,#tm{font-size:14px;font-variant-numeric:tabular-nums}
 #dots{display:flex;gap:5px;margin-top:4px}#dots i{width:18px;height:6px;border-radius:4px;background:#ffffff4d}#dots .ok{background:#ffd35c}#dots .now{background:#ff6a4d}
@@ -40,7 +41,7 @@ h1{margin:0;font-size:clamp(50px,13vw,104px);line-height:1.15;font-weight:600;te
 <canvas id="c" aria-label="ฉากเกมกรุงเทพสามมิติ"></canvas>
 <div id="load"><b>ไถกรุงเทพ</b><div><i id="bar"></i></div><p id="lt">กำลังโหลดเมือง</p></div>
 <header id="title"><h1>ไถกรุงเทพ</h1><p>ไถบอร์ดจากสยามถึงเจ้าพระยา <span>เก็บเหรียญสิบ</span> <span>แล้วถ่ายรูปเช็กอิน</span><span>ให้ครบ 5 ที่</span></p></header>
-<div id="start"><button id="go" class="main">ออกไปไถ</button><p>ผังเมืองย่อส่วนเพื่อการเล่น ไม่ใช่แผนที่จริง</p></div>
+<div id="start"><div id="who" role="group" aria-label="เลือกตัวละคร"><button data-w="thai" aria-pressed="true">ไทย</button><button data-w="fah" aria-pressed="false">ฟ้า</button></div><button id="go" class="main">ออกไปไถ</button><p>ผังเมืองย่อส่วนเพื่อการเล่น ไม่ใช่แผนที่จริง</p></div>
 <div id="hud"><div id="top"><div id="goalb"><svg id="arrow" viewBox="0 0 34 34"><path d="M17 3 28 29 17 23 6 29Z" fill="#ffd35c"/></svg><div><div id="goal"></div><span id="dist"></span> <span id="tm"></span><div id="dots"></div></div></div><div id="right"><div id="money">฿0</div><button id="mode" aria-label="เปลี่ยนช่วงเวลา">กลางวัน</button><button id="snd">ปิดเสียง</button></div></div>
 <div id="stick"><div id="knob"></div></div><button id="jump">โดด</button><p id="keys">W A S D ไถ &nbsp; Space โดด &nbsp; ลากเมาส์หมุนกล้อง</p></div>
 <div id="card"><div id="pic"></div><div><div id="pn"></div><small id="ps"></small><em>+฿50</em></div></div><div id="flash"></div>

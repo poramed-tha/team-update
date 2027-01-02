@@ -1,96 +1,84 @@
-// "น้องไถ" ตัวเอก: กระติ๊บข้าวเหนียวเป็นเป้ + ผ้าขาวม้า
+// ตัวเอก: ท่าสเก็ตด้วยฟิสิกส์สปริง + สีหน้า + ผม/ผ้าปลิว
 import { THREE, M, V, put, capture, rbox, cyl, sph, lathe, tube, cv, tex } from './lib.js';
-const UP = V(0, 1, 0), SKIN = 0xf3b88d, JK = 0x17a398, JK2 = 0xfff3dd, PANT = 0x2b2f52, HAIR = 0x2a1c2c, TIP = 0xff6a4d;
+import { loadPerson } from './people.js';
+import { makeRig, rot, spring, spring3, curl } from './rig.js';
+const { lerp, clamp, damp, smoothstep } = THREE.MathUtils, mixV = (a, b, t) => a.clone().lerp(b, t);
+const DECK = .108;
 
-function spike(len, w, bend, tip) {
-  const g = new THREE.ConeGeometry(w, len, 9, 7), p = g.attributes.position, c = [], a = new THREE.Color(HAIR), b = new THREE.Color(tip ? TIP : 0x4a3048), k = new THREE.Color();
-  for (let i = 0; i < p.count; i++) { const t = p.getY(i) / len + .5; p.setXYZ(i, p.getX(i) * (1 + .55 * Math.sin(t * 3)), p.getY(i) + len / 2, p.getZ(i) * .6 - bend * t * t); k.copy(a).lerp(b, tip ? Math.max(0, t * 1.7 - .5) : t * .7); c.push(k.r, k.g, k.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
-}
-function limbMesh(r0, r1, len, col, parts) { return capture(() => { put(M.flat, cyl(r1, r0, len, 14), 0, 0, 0, col); put(M.flat, sph(r0, 14, 10), 0, -len / 2, 0, col); put(M.flat, sph(r1, 14, 10), 0, len / 2, 0, col); parts && parts(len); }); }
-
-export function makeHero() {
-  const root = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), board = new THREE.Group(); root.add(body, board); body.add(head);
-  // บอร์ด
-  board.add(capture(() => {
-    const s = new THREE.Shape(); s.absellipse(0, .58, .2, .22, 0, Math.PI); s.absellipse(0, -.58, .2, .22, Math.PI, Math.PI * 2); const g = new THREE.ExtrudeGeometry(s, { depth: .03, bevelSize: .01, bevelThickness: .01, curveSegments: 12, steps: 1 }); g.rotateX(Math.PI / 2);
-    const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = Math.abs(p.getZ(i)); p.setY(i, p.getY(i) + Math.max(0, z - .5) ** 2 * 1.1); } g.computeVertexNormals(); put(M.smooth, g, 0, .19, 0, 0xff6a4d);
-    put(M.flat, rbox(.34, .012, 1.1, .005), 0, .205, 0, 0x26282e); for (const z of [-.42, .42]) { put(M.metal, cyl(.03, .03, .36, 8), 0, .1, z, undefined, [0, 0, Math.PI / 2]); for (const x of [-.16, .16]) put(M.smooth, cyl(.07, .07, .08, 14), x, .07, z, 0xffd23e, [0, 0, Math.PI / 2]); }
-  }));
-  // ลำตัว (จุดหมุนที่สะโพก)
-  body.add(capture(() => {
-    put(M.flat, lathe([[0, -.1], [.19, -.1], [.235, 0], [.23, .1]], 20), 0, 0, 0, PANT, 0, [1, 1, .82]);
-    put(M.flat, lathe([[.25, .03], [.275, .06], [.27, .14], [.262, .3], [.235, .42], [.16, .5], [.1, .53]], 24), 0, 0, 0, JK, 0, [1, 1, .82]);
-    put(M.flat, lathe([[.28, .03], [.29, .06], [.28, .1]], 24), 0, 0, 0, JK2, 0, [1, 1, .82]); put(M.flat, rbox(.15, .42, .05, .02), 0, .27, .2, JK2, [-.06, 0, 0]); for (const s of [-1, 1]) put(M.smooth, rbox(.028, .42, .02, .008), s * .085, .27, .228, 0xffc23e, [-.06, 0, 0]);
-    put(M.flat, new THREE.TorusGeometry(.135, .055, 8, 20), 0, .52, 0, JK2, [Math.PI / 2, 0, 0]);
-    // กระติ๊บ
-    const c = []; for (let i = 0; i < 9; i++) c.push([.165 + .018 * Math.sin(i / 8 * Math.PI) + (i % 2) * .008, i * .042]); put(M.flat, lathe([[0, 0], ...c, [0, .34]], 20), 0, .08, -.33, 0xd79a4b); put(M.flat, lathe([[.195, .32], [.2, .36], [.19, .4], [.12, .44], [0, .45]], 20), 0, .08, -.33, 0xe8b466); for (let i = 0; i < 4; i++) put(M.flat, new THREE.TorusGeometry(.188, .008, 5, 22), 0, .15 + i * .07, -.33, 0x9a6224, [Math.PI / 2, 0, 0]);
-    for (const s of [-1, 1]) put(M.flat, tube([V(s * .13, .2, -.2), V(s * .17, .5, -.1), V(s * .175, .48, .1), V(s * .17, .24, .2), V(s * .16, .12, .1)], .024, 16, 6), 0, 0, 0, 0x9c3b2c);
-  }));
-  // ผ้าขาวม้า
-  const pk = tex(cv(64, 64, g => { g.fillStyle = '#fff4e2'; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(207,38,44,.75)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 16, 0, 8, 64); g.fillRect(0, i * 16, 64, 8); } })); pk.repeat.set(1, 3);
-  const sg = new THREE.PlaneGeometry(.2, .75, 2, 9); sg.translate(0, -.375, 0); const scarf = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ map: pk, side: 2, roughness: .9 })); scarf.position.set(.2, .06, -.17); scarf.castShadow = true; body.add(scarf); const base = sg.attributes.position.array.slice();
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(.262, .05, 8, 28), new THREE.MeshStandardMaterial({ map: pk.clone(), roughness: .9 })); belt.material.map.repeat.set(7, 1); belt.rotation.x = Math.PI / 2; belt.scale.set(1, .84, 1); belt.position.y = .03; body.add(belt);
-  // หัว
-  head.position.y = .52; const hb = capture(() => {
-    put(M.smooth, sph(.39, 32, 24), 0, .36, 0, SKIN, 0, [1.03, .95, .97]); put(M.smooth, sph(.035, 10, 8), 0, .27, .395, 0xeaa379);
-    for (const s of [-1, 1]) { put(M.smooth, sph(.085, 14, 10), s * .395, .3, 0, SKIN, 0, [.55, 1, .85]); put(M.smooth, sph(.05, 10, 8), s * .42, .3, .012, 0xe39a73, 0, [.5, 1, .8]); }
-    put(M.smooth, cyl(.1, .1, .1, 10), 0, 0, 0, SKIN); put(M.smooth, sph(.415, 30, 20), 0, .43, -.055, HAIR, 0, [1.03, .95, .96]);
-    const S = (x, y, z, rx, rz, l, w, b, t) => put(M.smooth, spike(l, w, b, t), x, y, z, undefined, [rx, 0, rz]);
-    for (let r = 0; r < 4; r++) for (let i = 0; i < 7; i++) { const a = (i - 3) * .42 + (r % 2) * .2, el = .1 + r * .42; const x = Math.sin(a) * Math.cos(el) * .33, y = .42 + Math.sin(el) * .33, z = -Math.cos(a) * Math.cos(el) * .33 - .03; S(x, y, z, -(1.75 - r * .42), -a * .85, .36 + (r % 2) * .05, .15, .06, (i + r) % 3 === 0); }
-    [[-.3, .66, .1, .5, .9], [-.14, .76, .12, .35, .35], [.05, .78, .12, .3, -.2], [.22, .72, .1, .45, -.7], [0, .82, -.08, -.35, 0]].forEach(([x, y, z, rx, rz], i) => S(x, y, z, rx, rz, .34, .14, -.08, i % 2));
-    // หน้าม้า
-    [[-.3, .63, .25, 2.8, -.3], [-.17, .68, .32, 2.72, -.22], [-.02, .7, .345, 2.7, -.12], [.13, .69, .33, 2.72, .12], [.27, .65, .27, 2.8, .28]].forEach(([x, y, z, rx, rz], i) => S(x, y, z, rx, rz, [.25, .25, .21, .24, .25][i], .12, -.05, i === 1 || i === 3));
-    for (const s of [-1, 1]) S(s * .36, .5, .08, 2.95, s * .12, .3, .09, .02, false);
+function makeBoard() {
+  return capture(() => {
+    const s = new THREE.Shape(); s.absarc(0, .3, .105, 0, Math.PI); s.absarc(0, -.3, .105, Math.PI, Math.PI * 2); const mk = (d, y, mat, col, k) => { const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelSize: .004, bevelThickness: .003, curveSegments: 14, steps: 1 }); g.rotateX(Math.PI / 2); g.scale(k, 1, k); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + Math.max(0, Math.abs(p.getZ(i)) - .24) ** 2 * 1.9 + p.getX(i) ** 2 * 1.2); g.computeVertexNormals(); put(mat, g, 0, y, 0, col); };
+    mk(.007, DECK - .008, M.smooth, 0xe2432f, 1); mk(.003, DECK - .004, M.flat, 0x24262b, .985);
+    for (const z of [-.215, .215]) { put(M.metal, rbox(.06, .016, .09, .006), 0, .086, z); put(M.metal, cyl(.011, .011, .17, 10), 0, .032, z, undefined, [0, 0, Math.PI / 2]); put(M.metal, rbox(.09, .042, .034, .01), 0, .058, z); for (const x of [-.085, .085]) { put(M.smooth, cyl(.032, .032, .036, 22), x, .032, z, 0xffcf3a, [0, 0, Math.PI / 2]); put(M.metal, cyl(.011, .011, .04, 10), x, .032, z, undefined, [0, 0, Math.PI / 2]); } }
   });
-  const fc = cv(512, 512, () => { }), ft = tex(fc, true, false), fg = new THREE.SphereGeometry(.397, 32, 24, Math.PI / 2 - .95, 1.9, Math.PI / 2 - .78, 1.45); fg.scale(1.03, .95, .97);
-  const face = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, transparent: true, roughness: .3, polygonOffset: true, polygonOffsetFactor: -2 })); face.position.y = .36; head.add(hb, face);
-  let fs = ''; const drawFace = (mode) => {
-    if (mode === fs) return; fs = mode; const g = fc.getContext('2d'); g.clearRect(0, 0, 512, 512); g.lineCap = 'round';
-    for (const s of [-1, 1]) {
-      const x = 256 + s * 104, y = 268;
-      const r = g.createRadialGradient(x + s * 36, y + 78, 4, x + s * 36, y + 78, 44); r.addColorStop(0, 'rgba(255,92,80,.5)'); r.addColorStop(1, 'rgba(255,92,80,0)'); g.fillStyle = r; g.fillRect(x + s * 36 - 50, y + 28, 100, 100);
-      g.strokeStyle = '#3a2230'; if (mode === 'blink' || mode === 'happy') { g.lineWidth = 13; g.beginPath(); mode === 'happy' ? g.arc(x, y + 22, 40, Math.PI * 1.15, Math.PI * 1.85) : g.arc(x, y - 20, 40, Math.PI * .2, Math.PI * .8); g.stroke(); }
-      else {
-        g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, y, 43, 56, 0, 0, 7); g.fill(); const e = g.createLinearGradient(0, y - 48, 0, y + 50); e.addColorStop(0, '#2b1420'); e.addColorStop(.5, '#8a3a1e'); e.addColorStop(1, '#ffae4f'); g.fillStyle = e; g.beginPath(); g.ellipse(x - s * 4, y + 3, 34, 48, 0, 0, 7); g.fill();
-        g.fillStyle = '#1c0c14'; g.beginPath(); g.ellipse(x - s * 4, y + 3, 16, 25, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x + 9, y - 19, 11, 14, 0, 0, 7); g.fill(); g.beginPath(); g.arc(x - 14, y + 24, 6, 0, 7); g.fill();
-        g.lineWidth = 14; g.beginPath(); g.ellipse(x, y, 45, 57, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.lineWidth = 9; g.beginPath(); g.moveTo(x + s * 40, y - 24); g.lineTo(x + s * 60, y - 36); g.stroke();
-      }
-      g.lineWidth = 14; g.strokeStyle = '#3a2230'; g.beginPath(); g.moveTo(x - s * 34, y - 82); g.quadraticCurveTo(x + s * 8, y - 104, x + s * 42, y - 82); g.stroke();
-    }
-    if (mode === 'happy') { g.fillStyle = '#8c2430'; g.beginPath(); g.moveTo(206, 372); g.quadraticCurveTo(256, 384, 306, 372); g.quadraticCurveTo(298, 432, 256, 434); g.quadraticCurveTo(214, 432, 206, 372); g.fill(); g.fillStyle = '#ff8c86'; g.beginPath(); g.ellipse(256, 420, 26, 12, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(222, 378, 68, 9); }
-    else { g.strokeStyle = '#8c3a34'; g.lineWidth = 9; g.beginPath(); g.moveTo(222, 380); g.quadraticCurveTo(262, 404, 300, 372); g.stroke(); } ft.needsUpdate = true;
-  }; drawFace('open');
-  // แขนขา
-  const L = { thigh: .25, shin: .27, up: .23, fore: .22 }, parts = [];
-  for (const s of [-1, 1]) {
-    const thigh = limbMesh(.125, .145, L.thigh, PANT), shin = limbMesh(.07, .1, L.shin, SKIN, l => { put(M.flat, cyl(.09, .082, .11, 14), 0, -l * .3, 0, 0xffffff); put(M.flat, cyl(.092, .09, .025, 14), 0, -l * .2, 0, TIP); });
-    const shoe = capture(() => { put(M.smooth, rbox(.19, .07, .36, .03), 0, .035, .05, 0xffffff); put(M.flat, sph(.11, 14, 10), 0, .09, .12, TIP, 0, [.88, .75, 1.15]); put(M.flat, rbox(.17, .15, .2, .05), 0, .12, -.03, TIP); put(M.flat, rbox(.1, .03, .14, .01), 0, .165, .09, 0xffffff, [.5, 0, 0]); });
-    const up = limbMesh(.088, .1, L.up, JK), fore = limbMesh(.082, .09, L.fore, JK, l => put(M.flat, cyl(.088, .088, .05, 14), 0, -l * .45, 0, JK2));
-    const hand = capture(() => { put(M.smooth, sph(.082, 14, 10), 0, 0, 0, SKIN, 0, [.8, 1, 1]); put(M.smooth, sph(.035, 8, 6), 0, .01, .075, SKIN); }); root.add(thigh, shin, shoe, up, fore, hand); parts.push({ s, thigh, shin, shoe, up, fore, hand });
-  }
-  const place = (m, a, b) => { m.position.addVectors(a, b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(UP, V().subVectors(a, b).normalize()); };
-  const ik = (a, b, l1, l2, poleV, m1, m2) => { const d = V().subVectors(b, a); let n = d.length(); const mx = (l1 + l2) * .999; if (n > mx) { d.multiplyScalar(mx / n); n = mx; b = a.clone().add(d); } d.normalize(); const x = (l1 * l1 - l2 * l2 + n * n) / (2 * n), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); const p = poleV.clone().addScaledVector(d, -poleV.dot(d)).normalize(); const k = a.clone().addScaledVector(d, x).addScaledVector(p, h); place(m1, a, k); place(m2, k, b); return b; };
-  const st = { stance: 0, crouch: 0, t: 0, blink: 2, push: 0, pose: 0 };
-  const lerp = THREE.MathUtils.lerp, damp = THREE.MathUtils.damp;
-  // s: {speed, pushing, air, lean, pose(0/1), wave}
+}
+// กระติ๊บข้าวเหนียวสะพายหลัง สายพาดตามรูปเสื้อจริง
+function makeBasket(per) {
+  const g = per.meshes.find(m => m.name === 'outfit').geometry.attributes.position, R = per.rest, c = V(0, R.spine01.y - .06, R.spine01.z), surf = (x, a) => { let r = .05; for (let i = 0; i < g.count; i++) { if (Math.abs(g.getX(i) - x) > .016) continue; const y = g.getY(i) - c.y, z = g.getZ(i) - c.z, k = y * Math.cos(a) + z * Math.sin(a), o = Math.abs(-y * Math.sin(a) + z * Math.cos(a)); if (k > r && o < .035) r = k; } return r + .001; };
+  let back = 0; for (let i = 0; i < g.count; i++) if (Math.abs(g.getY(i) - c.y + .08) < .14 && Math.abs(g.getX(i)) < .1) back = Math.min(back, g.getZ(i) - c.z); const bz = back - .1;
+  const grp = capture(() => {
+    const n = [], rows = 15; for (let i = 0; i <= rows; i++) { const t = i / rows; n.push([.098 + .018 * Math.sin(t * 2.6) + (i % 2) * .0035, t * .2]); } const weave = lathe([[0, 0], [.07, 0], ...n, [0, .2]], 40), p = weave.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), r = 1 + .016 * Math.sin(a * 26 + Math.round(p.getY(i) * 75) * Math.PI); p.setX(i, p.getX(i) * r); p.setZ(i, p.getZ(i) * r); } weave.computeVertexNormals();
+    put(M.flat, weave, 0, c.y - .2, c.z + bz, 0xc98f45); put(M.flat, lathe([[.122, 0], [.127, .012], [.124, .05], [.1, .068], [.05, .076], [0, .078]], 40), 0, c.y - .008, c.z + bz, 0xe0ac5c); for (const y of [-.005, .045]) put(M.flat, new THREE.TorusGeometry(.125, .0045, 6, 40), 0, c.y + y, c.z + bz, 0x8a5622, [Math.PI / 2, 0, 0]);
+    for (const s of [-1, 1]) { const x = s * .1, pts = []; for (let i = 0; i <= 11; i++) { const a = -1.75 + i / 11 * 3.3, r = surf(x, a); pts.push(V(x * (1 + .1 * Math.max(0, a - .6)), c.y + Math.cos(a) * r, c.z + Math.sin(a) * r)); } pts[0].set(x * .8, c.y - .1, c.z + back - .004); const fr = pts[11]; pts.push(V(fr.x * 1.12, fr.y - .05, fr.z - .02), V(s * R['upperarm01.L'].x * .8, fr.y - .1, c.z + .05), V(s * .12, c.y - .16, c.z + back * .8)); const cu = new THREE.CatmullRomCurve3(pts); const tg = new THREE.TubeGeometry(cu, 44, .0095, 6); put(M.flat, tg, 0, 0, 0, 0x7a3524); }
+  });
+  const pivot = new THREE.Group(); grp.position.copy(R.spine01).negate(); pivot.add(grp); per.B.spine01.add(pivot); const a = new THREE.Object3D(); a.position.set(.06, c.y + .0 - R.spine01.y, c.z + bz - .125 - R.spine01.z); per.B.spine01.add(a); return a;
+}
+// ผ้าขาวม้า: เชือก Verlet กว้าง 1 ผืน
+function makeCloth(scene, n = 10, len = .62, wid = .15) {
+  const t = tex(cv(128, 128, g => { g.fillStyle = '#fff6e6'; g.fillRect(0, 0, 128, 128); g.fillStyle = 'rgba(190,30,40,.72)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 32, 0, 15, 128); g.fillRect(0, i * 32, 128, 15); } g.fillStyle = 'rgba(0,0,0,.05)'; for (let i = 0; i < 128; i += 2) { g.fillRect(i, 0, 1, 128); g.fillRect(0, i, 128, 1); } })); t.repeat.set(1, 4);
+  const g = new THREE.PlaneGeometry(wid, len, 4, n - 1), me = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, side: 2, roughness: .92 })); me.castShadow = true; me.receiveShadow = true; me.frustumCulled = false; scene.add(me); const p = [...Array(n)].map(() => V()), o = p.map(() => V()); let init = false;
+  return { me, step(dt, a, right, wind, T, gy) {
+    if (!init || p[0].distanceTo(a) > 2) { init = true; p.forEach((v, i) => { v.copy(a); v.y -= i * len / (n - 1); o[i].copy(v); }); } const h = Math.min(dt, .033), w = V();
+    for (let i = 1; i < n; i++) { const k = i / n, v = V().subVectors(p[i], o[i]).multiplyScalar(.965); o[i].copy(p[i]); w.copy(wind).multiplyScalar(1 + .5 * Math.sin(T * 9 - i * .9)); w.y += Math.sin(T * 11 - i * 1.1) * wind.length() * .45; w.x += Math.sin(T * 7.3 - i * .8) * wind.length() * .3 * k; p[i].add(v).addScaledVector(w, h * h); p[i].y -= 9.8 * h * h; if (p[i].y < gy + .03) p[i].y = gy + .03; }
+    for (let q = 0; q < 6; q++) { p[0].copy(a); for (let i = 1; i < n; i++) { const d = V().subVectors(p[i], p[i - 1]), l = d.length() || 1e-4, e = (l - len / (n - 1)) / l; if (i > 1) { p[i - 1].addScaledVector(d, e * .5); p[i].addScaledVector(d, -e * .5); } else p[i].addScaledVector(d, -e); } }
+    const A = g.attributes.position; for (let i = 0; i < n; i++) { const tw = Math.sin(T * 5 - i * .7) * .35 * i / n, r = right.clone().applyAxisAngle(V(0, 1, 0), tw), t2 = V().subVectors(p[Math.min(n - 1, i + 1)], p[Math.max(0, i - 1)]).normalize(), nn = V().crossVectors(t2, r); for (let j = 0; j < 5; j++) { const u = (j / 4 - .5) * wid * lerp(.35, 1, Math.min(1, i / 3)), f = Math.cos(j * 2.4 + i * .5) * .012; A.setXYZ(i * 5 + j, p[i].x + r.x * u + nn.x * f, p[i].y + r.y * u + nn.y * f, p[i].z + r.z * u + nn.z * f); } } A.needsUpdate = true; g.computeVertexNormals();
+  } };
+}
+
+export async function makeHero(name, scene) {
+  const per = await loadPerson('people', name), rig = makeRig(per), R = rig.R, root = new THREE.Group(), lean = new THREE.Group(), board = makeBoard(); root.add(lean); lean.add(per.root, board); scene.add(root);
+  const tie = makeBasket(per), cloth = makeCloth(scene), K = per.h / 1.74, hipR = R.root.y, ank = R['foot.L'].y + .012, LEG = hipR - ank;
+  per.B.head.scale.setScalar(1.07);
+  const S = { t: 0, push: 0, ride: 0, pose: 0, wave: 0, air: 0, ph: 0, blink: 1.5, sac: 0, ex: 0, ey: 0, joy: 0, hv: V(), yawP: null, v: 0 }, hip = spring(0, 130, 13), hx = spring(0, 60, 10), tw = spring(0, 70, 11), sd = spring(0, 70, 9), bd = spring(.05, 80, 11), hL = spring3(95, 13), hR = spring3(95, 13), hairX = spring(0, 55, 5), hairY = spring(0, 60, 5), hairZ = spring(0, 55, 5.5), lookY = spring(0, 60, 13), lookP = spring(0, 60, 13), F = {}; let wasAir = false, vyPrev = 0;
+  const face = (k, v, dt, r = 14) => { F[k] = damp(F[k] || 0, v, r, dt); per.morph(k, F[k]); };
+  // s: speed, pushing, air, lean, pose, wave, vy, dt, happy, look(world V3|null), turn
   function update(dt, s) {
-    st.t += dt; const t = st.t; st.push = damp(st.push, s.pushing && !s.air && !s.pose ? 1 : 0, 9, dt); st.stance = damp(st.stance, s.speed > 1.5 && !s.pose ? 1 - st.push * .75 : .0, 7, dt); st.crouch = damp(st.crouch, s.air ? .5 : s.speed > 1.5 ? .35 : 0, 9, dt); st.pose = damp(st.pose, s.pose ? 1 : 0, 9, dt);
-    const ph = t * 6.2, sw = st.push, yaw = -st.stance * 1.05, c = st.crouch; const hipY = .2 + .58 - c * .16 + Math.sin(t * 2.4) * .006 - sw * .05 + Math.abs(Math.sin(ph)) * .02 * sw;
-    body.position.set(0, hipY, 0); body.rotation.set(.08 + c * .5 + sw * .12 - st.pose * .08, yaw, s.lean * .25, 'YXZ'); if (st.pose > .01) body.rotation.z += st.pose * .09;
-    head.rotation.set(-c * .42 - sw * .1, -yaw * .88 + Math.sin(t * .8) * .06 * (1 - st.stance), st.pose * -.16, 'YXZ');
-    board.rotation.set(s.air ? -.22 : 0, 0, s.lean * .18); board.position.y = 0; root.updateMatrixWorld(true);
-    const inv = root.matrixWorld.clone().invert(), loc = (x, y, z) => V(x, y, z).applyMatrix4(body.matrixWorld).applyMatrix4(inv); const wide = lerp(.12, .36, st.stance * (1 - sw)), cs = Math.cos(yaw), sn = Math.sin(yaw);
-    for (const p of parts) {
-      const q = p.s, h = loc(q * .115, -.02, 0); let f = V(q * .1, .21, .04); const side = V(0, .21, q * -.36 * -1); f.lerp(side, st.stance * (1 - sw)); let fy = lerp(0, -1.15 * 1, st.stance * (1 - sw)), tilt = 0;
-      if (sw > .02) { if (q > 0) f.lerp(V(.02, .21, .2), sw); else { const a = ph % (Math.PI * 2), b = V(-.26, .01 + Math.max(0, Math.sin(a)) * .24, .06 + Math.cos(a) * .42); f.lerp(b, sw); tilt = sw * Math.max(0, -Math.cos(a)) * .6; fy *= 1 - sw; } }
-      if (s.air) f.y += .02; const ank = f.clone().add(V(0, .13, 0)); const e = ik(h, ank, L.thigh, L.shin, V(sn * .8 + q * .15, 0, cs), p.thigh, p.shin); p.shoe.position.copy(e).add(V(0, -.13, 0)); p.shoe.rotation.set(tilt, fy, 0, 'YXZ');
-      const sh = loc(q * .25, .42, 0), g = Math.sin(t * 2.4) * .01, air = s.air ? 1 : 0; let hd = [q * lerp(.34, .52, st.stance), lerp(.02, .16, st.stance) + g + air * .3, lerp(.1, .1, st.stance)]; if (sw > .05) hd = [q * .36, lerp(hd[1], .12, sw), lerp(hd[2], -Math.cos(ph) * q * .3, sw)];
-      if (s.wave && q > 0) { hd = [.42 + Math.sin(t * 9) * .07, .78, .12]; } if (st.pose > .02) { const P = q > 0 ? [.34, .86, .2] : [-.42, .1, .05]; hd = hd.map((v, i) => lerp(v, P[i], st.pose)); }
-      const pe = ik(sh, loc(...hd), L.up, L.fore, loc(q * .7, .05, -.35).sub(sh), p.up, p.fore); p.hand.position.copy(pe); p.hand.quaternion.copy(p.fore.quaternion);
-    }
-    const a = sg.attributes.position, sp = Math.min(1, s.speed / 9); for (let i = 0; i < a.count; i++) { const y = -base[i * 3 + 1], k = y / .75; a.setXYZ(i, base[i * 3] + Math.sin(t * 7 - y * 6) * .05 * k * (sp + .2), -y * (1 - sp * .55), -y * sp * .85 + Math.sin(t * 9 - y * 8) * .07 * k * (sp + .15)); } a.needsUpdate = true;
-    st.blink -= dt; if (st.blink < -.13) st.blink = 1.5 + Math.random() * 3; drawFace(s.pose || s.happy ? 'happy' : st.blink < 0 ? 'blink' : 'open');
+    S.t += dt; const t = S.t, D = (k, to, r) => S[k] = damp(S[k], to, r, dt); const moving = s.speed > 1.1 && !s.pose; D('push', s.pushing && moving && !s.air ? 1 : 0, 6); D('ride', moving || s.air ? 1 : 0, 6); D('pose', s.pose ? 1 : 0, 7); D('wave', s.wave ? 1 : 0, 6); D('air', s.air ? 1 : 0, 14); D('joy', s.happy || s.pose ? 1 : 0, 5);
+    const rd = S.ride * (1 - S.push), ps = S.ride * S.push, id = 1 - S.ride; S.ph = (S.ph + dt * (1.0 + Math.min(s.speed, 9) * .03)) % 1; const a = S.ph;
+    if (wasAir && !s.air) { hip.v -= 1.5 + Math.min(2.2, Math.abs(vyPrev) * .28); bd.v += 3; } wasAir = s.air; vyPrev = s.vy || 0;
+    // --- เท้า ---
+    const br = Math.sin(t * 1.9), shf = Math.sin(t * .55), foot = {}, sl = s.lean; // ride: เท้าขวางบอร์ด
+    const rideL = { p: V(-.005, DECK + ank, .2), yaw: -1.02, pitch: 0, toe: 0 }, rideR = { p: V(.0, DECK + ank, -.235), yaw: -1.5, pitch: 0, toe: 0 };
+    // push: เท้าซ้ายบนบอร์ด เท้าขวาถีบพื้น
+    const pushL = { p: V(.012, DECK + ank, .13), yaw: -.22, pitch: 0, toe: 0 }; let z, y, pit = 0, toe = 0; if (a < .42) { const u = a / .42; z = lerp(.24, -.6, u ** .85); y = 0; pit = u > .45 ? (u - .45) / .55 * .95 : -.12 * (1 - u / .45); toe = Math.max(0, pit) * .8; y = Math.max(0, pit) * .12; } else { const u = (a - .42) / .58, e = u * u * (3 - 2 * u); z = lerp(-.6, .24, e); y = Math.sin(Math.min(1, u * 1.12) * Math.PI) * .2 + .11 * (1 - u) ** 2; pit = lerp(1.05, -.12, Math.min(1, u * 1.35)); } const pushR = { p: V(-.2, ank + Math.max(0, y), z), yaw: -.1, pitch: pit, toe };
+    const idL = { p: V(.1, ank, .03), yaw: .16, pitch: 0, toe: 0 }, idR = { p: V(-.13, ank, -.05), yaw: -.3, pitch: 0, toe: 0 };
+    const bl = (i, r, p) => { const q = { p: V().addScaledVector(i.p, id).addScaledVector(r.p, rd).addScaledVector(p.p, ps) }; for (const k of ['yaw', 'pitch', 'toe']) q[k] = i[k] * id + r[k] * rd + p[k] * ps; return q; }; foot.L = bl(idL, rideL, pushL); foot.R = bl(idR, rideR, pushR);
+    if (S.air > .01) { foot.L.p.y += .1 * S.air; foot.R.p.y += .03 * S.air; foot.L.pitch -= .22 * S.air; foot.R.pitch -= .1 * S.air; }
+    for (const k of ['L', 'R']) { const f = foot[k], y = f.yaw + (k === 'L' ? .12 : -.06) * S.ride; f.pole = V(Math.sin(y), .18, Math.cos(y)); }
+    // --- สะโพก/ลำตัว (สปริง = มีน้ำหนัก) ---
+    const stand = -.012 + br * .002, drop = id * stand - rd * (.15 + Math.min(.05, s.speed * .005) + Math.abs(sl) * .07) - ps * (.075 + .04 * Math.sin(a * Math.PI * 2 + .6)) - S.air * .1; const H = hipR + S.ride * DECK * (1 - .0 * ps) + hip.to(drop * K, dt);
+    const px = hx.to(id * shf * .022 + rd * (.045 + sl * .05) + ps * (-.03 + .025 * Math.cos(a * 6.283)), dt), pz = rd * -.02 + ps * (.02 + .03 * Math.sin(a * 6.283)) + R.root.z * id; const hipYaw = id * .06 * shf + rd * -1.08 + ps * (-.22 + .2 * Math.cos(a * 6.283)), twist = tw.to(id * -.05 * shf + rd * (.5 - sl * .25) + ps * (.1 - .34 * Math.cos(a * 6.283)), dt), side = sd.to(id * -shf * .035 + rd * sl * .1 + ps * .05 * Math.sin(a * 6.283) + S.pose * .07, dt), bend = bd.to(id * (.03 + br * .008) + rd * (.3 + S.air * .1) + ps * (.34 + .06 * Math.sin(a * 6.283)) - S.pose * .05, dt);
+    const hipQ = rot(id * .02 + rd * .2 + ps * .22, hipYaw, id * shf * .03 + ps * .05 * Math.sin(a * 6.283));
+    // --- หัวและสายตา ---
+    let ly = 0, lp = 0; if (s.look) { const l = lean.worldToLocal(s.look.clone()).sub(V(0, 1.55 * K, 0)); ly = Math.atan2(l.x, l.z); lp = Math.atan2(l.y, Math.hypot(l.x, l.z)); if (Math.abs(ly) > 1.5) { ly = 0; lp = 0; } } if ((S.sac -= dt) < 0) { S.sac = .6 + Math.random() * 2.2; S.ex = (Math.random() - .5) * .3; S.ey = (Math.random() - .5) * .12; }
+    const wanderY = id * (1 - S.pose) * (1 - S.wave) * Math.sin(t * .43) * .3, hy = lookY.to(clamp(ly * .75, -1, 1) + wanderY + clamp((s.turn || 0) * .14, -.4, .4), dt), hp = lookP.to(clamp(-lp * .6, -.4, .35) + .02 + S.wave * .0, dt); const head = rot(hp + br * .006 + ps * .05, hy, S.pose * .13 + S.wave * (-.07 + Math.sin(t * 2) * .03) - sl * .1);
+    const eye = [clamp(ly - hy, -.4, .4) * .8 + S.ex * (s.look ? .25 : 1), clamp(lp + hp, -.25, .25) * .7 + S.ey * (s.look ? .2 : 1)];
+    // --- แขน: เป้าหมายแล้วหน่วงด้วยสปริง ---
+    const sh = R['upperarm01.L'].y - hipR, sx = R['upperarm01.L'].x; const hang = sh - .5 * K, torso = k => rot(0, k, 0); const mk = (x, y, z, yaw) => V(x, y, z).applyQuaternion(torso(yaw)).add(V(px, H, pz));
+    const ty = hipYaw + twist, idh = g => mk(g * (sx + .085 + br * .004), hang, .05 + g * shf * .015, ty), rideh = g => mk(g * (sx + .27 + S.air * .1), sh - .27 + S.air * .28 + g * sl * .14 + Math.sin(t * 2.3 + g) * .015, .16 - Math.abs(sl) * .04, ty), sw = Math.cos(a * 6.283), pushh = g => mk(g * (sx + .1), sh - .36 + Math.abs(sw) * .07, .14 - g * sw * .32, ty);
+    const tgt = g => V().addScaledVector(idh(g), id).addScaledVector(rideh(g), rd).addScaledVector(pushh(g), ps); let tl = tgt(1), tr = tgt(-1); const wy = Math.sin(t * 7.5); tr = mixV(tr, mk(-(sx + .26 + wy * .035), sh + .2, .2, ty), S.wave); const ph = mk(-(sx + .17), sh + .1, .27, ty); tr = mixV(tr, ph, S.pose); tl = mixV(tl, mk(sx + .1, .0, .0, ty), S.pose);
+    const el = (g) => V(g * (.75 + .2 * rd), -.25 * rd, -1).applyQuaternion(torso(ty)), up = Math.max(S.wave, S.pose), handR = { p: hR(tr, dt), pole: mixV(el(-1), V(-.55, -1, -.25).applyQuaternion(torso(ty)), up), w: up, fing: V(-.1 - wy * .32 * S.wave + .12 * S.pose, 1, .08), palm: V(.12, 0, 1), tw: .1 }, handL = { p: hL(tl, dt), pole: mixV(el(1), V(1, 0, -.55), S.pose), w: S.pose * .8, fing: V(-.75, -.6, .25), palm: V(-.6, .2, -.8), tw: .1 };
+    const rl = .28 + .05 * br, c0 = curl(rl, rl + .08, rl + .16, rl + .22, .25), cr = curl(.16, .2, .28, .34, .1), cw = curl(.05, .04, .06, .1, 0), cp = curl(.03, .03, 1.45, 1.5, 1.0), mx = (...l) => c0.map((_, i) => l.reduce((v, [c, w]) => lerp(v, c[i], w), c0[i]));
+    rig.solve({ hip: V(px, H, pz), hipQ, bend, twist, side, head, eye, foot, hand: { L: handL, R: handR }, curl: { L: mx([cr, S.ride]), R: mx([cr, S.ride], [cw, S.wave], [cp, S.pose]) }, clav: { L: .04 * S.ride + br * .006, R: .04 * S.ride + .16 * up + br * .006 } });
+    // --- บอร์ด ---
+    board.position.set(lerp(.34, 0, S.ride), S.air * .0, lerp(.1, 0, S.ride)); board.rotation.set(-.2 * S.air, lerp(.5, 0, S.ride), -sl * .22 * S.ride); lean.rotation.z = -sl * .2 * S.ride; lean.position.y = S.air * .02;
+    // --- สีหน้า ---
+    S.blink -= dt; const bk = S.blink < 0 ? Math.sin(clamp(-S.blink / .15, 0, 1) * Math.PI) : 0; if (S.blink < -.15) S.blink = Math.random() < .15 ? .12 : 1.6 + Math.random() * 3.2; const J = S.joy, A = S.air, talk = s.wave ? Math.max(0, Math.sin(t * 9) * Math.sin(t * 2.3)) * .2 : 0;
+    per.morph('blinkL', Math.max(bk, .05 + J * .16)); per.morph('blinkR', Math.max(bk, .05 + J * .16)); face('smile', .16 + J * .46 + rd * .1, dt); face('open', J * .05 + A * .36 + talk + ps * .08 * (1 + Math.sin(a * 6.283)), dt, 18); face('up', J * .42, dt); face('part', J * .05 + ps * .2, dt); face('browUpL', A * .8 + J * .3 + S.ey * 1.2, dt); face('browUpR', A * .8 + J * .22, dt); face('browDown', ps * .35 + Math.abs(sl) * .3 * (1 - J), dt); face('squintL', ps * .25 + rd * .15, dt); face('squintR', ps * .25 + rd * .15, dt); face('wideL', A * .5, dt); face('wideR', A * .5, dt); face('nose', J * .15, dt); face('purse', 0, dt);
+    // --- ลม: แรงเฉื่อยในพิกัดตัวละคร ---
+    const acc = (s.speed - S.v) / Math.max(dt, .004); S.v = s.speed; const hq = rig.W.head, dn = V(0, -1, 0).sub(V(0, -1, 0).applyQuaternion(hq)); const U = per.U; U.uT.value = t; U.uGust.value = .14 + Math.min(1, s.speed / 9) * .75 + S.air * .3;
+    U.uWind.value.set(hairX.to(dn.x * 1.1 - (s.turn || 0) * s.speed * .045, dt), hairY.to(dn.y * .6 + clamp(-(s.vy || 0) * .2, -.8, 1.4) * S.air + s.speed * .035, dt), hairZ.to(dn.z * 1.1 - s.speed * .125 - clamp(acc, -8, 8) * .03, dt));
+    root.updateMatrixWorld(true); const w = V(); tie.getWorldPosition(w); const f = V(Math.sin(root.rotation.y), 0, Math.cos(root.rotation.y)), rg = V(f.z, 0, -f.x); cloth.step(dt, w, rg, f.multiplyScalar(-s.speed * 3.2).add(V(Math.sin(t * 1.3) * .8, 0, Math.cos(t) * .6)), t, s.gy || 0);
   }
-  root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return { root, update };
+  return { root, update, per, rig, name, dispose() { scene.remove(root, cloth.me); }, show(v) { root.visible = cloth.me.visible = v; } };
 }
