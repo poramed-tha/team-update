@@ -23,7 +23,8 @@ export class Character {
   speed = 0; fist = .35;
 
   static async load(url: string, onProgress?: (f: number) => void) {
-    const g = await new GLTFLoader().loadAsync(url, e => e.total && onProgress?.(e.loaded / e.total)); const c = new Character(); c.setup(g.scene); return c;
+    const gl = new GLTFLoader(); gl.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'img-textures' }; }); // โหลดพื้นผิวผ่าน <img> เพราะ CSP ของบางเว็บบล็อก fetch(blob:)
+    const g = await gl.loadAsync(url, e => e.total && onProgress?.(e.loaded / e.total)); const c = new Character(); c.setup(g.scene); return c;
   }
   private setup(s: THREE.Group) {
     this.root.add(s); s.traverse(o => {
