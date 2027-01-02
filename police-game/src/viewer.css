@@ -1,0 +1,12 @@
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{background:#17181d;color:#f6f2ec;color-scheme:dark;font:16px/1.5 Sarabun,sans-serif;overflow:hidden}
+h1,h2,p,dl,dd{margin:0}h1,h2,header,button{font-family:Kanit,sans-serif}
+#stage{position:fixed;inset:0}#stage canvas{display:block;touch-action:none}
+header{position:fixed;left:24px;top:16px;font:italic 800 30px/1.1 Kanit,sans-serif;color:#eceef2;text-shadow:0 3px 0 #000;pointer-events:none}header b{color:#ffb81f;font-weight:800}
+#info{position:fixed;left:24px;top:72px;width:250px;pointer-events:none}h1{font-size:44px;line-height:1.1;font-style:italic;font-weight:800;color:#fff;background:linear-gradient(100deg,#9c1420,#5a0a12);padding:4px 18px 6px;margin-left:-24px;padding-left:24px;clip-path:polygon(0 0,100% 0,94% 100%,0 100%)}#info>p{font-size:19px;margin:8px 0 14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;align-items:center;font-size:15px}dd{text-align:right;font-weight:600;padding-right:0;position:relative;display:flex;align-items:center;gap:10px;justify-content:flex-end}dd::before{content:"";flex:1;height:9px;border-radius:5px;background:linear-gradient(90deg,#ffb81f var(--v),#3a3d47 var(--v))}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:26px;justify-content:center;padding:14px 20px 18px;background:linear-gradient(#17181d00,#0d0e12e6 45%)}h2{font-size:15px;font-weight:500;color:#ffcf70;margin-bottom:5px}
+nav div div{display:flex;gap:6px;flex-wrap:wrap}button{font-size:15px;font-weight:500;color:#fff;background:#32353f;border:0;border-radius:6px;padding:0 13px;min-height:44px;cursor:pointer}button:hover{background:#454956}button[aria-pressed=true]{background:#b3162a}button:focus-visible{outline:3px solid #ffb81f}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#17181d;font-size:20px;gap:12px}#load i{display:block;width:240px;height:8px;background:#32353f;border-radius:4px;overflow:hidden}#load b{display:block;height:100%;width:0;background:#ffb81f}
+@media(max-width:1060px){nav{gap:14px;overflow-x:auto;justify-content:flex-start;padding:10px 14px 14px}nav div div{flex-wrap:nowrap}nav>div{flex:none}button{white-space:nowrap}}
+@media(max-width:640px),(max-height:520px){header{font-size:21px;left:14px;top:10px}#info{left:14px;top:44px;width:170px}h1{font-size:26px;margin-left:-14px;padding-left:14px}#info>p{font-size:15px;margin:4px 0}dl{font-size:13px;gap:2px 8px}h2{margin-bottom:2px}}

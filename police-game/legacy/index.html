@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>นายสิบเข้ากรุง</title>
+<meta name="claude:search" content="เกมตำรวจไทย 3 มิติ มุมมองบุคคลที่สาม ผู้เล่นเริ่มเป็นนายสิบที่สถานีบ้านนอก ย่องบุกวงไพ่ ไฮโล ไก่ชน บ่อน วิ่งไล่จับ และขี่มอเตอร์ไซค์สกัดเด็กแว๊นตอนกลางคืน ทำคดีเพื่อเลื่อน 14 ยศและย้ายจากท้องทุ่งเข้าใจกลางกรุงเทพฯ 3D Thai police chase game with night streets, rice fields and rank promotions.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700;800&family=Sarabun:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<div id="view"></div>
+<div id="bubbles"></div>
+<div id="hud" hidden>
+  <div id="who"><span id="hEpa"></span><div><b id="hRank"></b><small id="hSt"></small></div></div>
+  <div id="obj"><b id="oT"></b><span id="oD"></span><div id="oP"></div></div>
+  <div id="mapBox"><canvas id="map" width="220" height="220"></canvas><b id="clock"></b></div>
+  <div id="eye"><i></i><span>ระวังถูกเห็น</span></div>
+  <div id="stam"><i></i></div>
+  <div id="spd"><b>0</b><small>กม./ชม.</small></div>
+  <div id="prompt"></div>
+  <div id="radio"></div>
+  <div id="mark"><i></i><b></b></div>
+  <div id="flash"></div>
+  <button id="btnPause" aria-label="หยุดเกม">II</button>
+  <div id="touch"><div id="joy"><i></i></div><div id="tb">
+    <button data-k="act" class="big">จับ</button><button data-k="whistle">นกหวีด</button><button data-k="ride">ขึ้นรถ</button><button data-k="sprint">วิ่งเร่ง</button><button data-k="crouch">ย่อง</button><button data-k="barrier">แผงกั้น</button></div></div>
+</div>
+<main id="screen"></main>
+<div id="load"><div><h1>นายสิบเข้ากรุง</h1><p id="loadT">กำลังเตรียมพื้นที่</p><i><b id="loadB"></b></i></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
