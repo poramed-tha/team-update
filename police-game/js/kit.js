@@ -15,29 +15,6 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 export const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
-/* ---------- noise ที่ต่อขอบได้ ---------- */
-const N = 512;
-function field(freq, oct, seed) {
-  const out = new Float32Array(N * N), R = rng(seed);
-  let amp = 1, tot = 0;
-  for (let o = 0; o < oct; o++) {
-    const p = freq << o, L = new Float32Array(p * p);
-    for (let i = 0; i < L.length; i++) L[i] = R();
-    for (let y = 0; y < N; y++) {
-      const fy = y / N * p, y0 = fy | 0, y1 = (y0 + 1) % p; let ty = fy - y0; ty = ty * ty * (3 - 2 * ty);
-      for (let x = 0; x < N; x++) {
-        const fx = x / N * p, x0 = fx | 0, x1 = (x0 + 1) % p; let tx = fx - x0; tx = tx * tx * (3 - 2 * tx);
-        const a = L[y0 * p + x0], b = L[y0 * p + x1], c = L[y1 * p + x0], d = L[y1 * p + x1];
-        out[y * N + x] += amp * (a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty);
-      }
-    }
-    tot += amp; amp *= .5;
-  }
-  for (let i = 0; i < out.length; i++) out[i] /= tot;
-  return out;
-}
-let F1, F2, F3;
-const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 let ANISO = 4;
 function asTex(c, srgb = true, rep = true) {
@@ -46,26 +23,6 @@ function asTex(c, srgb = true, rep = true) {
   if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = ANISO; return t;
 }
-// fn(x,y,big,mid,fine) -> [r,g,b, height, rough]
-function pbr(fn, strength = 2) {
-  const c = cv(N), g = c.getContext('2d'), im = g.createImageData(N, N), H = new Float32Array(N * N);
-  const cr = cv(N), gr = cr.getContext('2d'), ir = gr.createImageData(N, N);
-  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
-    const p = fn(x, y, F1[i], F2[i], F3[i]), k = i * 4;
-    im.data[k] = p[0]; im.data[k + 1] = p[1]; im.data[k + 2] = p[2]; im.data[k + 3] = 255;
-    H[i] = p[3]; ir.data[k] = ir.data[k + 2] = 0; ir.data[k + 1] = clamp(p[4], 0, 1) * 255; ir.data[k + 3] = 255;
-  }
-  g.putImageData(im, 0, 0); gr.putImageData(ir, 0, 0);
-  const cn = cv(N), gn = cn.getContext('2d'), inn = gn.createImageData(N, N);
-  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
-    const l = H[y * N + (x + N - 1) % N], r = H[y * N + (x + 1) % N], u = H[((y + N - 1) % N) * N + x], d = H[((y + 1) % N) * N + x];
-    const nx = (l - r) * strength, ny = (d - u) * strength, q = 1 / Math.hypot(nx, ny, 1), k = i * 4;
-    inn.data[k] = (nx * q * .5 + .5) * 255; inn.data[k + 1] = (ny * q * .5 + .5) * 255; inn.data[k + 2] = (q * .5 + .5) * 255; inn.data[k + 3] = 255;
-  }
-  gn.putImageData(inn, 0, 0);
-  return { map: asTex(c), normalMap: asTex(cn, false), roughnessMap: asTex(cr, false) };
-}
-
 export const MAT = {};
 export const TEX = {};
 export const shared = { time: { value: 0 } };
@@ -73,6 +30,7 @@ export const shared = { time: { value: 0 } };
 // ใบไม้/ต้นข้าวไหวตามลม
 export function windy(mat, amt, h0 = 0) {
   mat.onBeforeCompile = s => {
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     s.uniforms.uT = shared.time;
     s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
     #ifdef USE_INSTANCING
@@ -97,27 +55,18 @@ export function signUV(i) { // แนวนอน
 export function signUVv(i) { const c = i % 4, r = (i >> 2) % 2; return [(1536 + c * 128) / 2048, 1 - (r + 1) / 2, (1536 + (c + 1) * 128) / 2048, 1 - r / 2]; }
 export const SIGN_N = SIGNS_H.length;
 
-export function buildMaterials(aniso) {
+const TXL = new THREE.TextureLoader(), jobs = [];
+const photo = (f, srgb = true) => { let t; jobs.push(new Promise(r => { t = TXL.load('./tex/' + f, r, undefined, () => r()); })); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; return t; };
+/* พื้นกว้าง: ผสมภาพเดิมอีกสเกลหนึ่งเพื่อลบลายซ้ำ */
+const macro = (m, k = .13) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `vec4 tx=texture2D(map,vMapUv);vec3 av=texture2D(map,vMapUv,12.).rgb+.004,mc=texture2D(map,vMapUv.yx*${k}+.37).rgb/av,mm=texture2D(map,vMapUv*${(k * .27).toFixed(4)}+.11).rgb/av;tx.rgb*=mix(vec3(1.),clamp(vec3(dot(mc,vec3(.33))),.55,1.3),.45)*mix(vec3(1.),clamp(mm,.6,1.3),.5);diffuseColor*=tx;`); }; m.customProgramCacheKey = () => 'mac' + k; return m; };
+export async function buildMaterials(aniso, q = 1) {
   ANISO = aniso;
-  F1 = field(3, 5, 11); F2 = field(12, 4, 22); F3 = field(64, 3, 33);
   const S = (k, t, o = {}) => MAT[k] = new THREE.MeshStandardMaterial({ vertexColors: true, ...t, ...o });
-  const g3 = v => [v, v, v];
-
-  S('asphalt', pbr((x, y, a, b, c) => { const crack = Math.abs(a - .5) < .004 ? .5 : 1; const v = (62 + (c - .5) * 70 + (a - .5) * 46) * crack; return [v, v * .99, v * 1.02, c * .9 * crack, .58 + (a - .45) * 1.5 + c * .2]; }, 2.4));
-  S('dirt', pbr((x, y, a, b, c) => { const t = clamp((a - .35) * 2.2, 0, 1); const p = mix3([138, 92, 64], [188, 142, 104], t); const k = .78 + c * .45; return [p[0] * k, p[1] * k, p[2] * k, b * 1.4 + c * .6, .95]; }, 3));
-  S('grass', pbr((x, y, a, b, c) => { const t = clamp((b - .3) * 2, 0, 1); let p = mix3([54, 78, 30], [112, 128, 52], t); if (a > .6) p = mix3(p, [142, 112, 66], clamp((a - .6) * 6, 0, .8)); const k = .6 + c * .85; return [p[0] * k, p[1] * k, p[2] * k, c * 1.6 + b, .97]; }, 2.5));
-  S('mud', pbr((x, y, a, b, c) => { const p = mix3([62, 52, 36], [88, 78, 50], b); return [p[0], p[1], p[2], a * .4, .12 + clamp((b - .5) * 3, 0, .7)]; }, 1));
-  S('sand', pbr((x, y, a, b, c) => { const r = Math.sin(y * .1 + b * 14) * .5 + .5, k = .88 + c * .2; return [226 * k, 200 * k, 154 * k, r * .7 + c * .5, .95]; }, 1.4));
-  S('pave', pbr((x, y, a, b, c) => { const q = 64, gx = x % q, gy = (y + ((x / q | 0) % 2) * 32) % q, j = gx < 3 || gy < 3; const v = j ? 84 : 158 + (a - .5) * 70 + (c - .5) * 30 + (((x / q | 0) * 7 + (((y + ((x / q | 0) % 2) * 32) % N) / q | 0) * 13) % 5 - 2) * 7; return [v, v * .96, v * .9, j ? 0 : 1.2 + c * .2, .78]; }, 2));
-  S('plaster', pbr((x, y, a, b, c) => { const st = clamp((a - .55) * 1.1, 0, .13); const v = 236 * (1 - st) + (c - .5) * 16; return [v, v * .985, v * .96, b * .6 + c * .3, .9]; }, 1));
-  S('concrete', pbr((x, y, a, b, c) => { const v = 158 + (a - .5) * 90 + (c - .5) * 34; return [v, v * .985, v * .95, b * .7 + c * .7, .88]; }, 1.5));
-  S('wood', pbr((x, y, a, b, c) => { const q = 64, n = x / q | 0, e = x % q < 3; const gr = F2[((y >> 3) % N) * N + (x * 4) % N]; const v = (e ? .35 : .74 + (n * 37 % 7) * .045) * (.75 + gr * .55); return [228 * v, 200 * v, 170 * v, e ? 0 : 1 + gr * .7, .82]; }, 2));
-  S('zinc', pbr((x, y, a, b, c) => { const w = Math.sin(x / N * Math.PI * 2 * 16) * .5 + .5; const ru = clamp((a - .5) * 4 + (c - .5), 0, 1); const p = mix3(g3(176), [142, 78, 48], ru); const k = .72 + w * .36; return [p[0] * k, p[1] * k, p[2] * k, w * 4, .42 + ru * .5]; }, 1.1), { metalness: .35 });
-  S('tile', pbr((x, y, a, b, c) => { const q = 32, row = y / q | 0, fx = ((x + (row % 2) * 16) % q) / q - .5, fy = (y % q) / q; const hh = 1 - fx * fx * 2.4 - fy * .5; const v = .6 + hh * .42 + (a - .5) * .35; return [235 * v, 232 * v, 225 * v, hh * 4, .45 + b * .3]; }, 1.4));
-  S('shutter', pbr((x, y, a, b, c) => { const w = (y % 24) / 24, h = Math.sin(w * Math.PI); const st = clamp((a - .55) * 2, 0, .4); const v = (150 + h * 70) * (1 - st); return [v, v, v * 1.02, h * 3, .5 + st]; }, 1.2), { metalness: .3 });
-  S('brick', pbr((x, y, a, b, c) => { const row = y / 32 | 0, gx = (x + (row % 2) * 32) % 64, j = gx < 3 || y % 32 < 3; const k = .75 + c * .4 + (a - .5) * .5; return j ? [150 * k, 142 * k, 130 * k, 0, .95] : [176 * k, 92 * k, 66 * k, 1.5 + c * .5, .88]; }, 1.6));
-  S('cloth', pbr((x, y, a, b, c) => { const w = ((x >> 1) + (y >> 1)) % 2; const v = 218 + w * 20 + (b - .5) * 30; return [v, v, v, w * .6 + b, .95]; }, .8), { side: THREE.DoubleSide });
-  { const k = cv(128), q = k.getContext('2d'), gr = q.createRadialGradient(64, 64, 20, 64, 64, 63); gr.addColorStop(0, '#fff'); gr.addColorStop(.65, '#bbb'); gr.addColorStop(1, '#000'); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); const al = asTex(k, false, false); MAT.patch = MAT.dirt.clone(); Object.assign(MAT.patch, { alphaMap: al, transparent: true, depthWrite: false }); MAT.patch.map = MAT.dirt.map.clone(); MAT.patch.map.repeat.set(3, 3); MAT.patch.normalMap = MAT.dirt.normalMap.clone(); MAT.patch.normalMap.repeat.set(3, 3); MAT.patch.roughnessMap = null; }
+  const P = (k, rough, o = {}, f = k) => { const nm = q ? { normalMap: photo(f + '_n.jpg', false) } : {}; S(k, { map: photo(f + '.jpg'), ...nm, roughness: rough }, o); if (q && o.ns) MAT[k].normalScale.setScalar(o.ns); delete MAT[k].ns; };
+  P('asphalt', .86); P('dirt', .96); P('grass', .97); P('sand', .95); P('pave', .84); P('plaster', .9); P('concrete', .88); P('wood', .84); P('bark', .95); P('zinc', .55, { metalness: .3 }); P('tile', .7); P('shutter', .55, { metalness: .3 }); P('brick', .9);
+  S('mud', { map: photo('mud.jpg'), roughness: .4 }); for (const k of ['asphalt', 'dirt', 'grass', 'sand', 'mud']) macro(MAT[k]);
+  { const c = cv(64), g = c.getContext('2d'), im = g.createImageData(64, 64), R = rng(3); for (let i = 0; i < 4096; i++) { const v = 214 + ((i >> 1) + (i >> 7)) % 2 * 18 + R() * 18; im.data.set([v, v, v, 255], i * 4); } g.putImageData(im, 0, 0); S('cloth', { map: asTex(c), roughness: .95 }, { side: THREE.DoubleSide }); }
+  { const k = cv(128), g = k.getContext('2d'), gr = g.createRadialGradient(64, 64, 20, 64, 64, 63); gr.addColorStop(0, '#fff'); gr.addColorStop(.65, '#bbb'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); MAT.patch = new THREE.MeshStandardMaterial({ vertexColors: true, map: photo('dirt.jpg'), alphaMap: asTex(k, false, false), transparent: true, depthWrite: false, roughness: .96 }); MAT.patch.map.repeat.set(5, 5); }
   S('paint', {}, { roughness: .28, metalness: .25 });
   S('chrome', {}, { roughness: .2, metalness: 1 });
   S('dark', {}, { roughness: .82 });
@@ -149,15 +98,17 @@ export function buildMaterials(aniso) {
 
   // ใบไม้
   const leafTex = (draw, w = 256) => { const k = cv(w), q = k.getContext('2d'); draw(q, w, rng(w + 3)); const t = asTex(k, true, false); return t; };
-  const cluster = leafTex((q, w, R) => { for (let i = 0; i < 260; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * w * .42; q.save(); q.translate(w / 2 + Math.cos(a) * d, w / 2 + Math.sin(a) * d); q.rotate(R() * 6.28); const l = 60 + R() * 110; q.fillStyle = `rgb(${l * .72},${l},${l * .38})`; q.beginPath(); q.ellipse(0, 0, 13, 5.5, 0, 0, 6.28); q.fill(); q.restore(); } });
+  const cluster = photo('leaf.webp'); cluster.wrapS = cluster.wrapT = THREE.ClampToEdgeWrapping; const tuft = photo('tuft.webp'); tuft.wrapS = tuft.wrapT = THREE.ClampToEdgeWrapping;
   const frond = leafTex((q, w, R) => { q.strokeStyle = '#8b9a4a'; q.lineWidth = 5; q.beginPath(); q.moveTo(w / 2, w); q.lineTo(w / 2, 6); q.stroke(); for (let i = 0; i < 46; i++) { const y = w - 14 - i * 5.1, L = w * .46 * Math.sin((i + 5) / 52 * Math.PI); for (const s of [-1, 1]) { const l = 80 + R() * 80; q.strokeStyle = `rgb(${l * .7},${l},${l * .36})`; q.lineWidth = 3.6; q.beginPath(); q.moveTo(w / 2, y); q.quadraticCurveTo(w / 2 + s * L * .6, y - 10, w / 2 + s * L, y + 20); q.stroke(); } } });
   const fan = leafTex((q, w, R) => { for (let i = 0; i < 34; i++) { const a = -Math.PI * 1.12 + i / 33 * Math.PI * 1.24, l = 66 + R() * 60; q.fillStyle = `rgb(${l * .72},${l},${l * .42})`; q.beginPath(); const c = Math.cos(a), s = Math.sin(a), cx = w / 2, cy = w * .6, L = w * .5; q.moveTo(cx, cy); q.lineTo(cx + c * L * .6 - s * 8, cy + s * L * .6 + c * 8); q.lineTo(cx + c * L, cy + s * L); q.lineTo(cx + c * L * .6 + s * 8, cy + s * L * .6 - c * 8); q.fill(); } });
   const lm = (t, a) => windy(new THREE.MeshStandardMaterial({ map: t, alphaTest: .45, side: THREE.DoubleSide, roughness: .8 }), a, 1);
-  MAT.leaf = lm(cluster, .012); MAT.frond = lm(frond, .016); MAT.fan = lm(fan, .008);
+  MAT.leaf = lm(cluster, .012); MAT.frond = lm(frond, .016); MAT.fan = lm(fan, .008); MAT.tuft = windy(new THREE.MeshStandardMaterial({ map: tuft, alphaTest: .42, side: THREE.DoubleSide, roughness: .9 }), .09);
+  TEX.sky = photo('sky_dusk.jpg'); TEX.sky.wrapT = THREE.ClampToEdgeWrapping;
 
   const glowC = cv(128), gg = glowC.getContext('2d'), gr = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.18, 'rgba(255,255,255,.5)'); gr.addColorStop(.5, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   gg.fillStyle = gr; gg.fillRect(0, 0, 128, 128); TEX.glow = asTex(glowC, true, false);
+  await Promise.all(jobs);
 }
 
 /* ---------- Kit: รวมเรขาคณิตตามวัสดุให้เหลือ draw call น้อยที่สุด ---------- */
@@ -180,7 +131,7 @@ export class Kit {
     P.p.push(g.attributes.position.array); P.n.push(g.attributes.normal.array); P.u.push(g.attributes.uv ? g.attributes.uv.array : new Float32Array(n * 2)); P.c.push(col); P.count += n;
     return this;
   }
-  box(mat, color, x, y, z, w, h, d, o = {}) { return this.add(boxGeo(w, h, d, o.s), mat, color, x, y, z, o.ry || 0, o.rx || 0, o.rz || 0); }
+  box(mat, color, x, y, z, w, h, d, o = {}) { if (h > 1.2 && y - h / 2 < .12 && mat !== 'glow') { this.add(boxGeo(w, h, d, o.s), mat, color, x, y, z, o.ry || 0, o.rx || 0, o.rz || 0); const P = this.parts[mat], c = P.c[P.c.length - 1], p = P.p[P.p.length - 1]; for (let i = 1; i < p.length; i += 3) if (p[i] < y) { c[i - 1] *= .66; c[i] *= .63; c[i + 1] *= .6; } return this; } return this.add(boxGeo(w, h, d, o.s), mat, color, x, y, z, o.ry || 0, o.rx || 0, o.rz || 0); }
   cyl(mat, color, x, y, z, r0, r1, h, seg = 10, o = {}) { return this.add(new THREE.CylinderGeometry(r1, r0, h, seg), mat, color, x, y, z, o.ry || 0, o.rx || 0, o.rz || 0); }
   sph(mat, color, x, y, z, rx, ry = rx, rz = rx, seg = 12) { return this.add(new THREE.SphereGeometry(1, seg, Math.ceil(seg * .7)), mat, color, x, y, z, 0, 0, 0, [rx, ry, rz]); }
   plane(mat, color, x, y, z, w, d, s = 4) { const g = new THREE.PlaneGeometry(w, d); const u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, u.getX(i) * w / s, u.getY(i) * d / s); g.rotateX(-Math.PI / 2); return this.add(g, mat, color, x, y, z); }
@@ -192,14 +143,17 @@ export class Kit {
     const g = new THREE.ExtrudeGeometry(s, { depth: w - bev * 2, bevelEnabled: bev > 0, bevelSize: bev, bevelThickness: bev, bevelSegments: 2, curveSegments: 4 });
     g.translate(0, 0, -(w - bev * 2) / 2); g.rotateY(-Math.PI / 2); return this.add(g, mat, color, x, y, z);
   }
-  build(o = {}) {
-    const G = new THREE.Group();
+  build(o = {}) { // o.cell: แบ่งก้อนตามพื้นที่ ให้ตัดส่วนนอกจอทิ้งได้
+    const G = new THREE.Group(), cell = o.cell;
     for (const k in this.parts) {
-      const P = this.parts[k], g = new THREE.BufferGeometry();
-      const cat = (arrs, n) => { const f = new Float32Array(n); let i = 0; for (const a of arrs) { f.set(a, i); i += a.length; } return f; };
-      g.setAttribute('position', new THREE.BufferAttribute(cat(P.p, P.count * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(cat(P.n, P.count * 3), 3));
-      g.setAttribute('uv', new THREE.BufferAttribute(cat(P.u, P.count * 2), 2)); g.setAttribute('color', new THREE.BufferAttribute(cat(P.c, P.count * 3), 3));
-      const m = new THREE.Mesh(g, MAT[k]); m.name = k; m.castShadow = o.cast !== false && k !== 'glow' && !(o.noCast || []).includes(k); m.receiveShadow = k !== 'glow'; G.add(m);
+      const P = this.parts[k], B = new Map();
+      P.p.forEach((a, i) => { let id = 0; if (cell) { let x = 0, z = 0, n = Math.min(a.length, 72); for (let j = 0; j < n; j += 3) { x += a[j]; z += a[j + 2]; } n /= 3; id = Math.floor(x / n / cell) * 1000 + Math.floor(z / n / cell); } let b = B.get(id); if (!b) B.set(id, b = []); b.push(i); });
+      for (const ids of B.values()) {
+        const g = new THREE.BufferGeometry(), cat = L => { let n = 0; for (const i of ids) n += L[i].length; const f = new Float32Array(n); n = 0; for (const i of ids) { f.set(L[i], n); n += L[i].length; } return f; };
+        g.setAttribute('position', new THREE.BufferAttribute(cat(P.p), 3)); const N = cat(P.n), n8 = new Int8Array(N.length); for (let i = 0; i < N.length; i++) n8[i] = Math.round(N[i] * 127); g.setAttribute('normal', new THREE.BufferAttribute(n8, 3, true));
+        g.setAttribute('uv', new THREE.BufferAttribute(cat(P.u), 2)); g.setAttribute('color', new THREE.BufferAttribute(cat(P.c), 3)); g.computeBoundingSphere();
+        const m = new THREE.Mesh(g, MAT[k]); m.name = k; m.castShadow = o.cast !== false && k !== 'glow' && !(o.noCast || []).includes(k); m.receiveShadow = k !== 'glow'; if (cell) { m.matrixAutoUpdate = false; m.updateMatrix(); } G.add(m);
+      }
     }
     this.parts = {}; return G;
   }

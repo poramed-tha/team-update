@@ -13,6 +13,10 @@ CFG = dict(  # cut = ระยะปลายแขนที่พับแข�
     praew=dict(male=0, cop=1, suit='female_elegantsuit01', cut=None, hair='ponytail01', shoes=None, cl=(104, 86, 73), tone=(.99, .91, .86), h=1.65, beard=0, style='pony'),
     headman=dict(male=1, cop=0, suit='male_casualsuit01', cut=.2, hair='short04', shoes=None, cl=(196, 176, 158), tone=(.84, .7, .6), h=1.70, beard=.5, style=None),
     waen=dict(male=1, cop=0, suit='male_casualsuit04', cut=None, hair='short02', shoes='shoes05', cl=(26, 26, 29), tone=(.88, .76, .67), h=1.73, beard=.25, style='mess'),
+    w2=dict(male=1, cop=0, suit='male_casualsuit05', cut=None, hair='short02', shoes='shoes02', cl=(34, 32, 34), tone=(.95, .84, .75), h=1.80, beard=.15, style='mess', lite=1, dye=((96, 62, 28), (226, 186, 112))),
+    w3=dict(male=0, cop=0, suit='female_casualsuit01', cut=None, hair='bob01', shoes='shoes05', cl=(178, 24, 34), tone=(.97, .88, .82), h=1.60, beard=0, style=None, lite=1, dye=((34, 10, 22), (206, 62, 112))),
+    w4=dict(male=1, cop=0, suit='male_casualsuit06', cut=None, hair='short04', shoes='shoes06', cl=(226, 172, 30), tone=(.86, .73, .63), h=1.68, beard=.3, style=None, lite=1, helmet=1),
+    w5=dict(male=1, cop=0, suit='male_casualsuit02', cut=None, hair='short03', shoes='shoes05', cl=(22, 24, 28), tone=(.8, .66, .56), h=1.70, beard=.35, style=None, lite=1, dye=((40, 16, 10), (132, 62, 40))),
     v1=dict(male=1, cop=0, suit='male_casualsuit04', cut=None, hair='short02', shoes=None, cl=(205, 205, 200), tone=(.78, .63, .53), h=1.68, beard=.5, style=None, lite=1),
     v2=dict(male=1, cop=0, suit='male_casualsuit01', cut=.2, hair='short01', shoes=None, cl=(150, 160, 170), tone=(.8, .66, .56), h=1.66, beard=.7, style=None, lite=1),
     f1=dict(male=0, cop=0, suit='female_casualsuit01', cut=None, hair='ponytail01', shoes=None, cl=(205, 200, 200), tone=(.88, .77, .69), h=1.57, beard=0, style=None, lite=1),
@@ -51,6 +55,10 @@ SHAPE = dict(
     praew={**body({'asian': .62, 'caucasian': .38}, 'female'), M + 'proportions/female-young-averagemuscle-averageweight-idealproportions': .7, **EY(scale_incr=.4, corner2_up=.3, height2_decr=.12), 'chin/chin-width-decr': .35, 'chin/chin-height-decr': .15, 'head/head-oval': .5, 'nose/nose-width1-decr': .35, 'nose/nose-scale-vert-decr': .1, 'nose/nose-point-width-decr': .35, 'nose/nose-nostrils-width-decr': .35, 'mouth/mouth-cupidsbow-incr': .4, 'mouth/mouth-scale-horiz-decr': .1, 'mouth/mouth-angles-up': .12, 'cheek/l-cheek-volume-incr': .1, 'cheek/r-cheek-volume-incr': .1, 'head/head-fat-incr': .12},
     headman={**body({'asian': .85, 'african': .15}, 'male', .25, .05, .85), **EY(scale_incr=.2, bag_incr=.35), 'head/head-round': .45, 'chin/chin-width-incr': .45, 'nose/nose-width3-incr': .5, 'nose/nose-volume-incr': .25, 'neck/neck-scale-horiz-incr': .4, 'stomach/stomach-tone-decr': .8, 'stomach/stomach-navel-out': .6, 'stomach/stomach-pregnant-incr': .45, 'torso/torso-scale-depth-incr': .7, 'torso/torso-scale-horiz-incr': .55, 'hip/hip-scale-horiz-incr': .5, 'hip/hip-scale-depth-incr': .5, 'head/head-fat-incr': .6, 'cheek/l-cheek-volume-incr': .35, 'cheek/r-cheek-volume-incr': .35},
     waen={**body({'asian': .85, 'african': .15}, 'male', 0, .05), **EY(height2_incr=.15, scale_incr=.3), 'head/head-rectangular': .2, 'head/head-fat-decr': .4, 'chin/chin-width-incr': .15, 'chin/chin-bones-incr': .3, 'nose/nose-width1-decr': .15, 'mouth/mouth-cupidsbow-incr': .4, 'mouth/mouth-lowerlip-volume-incr': .15, 'mouth/mouth-angles-down': .15, 'cheek/l-cheek-bones-incr': .3, 'cheek/r-cheek-bones-incr': .3},
+    w2={**body({'asian': .8, 'caucasian': .2}, 'male', 0, 0), **EY(height2_incr=.1, scale_incr=.25), 'head/head-oval': .4, 'head/head-fat-decr': .5, 'chin/chin-height-incr': .3, 'nose/nose-width1-decr': .3, 'mouth/mouth-angles-up': .2, 'cheek/l-cheek-bones-incr': .4, 'cheek/r-cheek-bones-incr': .4},
+    w3={**body({'asian': .85, 'caucasian': .15}, 'female'), **EY(scale_incr=.4, corner2_up=.3), 'head/head-round': .25, 'chin/chin-width-decr': .2, 'nose/nose-width1-decr': .2, 'mouth/mouth-cupidsbow-incr': .3},
+    w4={**body({'asian': .9, 'african': .1}, 'male', 0, 0, .8), **EY(scale_incr=.1), 'head/head-round': .6, 'head/head-fat-incr': .7, 'chin/chin-width-incr': .4, 'nose/nose-width3-incr': .35, 'stomach/stomach-pregnant-incr': .3, 'cheek/l-cheek-volume-incr': .5, 'cheek/r-cheek-volume-incr': .5},
+    w5={**body({'asian': .6, 'african': .4}, 'male', 0, .35), **EY(scale_incr=.2), 'head/head-rectangular': .4, 'chin/chin-width-incr': .35, 'chin/chin-bones-incr': .5, 'nose/nose-width3-incr': .4, 'nose/nose-hump-incr': .2},
     v1={**body({'asian': .8, 'african': .2}, 'male', .15, .2), **EY(scale_incr=.2), 'nose/nose-width3-incr': .4, 'chin/chin-width-incr': .2},
     v2={**body({'asian': .8, 'african': .2}, 'male', .5, 0, .2), **EY(scale_incr=.2), 'nose/nose-width3-incr': .3, 'head/head-oval': .3},
     f1={**body({'asian': .85, 'african': .15}, 'female', .25, 0, .25), **EY(scale_incr=.4), 'head/head-round': .3},
@@ -549,6 +557,13 @@ if CH == 'headman':
     for i in range(6):
         r = ray(np.array([.0, neckY - .95 - i * .6, 3.]), -Z)
         if r and r[0][1] > YB + .4: place('button', cyl(.04, .03, 12), r[0] + Z * .03, frame(r[1] if r[1][2] > 0 else -r[1]))
+if CFG.get('helmet'):  # หมวกกันน็อกครึ่งใบ สายรัดใต้คาง
+    y0h = hc[1] - .5; top = V[:13380][:, 1].max() + .22; q = V[:13380]; q = q[q[:, 1] > y0h]; cz = (q[:, 2].max() + q[:, 2].min()) / 2; rx, rz = np.abs(q[:, 0]).max() + .2, (q[:, 2].max() - q[:, 2].min()) / 2 + .22; H_ = top - y0h; lip = lambda k: (lambda a: y0h + H_ * k + .16 * max(0, math.cos(a)) * (1 - k))
+    rows = [(1.0, -.05, lip(-.02)), (1.02, .02, lip(-.03)), (1.02, .035, lip(.03)), (1.0, .0, lip(.2)), (.95, 0, lip(.4)), (.84, 0, lip(.62)), (.66, 0, lip(.8)), (.42, 0, lip(.93)), (.2, 0, lip(.985)), (.01, 0, lip(1))]
+    v, f, t = lathe('hel', rows, rx, cz, rz, 40); rigid('helm', v, f, 'head', t)
+    pk = []
+    for a in np.linspace(-1.9, 1.9, 21): k = abs(a) / 1.9; pk.append(np.array([math.sin(a) * rx * .98 * (1 - .12 * (1 - k)), y0h - 1.12 * math.cos(a / 1.9 * np.pi / 2) ** .7, cz + .1 + .55 * math.cos(a / 1.9 * np.pi / 2)]))
+    tube('gun', pk, .035, 6); G['gun'][-1].w[:] = 0; G['gun'][-1].w[:, BI['head']] = 1
 if CH == 'waen':
     allT = np.concatenate([np.stack([TA, TB, TC], 1), V[st]]); xa, xb, xc = allT[:, 0], allT[:, 1], allT[:, 2]
     def far(o, d):
@@ -584,7 +599,26 @@ elif CH == 'praew': uni = CL * ((.45 + .55 * ao) * weave)[:, :, None] * (1 + .03
 elif SUIT == 'male_casualsuit01':  # เสื้อเชิ้ตลาย + กางเกงผ้าสีเข้ม
     pants = ((xx > .355) & (xx < .71))[:, :, None]; pat = plaid(xx, yy, .05, [CL, (0, .22, CL * .84), (.3, .05, CL * .7), (.62, .1, CL * .9 + 14)]) if CH == 'headman' else plaid(xx, yy, .035, [CL, (0, .3, CL * .6), (.5, .08, (190, 70, 60))]); fo = folds(190)[:, :, None]; uni = np.where(pants, np.array([62, 55, 52]) * fo * (1 + .05 * np.sin(xx * 1500))[:, :, None], pat * fo)
 else:  # เสื้อยืด + กางเกงยีน
-    shirt = (yy < .42) | ((xx > .72) & (yy < .88)) if SUIT.startswith('female') else yy < .405; sh = CL * (.5 + .5 * ao)[:, :, None]; uni = np.where(shirt[:, :, None], sh, rgb * (.6 + .4 * ao)[:, :, None] * (.95 if CH == 'waen' else .7)); im = Image.fromarray(np.clip(uni, 0, 255).astype('uint8')); dr = ImageDraw.Draw(im, 'RGBA'); N = TS
+    shirt = (yy < .42) | ((xx > .72) & (yy < .88)) if SUIT.startswith('female') else (yy < .405) | ((CH == 'w5') & (xx > .76)); sh = CL * (.5 + .5 * ao)[:, :, None]; uni = np.where(shirt[:, :, None], sh, rgb * (.6 + .4 * ao)[:, :, None] * (.95 if CH == 'waen' else .7)); im = Image.fromarray(np.clip(uni, 0, 255).astype('uint8')); dr = ImageDraw.Draw(im, 'RGBA'); N = TS
+    def label(txt, x, y, sz, rot=0, fill=(255, 255, 255, 255), sk_=(20, 20, 20, 255), sw=.1):
+        f_ = ImageFont.truetype(FONT, int(sz * N)) if FONT else ImageFont.load_default(40); t_ = Image.new('RGBA', (int(len(txt) * sz * N * .8 + sz * N), int(sz * N * 1.9))); ImageDraw.Draw(t_).text((t_.width / 2, t_.height / 2), txt, font=f_, fill=fill, anchor='mm', stroke_width=int(sz * N * sw), stroke_fill=sk_); t_ = t_.rotate(rot, Image.BICUBIC, expand=True); im.paste(t_, (int(x * N - t_.width / 2), int(y * N - t_.height / 2)), t_)
+    if CH == 'w2':
+        a0 = rgb.copy(); sat = a0.max(2) - a0.min(2); blu = (a0[:, :, 2] > a0[:, :, 0] + 18); red = (a0[:, :, 0] > a0[:, :, 1] + 30); l = a0.mean(2, keepdims=True); jk = l * np.array([.42, .42, .46]); im = Image.fromarray(np.clip(np.where(blu[:, :, None], a0 * .6, np.where(red[:, :, None], a0 * 1.1, jk)), 0, 255).astype('uint8')); dr = ImageDraw.Draw(im, 'RGBA')
+        for y_ in (.27, .3): dr.rectangle((.02 * N, y_ * N, .22 * N, (y_ + .016) * N), fill=(196, 30, 30, 255))
+        label('สิงห์ท่อดัง', .117, .4, .03, 0, (240, 200, 90, 255))
+    if CH == 'w3':
+        for x_ in (.545, .575): dr.rectangle((x_ * N, .04 * N, (x_ + .012) * N, .42 * N), fill=(245, 240, 230, 255))
+        label('07', .73, .235, .1, -90, (250, 245, 235, 255), (30, 20, 24, 255), .05); label('ฝน', .2, .235, .07, -90); dr.rectangle((.73 * N, .69 * N, .98 * N, .72 * N), fill=(245, 240, 230, 255))
+    if CH == 'w4':
+        for i in range(9):
+            for x0_, x1_ in ((.0, .33), (.4, .72), (.72, 1.)): dr.rectangle((x0_ * N, (.045 + i * .042) * N, x1_ * N, (.062 + i * .042) * N), fill=(26, 26, 30, 255))
+        label('ตี๋ 99', .563, .2, .055, 0, (255, 255, 255, 255), (170, 20, 20, 255))
+    if CH == 'w5':
+        gn = (150, 232, 40, 255)
+        for x0_ in (.0, .41): dr.polygon([(x0_ * N, .3 * N), ((x0_ + .32) * N, .2 * N), ((x0_ + .32) * N, .25 * N), (x0_ * N, .35 * N)], fill=gn)
+        for x_ in (.8, .87): dr.rectangle((x_ * N, .05 * N, (x_ + .022) * N, 1. * N), fill=gn)
+        label('RACING', .563, .15, .032, 0, gn); label('46', .163, .17, .09, 0, gn)
+        uni_ = np.asarray(im, float)
     if CH == 'waen':
         fr = np.random.RandomState(7)
         def flame(x0, x1, yb_, h, n=46):
@@ -618,7 +652,7 @@ for r_ in range(2):
         X0 = x0 + i * (x1 - x0) / 4; Y0 = y0 + r_ * (y1 - y0) / 2; w_ = (x1 - x0) / 4
         for j in range(7): D.rectangle((X0 + j * w_ / 7, Y0 + 3, X0 + (j + 1) * w_ / 7, Y0 + (y1 - y0) / 2 - 3), fill=tuple(int(c * .62) for c in bytes.fromhex(RC[(i * 3 + r_ * 2 + min(j, 6 - j)) % 8][1:])))
         D.line((X0, Y0, X0, Y0 + 70), fill=(30, 30, 30), width=3)
-sk = openr('skins/textures/' + dict(headman='middleage_lightskinned_male_diffuse2', v2='old_lightskinned_male_diffuse', praew='young_lightskinned_female_diffuse3', f1='middleage_lightskinned_female_diffuse').get(CH, 'young_lightskinned_male_diffuse3') + '.png', 1024 if LITE else 2048); sk = np.asarray(sk, float) * np.array(CFG['tone']); skin = Image.fromarray(np.clip(sk, 0, 255).astype('uint8'))
+sk = openr('skins/textures/' + dict(headman='middleage_lightskinned_male_diffuse2', v2='old_lightskinned_male_diffuse', praew='young_lightskinned_female_diffuse3', f1='middleage_lightskinned_female_diffuse', w3='young_lightskinned_female_diffuse3').get(CH, 'young_lightskinned_male_diffuse3') + '.png', 1024 if LITE else 2048); sk = np.asarray(sk, float) * np.array(CFG['tone']); skin = Image.fromarray(np.clip(sk, 0, 255).astype('uint8'))
 def dye(im, lo_, hi_): a = np.asarray(im.convert('RGBA'), float); l = a[:, :, :3].mean(2); m = a[:, :, 3] > 60; p5, p95 = np.percentile(l[m], [3, 99]); t = np.clip((l - p5) / max(p95 - p5, 1), 0, 1)[:, :, None]; a[:, :, :3] = np.array(lo_) * (1 - t) + np.array(hi_) * t; return Image.fromarray(a.astype('uint8'))
 a_ = np.asarray(skin, float); rg = np.clip(((a_[:, :, 0] - a_[:, :, 1]) / np.maximum(a_[:, :, 0], 1) - .36) / .12, 0, 1)[:, :, None]; a_ = a_ * (1 - rg * .5) + np.array([176, 118, 92.]) * rg * .5; skin = Image.fromarray(a_.astype('uint8'))
 from scipy.interpolate import LinearNDInterpolator
@@ -653,15 +687,16 @@ def lock_im():  # เส้นผมเป็นปอย 8 แบบ
     for c_ in range(8):
         for _ in range(210):
             x0 = q.normal(0, .24); x0 = max(-.44, min(.44, x0)); tip = x0 * q.uniform(.05, .6) + q.uniform(-.1, .1); end = q.uniform(.55, 1.0) * (1 - abs(x0) * .5); g_ = int(q.choice([14, 22, 32, 46, 64], p=[.25, .3, .25, .14, .06])); pt = [((c_ + .5 + x0 + (tip - x0) * (t ** 1.6)) * n / 8, t * end * n) for t in np.linspace(0, 1, 14)]; dr.line(pt, fill=(g_, g_, g_ + 3, 255), width=int(q.choice([1, 2, 2, 3])))
+    if CFG.get('dye'): a = np.asarray(im, float).copy(); l = np.clip(a[:, :, :3].mean(2, keepdims=True) / 60, 0, 1); a[:, :, :3] = np.array(CFG['dye'][0]) * (1 - l) + np.array(CFG['dye'][1]) * l; im = Image.fromarray(a.astype('uint8'))
     return im
 hm = P(f'hair/{HAIR}/{HAIR}_diffuse.png')
-IMG = {'uni': jpg(Image.fromarray(uni.astype('uint8'))), 'uniN': jpg(openr(f'clothes/{SUIT}/{SUIT}_normal.png', 1024 if not COP else 2048), 88), 'atl': jpg(A, 92), 'skin': jpg(skin, 90), 'eye': png(eye_im()), 'brow': png(brow_im()), 'lock': png(lock_im()), 'lash': png(lash_im()), 'hair': png(dye(Image.open(hm).resize((1024, 1024), Image.LANCZOS), (7, 7, 9), (52, 51, 55))), }
+IMG = {'uni': jpg(Image.fromarray(uni.astype('uint8'))), 'uniN': jpg(openr(f'clothes/{SUIT}/{SUIT}_normal.png', 1024 if not COP else 2048), 88), 'atl': jpg(A, 92), 'skin': jpg(skin, 90), 'eye': png(eye_im()), 'brow': png(brow_im()), 'lock': png(lock_im()), 'lash': png(lash_im()), 'hair': png(dye(Image.open(hm).resize((1024, 1024), Image.LANCZOS), *(CFG['dye'] if CFG.get('dye') else ((7, 7, 9), (52, 51, 55))))), }
 if os.path.exists(P(f'hair/{HAIR}/{HAIR}_normal.png')): IMG['hairN'] = jpg(openr(f'hair/{HAIR}/{HAIR}_normal.png', 1024))
 IMG.update(EXTRA_IMG)
 if CFG['shoes']: IMG['boot'] = jpg(Image.fromarray(np.clip(np.asarray(openr(f"clothes/{CFG['shoes']}/{CFG['shoes']}_diffuse.png", 512), float) * (1.3 if BOOT else 1) + (9 if BOOT else 0), 0, 255).astype('uint8')))
 IMG['tongue'] = jpg(Image.fromarray((np.asarray(openr('tongue/tongue01/tongue01_diffuse.png', 256), float) * [.5, .3, .3]).astype('uint8')))
 IMG['teeth'] = jpg(Image.fromarray((np.asarray(openr('teeth/materials/teeth.png', 512).convert('RGB'), float) * [.9, .86, .78]).astype('uint8')))
-MAT = {'uniform': ('uni', 'uniN', None, .86, 0), 'cloth': ('atl', None, None, .86, 0), 'decal': ('atl', None, None, .45, 0), 'skin': ('skin', None, None, .5, 0), 'eye': ('eye', None, 'MASK', .08, 0), 'brow': ('brow', None, 'BLEND', 1, 0), 'lash': ('lash', None, 'BLEND', .8, 0), 'hair': ('hair', 'hairN' if 'hairN' in IMG else None, 'MASK', .62, 0), 'lock': ('lock', None, 'MASK', .42, 0), 'teeth': ('teeth', None, None, .3, 0), 'boot': ('boot', None, None, .34 if COP else .7, 0), 'mouth': ((.05, .006, .006), None, None, .6, 0), 'tongue': ('tongue', None, None, .45, 0), 'tag': ((1, 1, 1), None, None, .45, 0), 'chev': ((1, 1, 1), None, 'MASK', .6, 0), 'crown': ((.78, .79, .82), None, None, .26, 1), 'st1': ((.78, .79, .82), None, None, .26, 1), 'st2': ((.78, .79, .82), None, None, .26, 1), 'st3': ((.78, .79, .82), None, None, .26, 1), 'paka': ('paka', None, None, .9, 0), 'straw': ('straw', None, None, .85, 0), 'glosscap': ((.01, .01, .012), None, None, .2, 0), 'glossblue': ((.02, .05, .25), None, None, .3, 0), 'sole': ((.05, .03, .02), None, None, .8, 0),
+MAT = {'helm': ((.62, .02, .03), None, None, .22, .1), 'uniform': ('uni', 'uniN', None, .86, 0), 'cloth': ('atl', None, None, .86, 0), 'decal': ('atl', None, None, .45, 0), 'skin': ('skin', None, None, .5, 0), 'eye': ('eye', None, 'MASK', .08, 0), 'brow': ('brow', None, 'BLEND', 1, 0), 'lash': ('lash', None, 'BLEND', .8, 0), 'hair': ('hair', 'hairN' if 'hairN' in IMG else None, 'MASK', .62, 0), 'lock': ('lock', None, 'MASK', .42, 0), 'teeth': ('teeth', None, None, .3, 0), 'boot': ('boot', None, None, .34 if COP else .7, 0), 'mouth': ((.05, .006, .006), None, None, .6, 0), 'tongue': ('tongue', None, None, .45, 0), 'tag': ((1, 1, 1), None, None, .45, 0), 'chev': ((1, 1, 1), None, 'MASK', .6, 0), 'crown': ((.78, .79, .82), None, None, .26, 1), 'st1': ((.78, .79, .82), None, None, .26, 1), 'st2': ((.78, .79, .82), None, None, .26, 1), 'st3': ((.78, .79, .82), None, None, .26, 1), 'paka': ('paka', None, None, .9, 0), 'straw': ('straw', None, None, .85, 0), 'glosscap': ((.01, .01, .012), None, None, .2, 0), 'glossblue': ((.02, .05, .25), None, None, .3, 0), 'sole': ((.05, .03, .02), None, None, .8, 0),
        'leather': ((.012, .012, .014), None, None, .42, 0), 'gun': ((.016, .017, .02), None, None, .5, .3), 'metal': ((.78, .79, .82), None, None, .26, 1), 'cord': ((.36, .012, .022), None, None, .6, 0), 'button': ((.02, .018, .017), None, None, .5, 0), 'glass': ((.005, .008, .012), None, None, .05, .2)}
 
 used = {c for m in G for c in MAT[m][:2] if isinstance(c, str)}; IMG = {k: v for k, v in IMG.items() if k in used}
