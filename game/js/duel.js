@@ -6,7 +6,7 @@ Object.assign(Fight.prototype, {
   skill(f) { const a = this.ai.find(a => a.f === f); return a ? a.x != null ? .8 + a.x * .2 : a.k : .4; },
   openDuel(k, f, lead) {
     const d = f.foe, D = this.duel = { k, f, d, t: -lead, p: .5, i: 0, hit: 0, perf: 0, log: [], n: [0, 0], lock: [0, 0], last: [-9, -9], gap: 0, end: 0 };
-    for (const x of [f, d]) { x.mv = 0; x.blk = false; x.buf = null; x.v = 0; } this.focus = null; this.slow = 1; this.stop = 0; this.q = this.q.filter(() => false);
+    for (const x of [f, d]) { x.mv = 0; x.face(); x.blk = false; x.buf = null; x.v = 0; } this.focus = null; this.slow = 1; this.stop = 0; this.q = this.q.filter(() => false);
     const c = [this.a, this.b].map(x => x === f || k !== 'res' ? (x.s && x.s.c) || x.h.fx : '#8fe9ff'); D.fx = FX.link(c[0], c[1], k !== 'res'); this.emit('duel', D); return D;
   },
   // ---------- ต้านท่าไม้ตาย ----------
@@ -60,9 +60,9 @@ Object.assign(Fight.prototype, {
   },
   duelStep(raw) {
     const D = this.duel; D.t += raw; if (D.k === 'res') { this.resStep(raw); if (this.duel) { const P = D.d === this.b ? D.u : 1 - D.u; D.p += (P - D.p) * Math.min(1, raw * 9); } } else this.clashStep(raw); if (!this.duel) return;
-    const A = this.a, B = this.b, need = 3.3 - (B.x - A.x); if (need > .01) { const s = Math.min(need, raw * 9) / 2; A.x -= s; B.x += s; } // ถอยให้มีที่ปะทะพลัง
+    const A = this.a, B = this.b, sg = B.x < A.x ? -1 : 1, need = 3.3 - Math.abs(B.x - A.x); A.z *= Math.exp(-raw * 8); B.z *= Math.exp(-raw * 8); this.pdt = raw; if (need > .01) { const s = Math.min(need, raw * 9) / 2 * sg; A.x -= s; B.x += s; } // ถอยให้มีที่ปะทะพลัง
     for (const f of [A, B]) { f.y = Math.max(0, f.y - raw * 6); f.m.lift = f.y / f.m.B.h; f.m.gv = 0; for (const k of 'rgb') f.m.glow[k] *= Math.exp(-raw * 6); const w = f.h.wp, atk = D.k !== 'res' || f === D.f; f.m.update(raw, D.k === 'res' && !atk ? POSES.block : f.h.id === 'chang' ? POSES.cast : w === 'flute' ? POSES.flute : w === 'bow' ? POSES.draw : POSES.cast); }
-    this.place(); const a = A.m.world('ch'), b = B.m.world('ch'); a.x += .35; b.x -= .35; a.z = b.z = .1; a.y = b.y = (a.y + b.y) / 2; D.pv = (D.pv === undefined ? D.p : D.pv + (D.p - D.pv) * Math.min(1, raw * 14)); D.fx.set(a, b, Math.min(.98, Math.max(.02, D.pv)), this.clock);
+    this.place(); const a = A.m.world('ch'), b = B.m.world('ch'); a.x += .35 * sg; b.x -= .35 * sg; a.z = b.z = .1; a.y = b.y = (a.y + b.y) / 2; D.pv = (D.pv === undefined ? D.p : D.pv + (D.p - D.pv) * Math.min(1, raw * 14)); D.fx.set(a, b, Math.min(.98, Math.max(.02, D.pv)), this.clock);
   },
 });
 // ---------- หน้าจอมินิเกม ----------

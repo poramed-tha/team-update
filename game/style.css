@@ -312,3 +312,10 @@ q{quotes:none}
 @media(orientation:portrait){.lvm .combo{display:none}.lvg .lk{bottom:27%}}
 .lve{top:auto;bottom:0;background:linear-gradient(90deg,transparent,rgba(7,11,22,.93) 20%,rgba(7,11,22,.93) 80%,transparent);padding:10px 14px 14px;z-index:2}.lve h2{font-size:clamp(30px,4.4vw,48px)}@media(orientation:portrait){.lve{bottom:24%}}
 .lvm .taunt small{display:none}@media(orientation:portrait){.pre .lvg,.lvm .done .lvg,.lvm.done .lvg,.done .lvg{display:none}}
+.gi{display:block;width:100%;height:100%;object-fit:contain}.lvg .gi{flex:none;width:40px;height:40px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}.lvg button{padding-top:3px;padding-bottom:3px}.lvg button b{flex:1}.lvg button.lk{gap:10px}.lvg .lk .gi{width:30px;height:30px}.lvg .hit .gi{animation:gib .8s}@keyframes gib{30%{transform:scale(1.5) rotate(-8deg)}}
+.gf{position:absolute;width:76px;height:76px;pointer-events:none;z-index:3;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.gc{display:flex;align-items:center;gap:6px;position:relative}.gp{flex:none;width:44px;height:44px;padding:4px;background:#0c1528;border:1px solid var(--line);cursor:pointer}.gp:hover{border-color:#ffe08a}.gx{position:absolute;left:28px;top:-9px;width:26px;height:26px;padding:5px;border:0;border-radius:50%;background:#c8243c;color:#fff;cursor:pointer;z-index:1}.gx[hidden]{display:none}.gx svg{display:block;width:16px;height:16px}.lvset .gm{margin:8px 0 0;color:#ff9a8a}
+@media(orientation:portrait){.lvg .gi{width:30px;height:30px}}@media(orientation:landscape) and (max-height:480px){.lvg .gi{width:28px;height:28px}.lvg .lk .gi{width:24px;height:24px}}
+@media(prefers-reduced-motion:reduce){.lvg .hit .gi{animation:none}}
+.gx{min-height:0;min-width:0}.lvg .hit b{color:inherit}
+@media(max-width:520px){.gc{flex-wrap:wrap}.gc input{flex:1 0 100%}.lvset td{vertical-align:top}.lvset kbd{margin-top:7px}}

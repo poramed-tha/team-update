@@ -511,9 +511,9 @@ class Model {
   feet(P, dt, loose) {
     const p = this.P, Q = this.Q, R = this.D.R, LL = this.D.L, h = Math.min(dt, .05), rt = this.root; rt.updateMatrix(); const M = _m2.copy(this.fix ? rt.matrix : ONEM), I = _m3.copy(M).invert(), sc = this.fix ? rt.scale.x : 1, px = this.fix ? rt.position.x : 0;
     let F = this.ft; if (F && Math.abs(px - F.px) > .7) F = null; const fresh = !F; if (!F) F = this.ft = { px, ph: 0, gw: 0, drop: 0, f: [0, 1].map(() => ({ m: 0, l: new T.Vector3(), a: new T.Vector3(), o: new T.Vector3(), p: new T.Vector3(), d: new T.Vector3(), t: 0, k: 0, fl: 0 })) }; this.jn.fresh = F; const vr = dt > 0 ? (px - F.px) / Math.max(dt, .001) : 0; F.px = px;
-    const gait = P.f === 'walk' && !loose, gv = this.gv || 0; F.gw += ((gait ? 1 : 0) - F.gw) * (1 - Math.exp(-h * (gait ? 16 : 13))); if (F.gw < .01) F.gw = 0;
+    const gait = P.f === 'walk' && !loose, gv = this.gv || 0, gz = this.gz || 0; F.gw += ((gait ? 1 : 0) - F.gw) * (1 - Math.exp(-h * (gait ? 16 : 13))); if (F.gw < .01) F.gw = 0;
     // ทิศเดินในกรอบของตัวละคร
-    const e = LL * (this.D.dress ? .62 : this.D.fc && this.D.fc.bk ? 1 : .8), duty = .44, fw = _cf.set(gv < 0 ? -1 : 1, 0, 0); if (this.fix) fw.applyQuaternion(_q2.copy(rt.quaternion).invert()); fw.y = 0; fw.normalize(); if (gait) F.ph = (F.ph + Math.abs(gv) / sc * duty / e * h) % 1;
+    const e = LL * (this.D.dress ? .62 : this.D.fc && this.D.fc.bk ? 1 : .8), duty = .44, fw = _cf.set(gz ? gv : gv < 0 ? -1 : 1, 0, gz); if (this.fix) fw.applyQuaternion(_q2.copy(rt.quaternion).invert()); fw.y = 0; fw.normalize(); if (gait) F.ph = (F.ph + Math.hypot(gv, gz) / sc * duty / e * h) % 1;
     const w0 = R[13].x - R[16].x; let need = 0; const T2 = [];
     [[13, 14, 15, 0], [16, 17, 18, 1]].forEach(([a, b, c, n]) => {
       const f = F.f[n], g = R[c].y, an = f.a.copy(p[c]); let pit = 0, lft = 0; an.y = Math.max(g, an.y);
