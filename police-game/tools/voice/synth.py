@@ -13,12 +13,12 @@ def norm(t):
         else: o.append(w)
     return re.sub(r'\s+',' ',''.join(o)).strip()
 def tts(t,seed,ref=None):
-    b={'input':t,'seed':seed,'n_predict':90,'flow_steps':5 if ref else 0}
+    b={'input':t,'seed':seed,'n_predict':90,'flow_steps':4 if ref else 0}
     if ref: b['speaker_ref_b64']=ref
     r=urllib.request.Request(U,json.dumps(b).encode(),{'Content-Type':'application/json'}); return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r,timeout=300).read()
 def put(f,d): # เขียนเมื่อได้เสียงครบแล้วเท่านั้น ไม่ทิ้งไฟล์ว่าง
     open(f+'.part','wb').write(d); os.replace(f+'.part',f)
-def head(f,sec=3): # ต้นแบบ 3 วินาทีพอให้เสียงคงเดิมและเร็วขึ้น
+def head(f,sec=2.6): # ต้นแบบ 3 วินาทีพอให้เสียงคงเดิมและเร็วขึ้น
     w=wave.open(f); p=w.getparams(); d=w.readframes(int(sec*p.framerate)); o=io.BytesIO(); q=wave.open(o,'wb'); q.setparams(p); q.writeframes(d); q.close(); return base64.b64encode(o.getvalue()).decode()
 key=lambda v,t:hashlib.sha1((v+'|'+t).encode()).hexdigest()[:10]
 REF='สวัสดีครับ วันนี้อากาศดีนะ เดี๋ยวเราแวะไปดูที่ตลาดกันหน่อย แล้วค่อยกลับบ้านด้วยกัน'

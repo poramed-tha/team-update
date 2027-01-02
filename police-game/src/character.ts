@@ -4,7 +4,7 @@ import { SEG, DIM, clip, sample } from './moc';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
-export type Motion = 'idle' | 'walk' | 'run' | 'arms' | 'radio' | 'salute' | 'lunge' | 'sneak' | 'sit' | 'squat' | 'ride' | 'caught' | 'handsup' | 'table' | 'cheer' | 'phone' | 'think' | 'talk' | 'whistle' | 'inspect' | 'stun';
+export type Motion = 'idle' | 'walk' | 'run' | 'arms' | 'handout' | 'radio' | 'salute' | 'lunge' | 'sneak' | 'sit' | 'squat' | 'ride' | 'caught' | 'handsup' | 'table' | 'cheer' | 'phone' | 'think' | 'talk' | 'whistle' | 'inspect' | 'stun';
 export type Face = 'normal' | 'serious' | 'command' | 'angry' | 'smile' | 'shock' | 'think' | 'hurt';
 const D = Math.PI / 180;
 const FACES: Record<Face, Record<string, number>> = {
@@ -158,6 +158,7 @@ export class Character {
     const stand = (_w = 5) => this.still(this.gait.idle, false, .8), stiff = (w = 5) => { if (sk) w *= .35; this.leg('l', 2 + sw * .6, w, 9, 3, 1); this.leg('r', -1 - sw * .6, w, 11, 3, -1); this.set('pelvis', 0, 0, sw * .8); }, hang = (k: 'l' | 'r') => this.arm(k, -1 + br, sk ? 10 : 12, -6, 14, 26, 10);
     switch (this.mo) {
       case 'idle': stand(); hang('l'); hang('r'); break;
+      case 'handout': stand(9); this.set('spine_02', 5, -12); this.reach('l', [.14, 1.34 + Math.sin(t * 2.3) * .025, .5], [.9, -.6, -.2], [0, .1, 1], [-.1, 1, .1]); this.reach('r', [-.2, .93, -.1], [-1, 0, -.5], [.6, 0, .6], [.3, -.9, -.2]); this.set('head', 2, Math.sin(t * 1.1) * 22); fl = .1; fr = .9; break;
       case 'arms': stand(9); this.set('clavicle_l', 0, -7, 2); this.set('clavicle_r', 0, 7, -2); this.reach('l', [-.06, 1.215, .185], [.8, -.75, -.1], [.1, -.15, -1], [-1, .2, -.6]); this.reach('r', [.085, 1.262, .25], [-.8, -.75, -.1], [-.35, -.1, -1], [1, .25, -.75]); this.set('spine_03', -3 + br); this.set('head', -2, gaze(.8)); fl = .2; fr = .3; break;
       case 'salute': stiff(1); this.leg('l', 0, -1, 10, 0, 0); this.leg('r', 0, -1, 10, 0, 0); this.arm('l', 0, 5, -4, 5, 5, 2); this.reach('r', [-.235, 1.69, .11], [-1, -.5, .05], [.3, -.85, .35], [.88, .36, .1]); this.set('spine_03', -3); this.set('head', -1); fl = .25; fr = .02; break;
       case 'radio': if (sk) { stand(); hang('l'); this.reach('r', [-.13, 1.42, .2], [-.8, -.8, .1], [.75, .1, .5], [.3, .8, .4]); this.set('head', 4, -8 + Math.sin(t * .8) * 8); fr = .85; break; } if (sk) { this.leg('l', 92, 0, 3, 124, 14); this.leg('r', 80, 0, 3, 136, -30); } else { this.leg('l', 92, 8, 6, 96, 4); this.leg('r', 4, 4, 0, 98, -42); } this.set('spine_01', 8); this.set('spine_02', 6); this.reach('l', [.14, .66, .36], [.9, .2, -.4], [0, -1, .15], [-.1, -.35, .9]); this.reach('r', [-.15, 1.0, .2], [-.7, -.7, .1], [.75, .1, .5], [.35, .75, .5]); this.set('head', 4, Math.sin(t * .8) * 16); fr = .85; fl = .3; break;
