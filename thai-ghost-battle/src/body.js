@@ -1,7 +1,7 @@
 // โครงกระดูก + ผิวตัวละคร + IK
 import * as T from 'three';
 import { cap, ell, field, mesh, shade, prim } from './sdf.js';
-import { cv, tex, drawFace, FACES, FW, FH, hairTex } from './tex.js';
+import { cv, tex, drawFace, faceRelief, FACES, FW, FH, hairTex } from './tex.js';
 const V = (x, y, z) => new T.Vector3(x, y, z);
 export const BN = ['hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'];
 const PAR = [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15];
@@ -67,12 +67,13 @@ export function headPrims(h = {}) {
     ell('head', [0, .005 - (h.chin || 0), .058 + (h.chinZ || 0)], [.019 * j, .016, .018], { k: .035 }),
     ell('head', [0, .034, .067], [.03, .026, .02], { k: .03 }),
     cap('head', [0, .1, .082], [0, .0625, .1 + .008 * n], .0068 * n, .0082 * n, { k: .018 }), ell('head', [0, .0605, .1 + .006 * n], [.0085 * n, .007 * n, .0085 * n], { k: .01 }),
-    ell('head', [0, .0365, .089], [.0165, .0046, .006], { k: .012 }), ell('head', [0, .0265, .087], [.0135, .005, .006], { k: .012 })];
+    ell('head', [0, .0375, .0895], [.0155, .0042, .006], { k: .009 }), ell('head', [0, .0262, .0885], [.0128, .0052, .0068], { k: .009 })];
   for (const m of [-1, 1]) {
     r.push(ell('head', [m * .036, .062, .06], [.023, .02, .022], { k: .03 }), cap('head', [m * .012, .104, .086], [m * .05, .106, .068], .009 * (h.brow || 1), undefined, { k: .022 }));
     r.push(ell('head', [m * .032, .0875, .1], [.021 * es, .0135 * es, .012], { sub: 1, k: .02 }), ell('head', [m * .0315, .0875, .0695], [.0185 * es, .0155 * es, .0165], { k: .007 }));
     r.push(ell('head', [m * .0095 * n, .0585, .096], [.0062 * n, .0055, .0075], { k: .007 }));
-    if (ch) r.push(ell('head', [m * .052, .042, .058], [.022, .03, .022], { sub: 1, k: .03 }));
+    r.push(ell('head', [m * .047, .067, .055], [.018, .012, .019], { k: .02 }), cap('head', [m * .016, .1045 + (es - 1) * .012, .0845], [m * .05, .1055 + (es - 1) * .012, .068], .0042, .0036, { k: .007 }));
+    if (ch) r.push(ell('head', [m * .058, .038, .054], [.017, .024, .018], { sub: 1, k: .04 }));
     r.push(ell('head', [m * .0735, .08, -.004], [.0075, .028, .017], { k: .01, rz: -m * .18 }), ell('head', [m * .0815, .082, .004], [.005, .016, .008], { sub: 1, k: .006 }));
     if (h.earPt) r.push(cap('head', [m * .075, .1, -.008], [m * .09, .135, -.025], .01, .002, { k: .012 }));
   }
@@ -142,13 +143,14 @@ export class Rig {
     // ศีรษะ
     const hp = headPrims(s.head), hg = new T.Group(); this.hg = hg; hg.scale.setScalar(d.headS * (s.headS || 1)); this.B.head.add(hg); this.headF = field(hp);
     if (s.float) hp.push(cap('head', [0, .03, -.01], [0, -.045, -.018], .036, .03, { k: .03 }));
-    const m = mesh(this.headF = field(hp), [-.11, -.08, -.12], [.11, .23, .13], .0042), { n, a } = shade(this.headF, m.pos, .002, .02), g = new T.BufferGeometry(), nv = m.pos.length / 3, uv = new Float32Array(nv * 2), c = new Float32Array(nv * 3);
-    for (let i = 0; i < nv; i++) { const x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2], f = z > .02 && n[i * 3 + 2] > -.1; uv[i * 2] = f ? x / FW + .5 : .01; uv[i * 2 + 1] = f ? (y + .03) / FH : .01; const k = .62 + .38 * a[i]; c[i * 3] = .3 + .7 * k; c[i * 3 + 1] = k; c[i * 3 + 2] = k; }
+    const m = mesh(this.headF = field(hp), [-.11, -.08, -.12], [.11, .23, .13], .0037), { n, a } = shade(this.headF, m.pos, .002, .02), g = new T.BufferGeometry(), nv = m.pos.length / 3, uv = new Float32Array(nv * 2), c = new Float32Array(nv * 3);
+    for (let i = 0; i < nv; i++) { const x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2], f = z > .02 && n[i * 3 + 2] > -.1; uv[i * 2] = f ? x / FW + .5 : x > 0 ? .99 : .01; uv[i * 2 + 1] = (y + .03) / FH; const k = .48 + .52 * a[i]; c[i * 3] = .3 + .7 * k; c[i * 3 + 1] = k; c[i * 3 + 2] = k; }
     g.setAttribute('position', new T.Float32BufferAttribute(m.pos, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setIndex(m.idx);
-    this.faces = {}; this.faceMat = this.mat({ vertexColors: true, roughness: (s.rough ?? .5) * .95, map: this.faceTex('normal') }, .55); const hm = new T.Mesh(g, this.faceMat); hm.castShadow = true; this.faceMat.emissive.set('#ffffff'); this.faceMat.emissiveIntensity = .2; this.faceMat.emissiveMap = this.faceMat.map; hg.add(hm); this.headMesh = hm; this.face = 'normal';
+    this.faces = {}; this.faceMat = this.mat({ vertexColors: true, roughness: (s.rough ?? .5) * .95, map: this.faceTex('normal') }, .38); const hm = new T.Mesh(g, this.faceMat); hm.castShadow = true; this.faceMat.emissive.set('#ffffff'); this.faceMat.emissiveIntensity = .1; this.faceMat.roughness = 1; this.setRelief('normal'); this.faceMat.emissiveMap = this.faceMat.map; hg.add(hm); this.headMesh = hm; this.face = 'normal';
   }
-  faceTex(n) { return this.faces[n + (this.detached ? '*' : '')] ||= (() => { const [c] = cv(1024); const w = this.detached && this.spec.wild || {}; drawFace(c, { ...this.spec, ...w, face: { ...this.spec.faceO, ...w.faceO } }, FACES[n]); const t = tex(c); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; return t; })(); }
-  setFace(n) { const k = n + (this.detached ? '*' : ''); if (k === this.face) return; this.face = k; this.faceMat.emissiveMap = this.faceMat.map = this.faceTex(n); }
+  setRelief(n) { const k = n + (this.detached ? '*' : ''), R = (this.rel ||= {})[k] ||= (() => { const w = this.detached && this.spec.wild || {}; return faceRelief({ ...this.spec, face: { ...this.spec.faceO, ...w.faceO } }, FACES[n]); })(); this.faceMat.normalMap = R[0]; this.faceMat.roughnessMap = R[1]; }
+  faceTex(n) { return this.faces[n + (this.detached ? '*' : '')] ||= (() => { const [c] = cv(window.FACE || 1024); const w = this.detached && this.spec.wild || {}; drawFace(c, { ...this.spec, ...w, face: { ...this.spec.faceO, ...w.faceO } }, FACES[n]); const t = tex(c); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; return t; })(); }
+  setFace(n) { const k = n + (this.detached ? '*' : ''); if (k === this.face) return; this.face = k; this.faceMat.emissiveMap = this.faceMat.map = this.faceTex(n); this.setRelief(n); }
   hairCap(line, color, grow = .006) {
     const f0 = this.headF, f = (x, y, z) => Math.max(f0(x, y, z) - grow, line(x, y, z)), m = mesh(f, [-.1, .0, -.13], [.1, .24, .12], .005), { n } = shade(f0, m.pos, .006, .01), g = new T.BufferGeometry(), uv = [];
     for (let i = 0; i < m.pos.length; i += 3) uv.push(Math.atan2(m.pos[i], m.pos[i + 2]) * 1.4 + .5, .2 - m.pos[i + 1] * .8);

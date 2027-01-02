@@ -1,6 +1,7 @@
 // เสียงสังเคราะห์ทั้งหมด: เอฟเฟกต์ + ระนาด/ตะโพน/ลมกลางคืน
 let C, M, FXG, MUG, N; export const vol = { s: 1, m: .6 };
 export function initAudio() { if (C) { C.resume?.(); return; } try { C = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } M = C.createDynamicsCompressor(); M.connect(C.destination); FXG = C.createGain(); MUG = C.createGain(); FXG.connect(M); MUG.connect(M); N = C.createBuffer(1, C.sampleRate * 2, C.sampleRate); const d = N.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; setVol(); music(); }
+export const ctx = () => { if (C) C.master = M; return C; }; let dk = 0; export const duck = v => { if (C && dk !== v) { dk = v; MUG.gain.setTargetAtTime(vol.m * (v ? .16 : .42), C.currentTime, .12); } };
 export function setVol() { if (!C) return; FXG.gain.value = vol.s * .55; MUG.gain.value = vol.m * .42; }
 const env = (g, t, a, v, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
 function ns(t, f0, f1, d, v, q = 1, type = 'bandpass', a = .005, out = FXG) { const s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(); s.buffer = N; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); env(g, t, a, v, d); s.connect(f).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + d + a + .05); }

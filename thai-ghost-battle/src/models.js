@@ -12,7 +12,7 @@ function earrings(r, s = 1) { const m = gold(r); for (const k of [-1, 1]) { cons
 function buckle(r, y = .075, z = .118) { const m = gold(r), g = new T.Group(); g.position.set(0, y, z); g.add(new T.Mesh(new T.CylinderGeometry(.036, .04, .012, 28).rotateX(Math.PI / 2), m)); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, s = new T.Mesh(new T.SphereGeometry(.0062, 8, 6), m); s.position.set(Math.cos(a) * .035, Math.sin(a) * .035, .007); g.add(s); } const t = new T.Mesh(new T.TorusGeometry(.022, .0035, 8, 24), m); t.position.z = .008; const c = new T.Mesh(new T.SphereGeometry(.011, 12, 8), m); c.scale.z = .6; c.position.z = .009; g.add(t, c); r.B.hips.add(g); return g; }
 const slab = (y0, y1) => (x, y) => Math.max(y0 - y, y - y1);
 const frontLine = (x, y, z) => Math.max(z - .012 - Math.max(0, (y - .172) * 1.5), .07 - y + Math.max(0, z + .03) * .3) ;   // แนวไรผม
-const scalp = (top = .17) => (x, y, z) => Math.max(z * .9 - .028 - Math.max(0, (y - top) * 2.4) + Math.abs(x) * .05, .055 - y - Math.max(0, -z) * .4);
+const scalp = (top = .17) => (x, y, z) => Math.max(z * .9 - .028 - Math.max(0, (y - top) * 2.4) + Math.abs(x) * .05, .055 - y - Math.max(0, -z) * .4 + Math.max(0, z + .035) * 1.5);
 
 function baby(r) {
   const g = new T.Group(), cloth = weave('#4a2a1e', { vine: '#9a5a30', rep: [1, 1], seed: 8 }), cm = r.mat({ map: cloth, vertexColors: true, roughness: .9 }, .5), sk = r.mat({ color: '#fff', vertexColors: true, roughness: .5 }, .7);
@@ -53,8 +53,8 @@ const SPEC = {
     stance: { hL: [-.03, -.065, .25], eL: [.75, -.66, -.05], wL: [5, 70], holdL: 1, hR: [-.045, .0, .285], eR: [-.85, -.5, 0], wR: [48, -25], holdR: 1, sp: [1, 0, 0], ch: [2, 0, 0], hd: [3, 0, 0], fL: [.085, 0, .05], fR: [.09, 0, -.05], pR: 4 },
     extra: { guard: [[0, { hp: [0, -.09, -.05], hr: [0, -36, 0], sp: [14, -12, 0], ch: [16, -12, 0], hd: [24, 20, 0], fL: [.12, 0, .1], fR: [.13, 0, -.16] }]] },
     dress(r) {
-      const c0 = r.P.chest.y, cream = weave('#eadfc6', { rep: [2, 2] });
-      r.shell(.008, (x, y, z) => Math.max(y - (c0 + .1 + Math.max(0, x + .03) * .62), r.P.hips.y + .03 - y, Math.abs(x) - .175), [-.19, r.P.hips.y, -.14], [.19, c0 + .24, .17], cream);
+      const c0 = r.P.chest.y, cream = weave('#eadfc6', { rep: [2, 2] }), wrap = weave('#b9812f', { vine: '#f3d489', rep: [2, 2] });
+      r.shell(.008, (x, y, z) => Math.max(y - (c0 + .1 + Math.max(0, x + .03) * .62), r.P.hips.y + .03 - y, Math.abs(x) - .175), [-.19, r.P.hips.y, -.14], [.19, c0 + .24, .17], wrap);
       r.sims.push(new Skirt(r, { map: sinTex({ base: '#74201f', line: '#b0503c', gold: '#ecb64c' }), len: .9, flare: .03, fold: .045 }));
       const bt = tex((() => { const [c, g] = cv(128); g.fillStyle = '#9a6a24'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#e8c068'; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.beginPath(); g.arc(i * 16 + 8, j * 16 + 8, 4.5, 0, 7); g.fill(); } return c; })()); bt.repeat.set(4, 4);
       r.shell(.021, slab(r.P.hips.y + .055, r.P.hips.y + .095), [-.19, r.P.hips.y + .03, -.15], [.19, r.P.hips.y + .12, .16], bt, { metal: .75, rough: .38 }); buckle(r, .075, .128); earrings(r, 1.1);
@@ -91,7 +91,7 @@ const SPEC = {
       r.hairCap(scalp(.152), '#120b0c', .0055); r.sims.push(new Hair(r, longHair({ vol: .0065, n: 110, len: .78, w: .066, frame: 1.3, wisp: 5, seed: 31, curl: 1 }), { color: '#33201f', wave: .026 }));
       for (const [bn, o, k] of [['arm', 'fore', .45], ['fore', 'hand', .88]]) for (const q of ['L', 'R']) for (const e of [0, 1]) { const d = r.P[o + q].clone().sub(r.P[bn + q]), t = new T.Mesh(new T.TorusGeometry(bn === 'arm' ? .042 : .027, .0055, 8, 26), G); t.quaternion.setFromUnitVectors(V(0, 0, 1), d.clone().normalize()); t.position.copy(d.multiplyScalar(k + e * .05)); r.B[bn + q].add(t); }
       // ดอกลีลาวดีทัดหู
-      const fl = new T.Group(), [pc, pg] = cv(128), gd = pg.createLinearGradient(0, 128, 0, 0); gd.addColorStop(0, '#ffc21e'); gd.addColorStop(.35, '#fff3b8'); gd.addColorStop(.6, '#fffdf4'); pg.fillStyle = gd; pg.fillRect(0, 0, 128, 128); const pm = r.mat({ map: tex(pc), side: T.DoubleSide, roughness: .5, emissive: '#55502f' }, .4); for (let i = 0; i < 5; i++) { const q = new T.PlaneGeometry(.034, .044, 6, 8).translate(0, .022, 0), a = q.attributes.position; for (let j = 0; j < a.count; j++) { const y = a.getY(j) / .044, x = a.getX(j); a.setX(j, x * Math.sin(Math.PI * Math.min(1, y * .86 + .1)) ** .55); a.setZ(j, .012 * y * y + Math.abs(x) * .3 + x * .25); } q.computeVertexNormals(); const m = new T.Mesh(q, pm); m.rotation.set(0, 0, i * 1.2566, 'ZXY'); m.castShadow = true; fl.add(m); } fl.position.set(-.083, .135, .045); fl.rotation.set(-.15, -1.0, 0); fl.scale.setScalar(1.15); r.hg.add(fl);
+      const fl = new T.Group(), [pc, pg] = cv(128), gd = pg.createLinearGradient(0, 128, 0, 0); gd.addColorStop(0, '#ffc21e'); gd.addColorStop(.35, '#fff3b8'); gd.addColorStop(.6, '#fffdf4'); pg.fillStyle = gd; pg.fillRect(0, 0, 128, 128); const pm = r.mat({ map: tex(pc), side: T.DoubleSide, roughness: .5, emissive: '#55502f' }, .4); for (let i = 0; i < 5; i++) { const q = new T.PlaneGeometry(.034, .044, 6, 8).translate(0, .022, 0), a = q.attributes.position; for (let j = 0; j < a.count; j++) { const y = a.getY(j) / .044, x = a.getX(j); a.setX(j, x * Math.sin(Math.PI * Math.min(1, y * .86 + .1)) ** .55); a.setZ(j, .012 * y * y + Math.abs(x) * .3 + x * .25); } q.computeVertexNormals(); const m = new T.Mesh(q, pm); m.rotation.set(0, 0, i * 1.2566, 'ZXY'); m.castShadow = true; fl.add(m); } fl.position.set(-.1, .14, .058); fl.rotation.set(-.15, -1.0, 0); fl.scale.setScalar(1.15); r.hg.add(fl);
     }
   },
   pop: {

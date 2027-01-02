@@ -1,5 +1,5 @@
 // โหมดตำนานผีไทย: เอนจินเลื่อนฉาก (เดิน บิน ลอบเร้น ไล่จับ ปีนหอ)
-import * as T from 'three'; import { V, R } from './fx.js'; import { wind } from './cloth.js'; import { sfx } from './audio.js'; import { prop, villager, shadow, thorns, cone } from './props.js';
+import { speak } from './voice.js'; import * as T from 'three'; import { V, R } from './fx.js'; import { wind } from './cloth.js'; import { sfx } from './audio.js'; import { prop, villager, shadow, thorns, cone } from './props.js';
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, PU = [.62, .28, 1], GR = [.3, 1, .18], GD = [1, .7, .25], RD = [1, .2, .12];
 const FLY = [{ name: 'บินพุ่ง', icon: 'dash', cd: 2 }, { name: 'ไส้ยืดดูดพลัง', icon: 'coil', cd: 4 }, { name: 'ดวงไฟหัวใจ', icon: 'heart', cd: 7 }];
 export class Adv {
@@ -14,7 +14,7 @@ export class Adv {
   add(o, x, y, z = 0) { o.position.set(x, y, z); this.G.scene.add(o); this.all.push(o); return o; }
   rm(o) { this.G.scene.remove(o); this.all = this.all.filter(q => q !== o); }
   dispose() { for (const o of this.all) { this.G.scene.remove(o); o.traverse(q => q.geometry?.dispose()); } this.all = []; this.dead = 1; const f = this.f; f.by = 0; f.headFn = null; f.in = {}; delete this.G.camFn; }
-  say(who, text, t) { this.ui.sub = { who, text, t: t || 2.2 + text.length * .055 }; }
+  say(who, text, t) { if (who) speak(who, text); this.ui.sub = { who, text, t: t || 2.2 + text.length * .055 }; }
   goal(text, tot = 0) { this.ui.goal = text; this.n = 0; this.tot = tot; }
   inc() { this.n++; sfx('heal'); return this.n >= this.tot; }
   win(msg) { if (this.done) return; this.done = 1; this.dt = 0; this.ok = true; this.G.mode = 'idle'; sfx('win'); if (!this.fly) { this.G.set(this.f, 'win'); } this.f.g.faceN = 'smile'; if (msg) this.say('', msg); }
@@ -33,10 +33,10 @@ export class Adv {
     return n;
   }
   dmg(m, d, c, big) { if (m.gone || m.immune) return; m.hp -= d; const p = V(m.x, m.y + (m.brk ? .5 : 1), .25); this.G.fx.hit(p, c || PU, big); this.G.fx.text(p, Math.round(d), big ? 'big' : ''); m.g.flash(); sfx(big ? 'hitBig' : 'hit'); if (m.hp <= 0) this.kill(m); }
-  hurt(d, x, soft) { const f = this.f, G = this.G; if (this.done || this.safe > 0 || (!this.fly && (f.inv > 0 || f.armor > 0))) return 0; const dir = Math.sign(this.px - x) || -f.face; if (!this.fly && f.st === 'guard' && !soft) { d *= .2; sfx('block'); G.fx.burst(V(f.x + f.face * .3, 1.1, .2), [.5, .7, 1], 9, 2.4, .1); } else { if (f.sh > 0) d *= .5; if (f.veil > 0 && !soft && Math.random() < .5) { G.say(f, 'หลบได้'); this.safe = .5; return 0; } sfx('hitBig'); G.shake(.14); f.g.flash([.9, .1, .1], .5); G.fx.burst(V(this.px, this.py, .2), RD, 16, 3, .16); if (this.fly) { this.v.x = dir * 5; } else if (!soft && f.armor <= 0) { G.set(f, 'hurt'); f.stun = .3; f.vx = dir * 2.4; } }
+  hurt(d, x, soft) { const f = this.f, G = this.G; if (this.done || this.safe > 0 || (!this.fly && (f.inv > 0 || f.armor > 0))) return 0; const dir = Math.sign(this.px - x) || -f.face; if (!this.fly && f.st === 'guard' && !soft) { d *= .2; sfx('block'); G.fx.burst(V(f.x + f.face * .3, 1.1, .2), [.5, .7, 1], 9, 2.4, .1); } else { if (f.sh > 0) d *= .5; if (f.veil > 0 && !soft && Math.random() < .5) { G.say(f, 'หลบได้'); this.safe = .5; return 0; } sfx('hitBig'); G.bark(f, f.hp - d < f.mhp * .25 && !f.lowS ? (f.lowS = 1, 'low') : 'hurt'); G.shake(.14); f.g.flash([.9, .1, .1], .5); G.fx.burst(V(this.px, this.py, .2), RD, 16, 3, .16); if (this.fly) { this.v.x = dir * 5; } else if (!soft && f.armor <= 0) { G.set(f, 'hurt'); f.stun = .3; f.vx = dir * 2.4; } }
     f.hp = Math.max(0, f.hp - d); this.safe = this.fly ? .9 : .7; G.fx.text(V(this.px, this.py + .6, 0), '-' + Math.max(1, Math.round(d)), 'sm'); if (f.hp <= 0) { if (!this.fly) { G.set(f, 'air'); f.vy = 3; f.y = .05; f.vx = dir * 2; } this.fail('หมดแรงเสียก่อน'); } return 1; }
   act(anim, dur, ev) { this.G.act(this.f, { anim, dur, ev }); }
-  reach(to, on, far) { const G = this.G, f = this.f; f.cds[0] = .9; this.act('reach', .95, [[.12, () => { sfx('stretch'); const e = G.fx.arm(() => f.g.rig.wpos('handR'), to, .8, { s: f.id === 'pret' ? 1.9 : 1.35, bow: .2, c: f.id === 'pret' ? '#8d7862' : undefined, e: f.id === 'pret' ? '#5a3c14' : undefined, pc: f.id === 'pret' ? [1, .7, .3] : undefined }); }], [.36, on]]); }
+  reach(to, on, far) { const G = this.G, f = this.f; G.bark(f, 's', 0); f.cds[0] = .9; this.act('reach', .95, [[.12, () => { sfx('stretch'); const e = G.fx.arm(() => f.g.rig.wpos('handR'), to, .8, { s: f.id === 'pret' ? 1.9 : 1.35, bow: .2, c: f.id === 'pret' ? '#8d7862' : undefined, e: f.id === 'pret' ? '#5a3c14' : undefined, pc: f.id === 'pret' ? [1, .7, .3] : undefined }); }], [.36, on]]); }
   step(dt) {
     if (this.hold) return; const G = this.G, f = this.f, I = f.in; this.t += dt; if (this.safe > 0) this.safe -= dt; const u = this.ui; if (u.sub && (u.sub.t -= dt) < 0) u.sub = null;
     if (this.done) { I.buf = null; this.dt += dt; if (!this.fly) { G.stepF(f, dt); if (f.st === 'down') f.t = 0; } else this.p.y += (1.9 - this.p.y) * dt; if (this.dt > (this.ok ? 2.2 : 1.5) && !this.sent) { this.sent = 1; this.cb.end(this); } this.objects(dt); return; }
