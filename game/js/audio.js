@@ -1,7 +1,19 @@
 // เสียง: ตัวอย่างบันทึกจริง (js/sounds.js) ซ้อนหลายชั้นต่อหนึ่งเหตุการณ์ + ดนตรีวงไทยประกอบกลองศึก
 const Snd = (() => {
   let ac, bus, wet, mus, timer, noise, step = 0, next = 0, mood = 'menu', on = true, raw = {}, last = {}; const buf = {}; let cur = null, want = null;
-  const decode = () => { for (const n in raw) { const s = atob(raw[n]), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); delete raw[n]; try { const p = ac.decodeAudioData(u.buffer, b => { buf[n] = b; if (want && want.k === n && Date.now() - want.t < 4000) say(want.k, want.p); }, () => {}); if (p && p.catch) p.catch(() => {}); } catch (e) { /* เสียงนี้ถอดไม่ได้ ใช้เสียงอื่นในชุดแทน */ } } };
+  // เสียงประกอบถอดไว้ทั้งชุด ส่วนเสียงพูดเก็บเป็นไฟล์ย่อ ถอดเฉพาะประโยคที่จะใช้ (ถอดพร้อมกันทั้งหมดกินหน่วยความจำมือถือจนบางประโยคเงียบ)
+  const file = {}, busy = {}, used = [], KEEP = 60, run = () => ac && on && ac.state === 'running';
+  const dec = b64 => new Promise((ok, no) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); const p = ac.decodeAudioData(u.buffer, ok, no); if (p && p.catch) p.catch(no); });
+  const decode = () => { for (const n in raw) { const b = raw[n]; delete raw[n]; dec(b).catch(() => dec(b)).then(x => { buf[n] = x; }, () => 0); } if (want && file[want.k]) need(want.k).then(() => late()); };
+  const late = () => { if (want && buf[want.k] && run() && Date.now() - want.t < 4000) say(want.k, want.p); };
+  function need(k) {
+    const i = used.indexOf(k); if (i >= 0) used.splice(i, 1); if (buf[k]) { used.push(k); return Promise.resolve(1); } if (!ac || !file[k]) return Promise.resolve(0);
+    return busy[k] || (busy[k] = dec(file[k]).catch(() => new Promise(r => setTimeout(r, 120)).then(() => dec(file[k]))).then(x => { delete busy[k]; buf[k] = x; used.push(k); while (used.length > KEEP) { const o = used.shift(); delete buf[o]; delete trk[o]; } return 1; }, () => { delete busy[k]; return 0; }));
+  }
+  // รอให้ประโยคที่จะพูดพร้อมเล่นก่อน (ไม่เกิน ms) ปิดเสียงอยู่หรือยังเล่นเสียงไม่ได้ไม่ต้องรอ
+  const ready = (ks, ms = 7000) => new Promise(ok => { const t0 = Date.now(), f = () => { if (!run()) return ok(0); ks.forEach(need); if (ks.every(k => buf[k])) return ok(1); if (Date.now() - t0 > ms) return ok(0); setTimeout(f, 50); }; f(); });
+  const wake = () => { if (!ac || ac.state === 'running') return; ac.resume().then(late, () => 0); }; // มือถือพักเสียงเมื่อสลับแอปหรือมีสายเข้า
+  for (const n of ['pointerdown', 'touchend', 'keydown']) addEventListener(n, wake, true); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   function init() {
     if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
     try {
@@ -32,7 +44,7 @@ const Snd = (() => {
     const T = track(k), i = Math.max(0, t / .02), a = Math.min(T.o.length - 1, i | 0), b = Math.min(T.o.length - 1, a + 1), f = i - (i | 0); return [T.o[a] + (T.o[b] - T.o[a]) * f, T.w[a] + (T.w[b] - T.w[a]) * f];
   }
   function hush() { want = null; if (cur) { try { cur.o.stop(); } catch (e) {} cur = null; } if (ac && mus) { const g = mus.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.8, t, .3); } }
-  function say(k, p = 0) { hush(); if (!ac || !on || ac.state !== 'running') return 0; const b = buf[k]; if (!b) { want = { k, p, t: Date.now() }; return 0; } const t = ac.currentTime, o = ac.createBufferSource(), g = ac.createGain(); o.buffer = b; g.gain.value = 1.55; o.connect(g); let e = g; if (p && ac.createStereoPanner) { e = ac.createStereoPanner(); e.pan.value = p; g.connect(e); } e.connect(bus); const w = ac.createGain(); w.gain.value = .1; e.connect(w); w.connect(wet); o.start(); cur = { o, k, end: t + b.duration }; now[k] = { t, d: b.duration, o }; const m = mus.gain; m.cancelScheduledValues(t); m.setTargetAtTime(.26, t, .06); m.setTargetAtTime(.8, t + b.duration + .2, .3); return b.duration; }
+  function say(k, p = 0) { hush(); if (!ac || !on) return 0; const b = buf[k]; if (!b || !run()) { want = { k, p, t: Date.now() }; if (!run()) wake(); need(k).then(late); return 0; } need(k); const t = ac.currentTime, o = ac.createBufferSource(), g = ac.createGain(); o.buffer = b; g.gain.value = 1.55; o.connect(g); let e = g; if (p && ac.createStereoPanner) { e = ac.createStereoPanner(); e.pan.value = p; g.connect(e); } e.connect(bus); const w = ac.createGain(); w.gain.value = .1; e.connect(w); w.connect(wet); o.start(); cur = { o, k, end: t + b.duration }; now[k] = { t, d: b.duration, o }; const m = mus.gain; m.cancelScheduledValues(t); m.setTargetAtTime(.26, t, .06); m.setTargetAtTime(.8, t + b.duration + .2, .3); return b.duration; }
   const R = (a, b) => a + Math.random() * (b - a), any = l => l[Math.random() * l.length | 0];
   // เล่นตัวอย่าง: ชื่อ, ดัง, เร็ว, หน่วง, ก้อง, แพน
   function s(n, v = 1, r = 1, dl = 0, rv = .12, pan = 0, out = bus, at = ac.currentTime) {
@@ -95,9 +107,9 @@ const Snd = (() => {
     }
   }
   return {
-    init, say, hush, lip, get saying() { return !!cur && ac.currentTime < cur.end; }, get said() { return cur && cur.k; }, data: d => { Object.assign(raw, d); if (ac) decode(); }, mood: m => { if (m !== mood) step = 0; mood = m; },
+    init, say, hush, lip, get saying() { return !!cur && ac.currentTime < cur.end; }, get said() { return cur && cur.k; }, ready, warm: ks => ks.forEach(need), has: k => !run() || !!(buf[k] || file[k]), data: d => { Object.assign(d.pun1 ? raw : file, d); if (ac) decode(); }, mood: m => { if (m !== mood) step = 0; mood = m; },
     // เสียงพูด: ตัวละครละ 1 เสียงพร้อมกัน เสียงร้องสั้นไม่แทรกบทพูด
-    voice(id, k, pan = 0) { if (!ac || !on || ac.state !== 'running') return; const b = buf['v_' + id + '_' + k], t = ac.currentTime, say = typeof k === 'number'; if (!b || (!say && t < (last['v' + id] || 0))) return; last['v' + id] = t + b.duration * (say ? 1 : .8) + (say ? .1 : .5); s('v_' + id + '_' + k, say ? 1.5 : .9, 1, say && k === 2 ? .25 : 0, k === 2 ? .35 : .1, pan * .6); now['v_' + id + '_' + k] = { t: t + (say && k === 2 ? .25 : 0), d: b.duration }; if (say) { const g = mus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.3, t, .06); g.setTargetAtTime(.8, t + b.duration + .2, .3); } return b.duration; },
+    voice(id, k, pan = 0, again = 0) { if (!run()) return; const vk = 'v_' + id + '_' + k, b = buf[vk], t = ac.currentTime, say = typeof k === 'number'; if (!b && file[vk] && !again) { const t0 = Date.now(); need(vk).then(ok => { if (ok && Date.now() - t0 < 500) this.voice(id, k, pan, 1); }); return; } if (b) need(vk); if (!b || (!say && t < (last['v' + id] || 0))) return; last['v' + id] = t + b.duration * (say ? 1 : .8) + (say ? .1 : .5); s('v_' + id + '_' + k, say ? 1.5 : .9, 1, say && k === 2 ? .25 : 0, k === 2 ? .35 : .1, pan * .6); now['v_' + id + '_' + k] = { t: t + (say && k === 2 ? .25 : 0), d: b.duration }; if (say) { const g = mus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.3, t, .06); g.setTargetAtTime(.8, t + b.duration + .2, .3); } return b.duration; },
     play(n, o = {}) { if (!ac || !on || ac.state !== 'running' || !fx[n]) return; const t = ac.currentTime; if (t - (last[n] || 0) < .035) return; last[n] = t; fx[n](o, (o.x || 0) * .16); },
     toggle: () => { on = !on; return on; }, get on() { return on; }, set on(v) { on = v; }, get _ac() { return ac; }, get _buf() { return buf; }, names: Object.keys(fx),
   };

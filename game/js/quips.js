@@ -27,7 +27,7 @@ const Chat = {
   st(F) { return F.ch || (F.ch = { at: 0, used: {}, g: 0, rep: null, busy: 0 }); },
   ok(F, f) { const o = F.opt; return F.on && !F.over && !F.cine && !F.duel && !o.train && !o.tut && !f.shadow && !f.dead && !Snd.saying && F.clock >= this.st(F).busy && f.st !== 'sp' && f.foe.st !== 'sp'; },
   line(F, f, k) { // j = เหน็บเรื่องของอีกฝ่าย
-    const C = this.st(F), id = f.h.id, q = QUIP[id]; if (!q || !this.ok(F, f)) return false; if (k === 'j' && (f.foe.h.id === id || f.foe.shadow || C.used[f.side + f.foe.h.id])) k = C.ans ? 'g' : 'c'; const key = k === 'j' ? f.foe.h.id : k, u = f.side + key, t = q[key]; if (!t || (C.used[u] || 0) > (k === 'j' ? 0 : 1)) return false; C.used[u] = (C.used[u] || 0) + 1;
+    const C = this.st(F), id = f.h.id, q = QUIP[id]; if (!q || !this.ok(F, f)) return false; if (k === 'j' && (f.foe.h.id === id || f.foe.shadow || C.used[f.side + f.foe.h.id])) k = C.ans ? 'g' : 'c'; const key = k === 'j' ? f.foe.h.id : k, u = f.side + key, t = q[key]; if (!t || F.clock < 40 && !Snd.has(`q_${id}_${key}`)) return false; if ((C.used[u] || 0) > (k === 'j' ? 0 : 1)) return false; C.used[u] = (C.used[u] || 0) + 1;
     const vk = `q_${id}_${key}`, d = Snd.say(vk, f.x * .16), D = d || .5 + t.length * .062; f.m.speak(d ? vk : '', D); F.say(`<q>${t}</q>`, f.h.c, Math.max(1700, D * 1000 + 250), f === F.a ? 'tb' : 'tb r'); C.busy = F.clock + D + .3; C.at = F.clock + D + 5 + F.rng() * 2.5;
     if (k === 'j' && !C.rep && !C.ans) C.rep = { f: f.foe, k: 'j', t: C.busy }; C.ans = 0; return true; },
   // อีกฝ่ายสวนกลับทันทีที่พูดจบ
