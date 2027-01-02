@@ -3,7 +3,7 @@ import sys,json,os,re,difflib,subprocess,numpy as np
 from faster_whisper import WhisperModel
 L=json.load(open(sys.argv[1]));D,O=sys.argv[2:4];M=WhisperModel(sys.argv[4],device='cpu',compute_type='int8',cpu_threads=int(os.environ.get('TH','4')))
 R=json.load(open(O)) if os.path.exists(O) else {}
-T=str.maketrans(dict(zip('ณญศษฆฎฏฐฑฒธภฬใซ','นยสสคดตถทททพลไส')))
+T=str.maketrans(dict(zip('ณญศษฆฎฏฐฑฒธภฬใซขฉถผฝห','นยสสคดตททททพลไสคชทพฟฮ')))
 def nz(s): s=re.sub(r'(\S+?)\s*ๆ',r'\1\1',s);return re.sub(r'[^ก-ฮะ-ูเ-ไ]','',s.translate(T))
 def f0(a,sr=16000):
     o=[];n=640
