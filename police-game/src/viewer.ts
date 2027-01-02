@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Character, type Motion, type Face } from './character';
+import { Character, hairTick, type Motion, type Face } from './character';
 import './viewer.css';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -23,11 +23,12 @@ function size() { const w = box.clientWidth, h = box.clientHeight; r.setSize(w, 
 
 function group(id: string, items: [string, string][], on: (k: string) => void, first: string) { const el = $(id); el.innerHTML = items.map(([k, l]) => `<button data-k="${k}" aria-pressed="${k === first}">${l}</button>`).join(''); el.addEventListener('click', e => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); on(b.dataset.k!); }); }
 (async () => {
-  const c = await Character.load('./models/ton.glb', f => { $('#bar').style.width = f * 100 + '%'; }); scene.add(c.root); $('#load').remove();
+  const CAST: Record<string, [string, string, boolean]> = { ton: ['ต้น', 'ต้น', true], praew: ['แพรว', 'แพรว', true], headman: ['ผู้ใหญ่บ้าน', '', false], waen: ['เด็กแว๊น', '', false], v1: ['ชาวบ้าน 1', '', false], v2: ['ชาวบ้าน 2', '', false], f1: ['ชาวบ้าน 3', '', false] };
+  const who = new URLSearchParams(location.search).get('c') || 'ton', c = await Character.load(`./models/${who}.glb`, f => { $('#bar').style.width = f * 100 + '%'; }); scene.add(c.root); $('#load').remove(); if (CAST[who][2]) c.insignia(+(new URLSearchParams(location.search).get('r') || 0), 'ส.ต.ต.', CAST[who][1]);
   group('#motion', [['idle', 'ยืนพร้อม'], ['walk', 'เดิน'], ['run', 'วิ่ง'], ['arms', 'กอดอก'], ['radio', 'วิทยุ'], ['salute', 'ทำความเคารพ'], ['lunge', 'พุ่งจับ']], k => { c.motion = k as Motion; if (k !== 'idle') shot('full'); }, 'idle');
   group('#face', [['normal', 'ปกติ'], ['serious', 'จริงจัง'], ['command', 'สั่งการ'], ['angry', 'โกรธ'], ['smile', 'ยิ้ม'], ['shock', 'ตกใจ']], k => { c.face = k as Face; shot('face'); }, 'normal');
   group('#shot', [['full', 'เต็มตัว'], ['half', 'ครึ่งตัว'], ['face', 'ใบหน้า']], k => shot(k as 'full'), 'full');
   $('#spin').addEventListener('click', e => { ctl.autoRotate = !ctl.autoRotate; (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(ctl.autoRotate)); });
-  const ck = new THREE.Clock(); const tick = (dt: number) => { c.update(dt); grid.position.z = (grid.position.z - c.speed * dt) % .5; if (want) { const k = 1 - Math.exp(-dt * 5); cam.position.lerp(want.p, k); ctl.target.lerp(want.t, k); if (cam.position.distanceTo(want.p) < .01) want = null; } ctl.update(); r.render(scene, cam); };
+  const ck = new THREE.Clock(); const tick = (dt: number) => { hairTick(dt); c.update(dt); grid.position.z = (grid.position.z - c.speed * dt) % .5; if (want) { const k = 1 - Math.exp(-dt * 5); cam.position.lerp(want.p, k); ctl.target.lerp(want.t, k); if (cam.position.distanceTo(want.p) < .01) want = null; } ctl.update(); r.render(scene, cam); };
   Object.assign(window, { __v: { c, cam, ctl, tick, shot, scene } }); r.setAnimationLoop(() => tick(Math.min(.05, ck.getDelta())));
 })().catch(e => { $('#load').textContent = 'โหลดตัวละครไม่สำเร็จ: ' + e.message; });

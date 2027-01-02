@@ -2,18 +2,27 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ตำรวจจับบ่อน: สารวัตรต้น</title>
-<meta name="claude:search" content="หน้าดูตัวละครสามมิติ สารวัตรต้น จากเกมตำรวจจับบ่อน หมุนดูรอบตัว เปลี่ยนท่าเดิน วิ่ง กอดอก ใช้วิทยุ ทำความเคารพ และเปลี่ยนสีหน้าได้ ฉากสตูดิโอสีเข้ม ไฟแดงน้ำเงิน 3D Thai police character viewer with poses and expressions.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,500;0,700;1,800&family=Sarabun:wght@400;600&display=swap">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ตำรวจจับบ่อน</title>
+<meta name="claude:search" content="เกมตำรวจไทยสามมิติ เริ่มจากสิบตำรวจตรีที่สถานีบ้านนอก เลือกเล่นเป็นต้นหรือแพรว รับแจ้งจากผู้ใหญ่บ้าน สืบเก็บหลักฐาน บุกจับวงพนัน ไล่เด็กแว๊นตอนกลางคืน ทำคดีเลื่อน 14 ยศและย้ายเข้ากรุงเทพฯ 3D Thai police game with raids, motorbike chases and rank promotions.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700;800&family=Sarabun:wght@400;600;700&display=swap">
 </head>
 <body>
-<div id="stage"></div>
-<header><p>ตำรวจจับ<b>บ่อน</b></p></header>
-<section id="info"><h1>สารวัตรต้น</h1><p>หัวหน้าชุดปราบบ่อน</p>
-<dl><dt>ความเร็ว</dt><dd style="--v:70%">70</dd><dt>พละกำลัง</dt><dd style="--v:80%">80</dd><dt>ไหวพริบ</dt><dd style="--v:85%">85</dd><dt>การนำทีม</dt><dd style="--v:90%">90</dd></dl></section>
-<nav><div><h2>ท่าทาง</h2><div id="motion"></div></div><div><h2>สีหน้า</h2><div id="face"></div></div><div><h2>มุมมอง</h2><div class="v"><div id="shot"></div><button id="spin" aria-pressed="false">หมุนรอบตัว</button></div></div></nav>
-<div id="load"><p>กำลังโหลดตัวละคร</p><i><b id="bar"></b></i></div>
-<script type="module" src="/src/viewer.ts"></script>
+<div id="view"></div>
+<div id="bubbles"></div>
+<div id="hud" hidden>
+  <div id="obj"><b id="oT"></b><span id="oD"></span><div id="oP"></div></div>
+  <div id="mapBox"><canvas id="map" width="240" height="240"></canvas><b id="clock"></b></div>
+  <div id="gauge" hidden><span></span><i><b></b></i></div>
+  <div id="stam"><i></i></div><div id="spd"><b>0</b> กม./ชม.</div>
+  <div id="radio"></div><div id="mark"><i></i><b></b></div>
+  <button id="pause" aria-label="หยุดเกม">II</button>
+  <div id="joy"><i></i></div>
+  <div id="tb"><button data-k="crouch">ย่อง</button><button data-k="ride">ขึ้นรถ</button><button data-k="act" class="big">จับ</button></div>
+</div>
+<div id="talk" hidden><b></b><p></p><div></div></div>
+<main id="screen"></main>
+<div id="load"><h1>ตำรวจจับบ่อน</h1><p id="loadT">กำลังโหลดตัวละคร</p><i><b id="loadB"></b></i></div>
+<script type="module" src="/src/main.ts"></script>
 </body>
 </html>

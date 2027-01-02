@@ -12,7 +12,7 @@ export const ZCFG = [
 ];
 const SKY = {
   day: { top: '#3d7fc4', hor: '#c9dbe2', sun: '#fff1d6', si: 3.1, hemi: 1.0, hs: '#bcd8f2', hg: '#8a7c56', dir: [.45, .75, .35], fog: .0034, env: .55, exp: .95 },
-  dusk: { top: '#34477c', hor: '#f2a468', sun: '#ffa257', si: 3.2, hemi: 1.25, hs: '#c4c0e6', hg: '#a07a58', dir: [-.72, .25, -.5], fog: .0045, env: .55, exp: 1.05 },
+  dusk: { top: '#3c4680', hor: '#f0a070', sun: '#ff9a5c', si: 2.3, hemi: 1.05, hs: '#b9b2e0', hg: '#9a6a4c', dir: [-.78, .2, -.45], fog: .0042, env: .5, exp: 1.08 },
   night: { top: '#050b1c', hor: '#1c2b4a', sun: '#9dbcff', si: 1.35, hemi: .85, hs: '#6f8fd0', hg: '#2a2a38', dir: [.5, .7, -.4], fog: .0062, env: .42, exp: 1.25 },
 };
 
@@ -72,7 +72,7 @@ export class World extends Kit {
     const inner = this.blocks.filter(b => b.inner); this.spots = []; const sr = rng(seed * 31 + 5);
     const cand = inner.map(b => zone === 0 ? [b.x0 + (b.x1 - b.x0) * (.35 + sr() * .3), b.z0 + (b.z1 - b.z0) * (.3 + sr() * .4)] : [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2]).filter(c => Math.hypot(c[0] - this.start.x, c[1] - this.start.z) > (zone === 3 ? 42 : 48) && this.free(c[0], c[1], 13, 13));
     if (this.beach) cand.push([sr.r(-70, -20), 36], [sr.r(40, 80), 38]);
-    const s = sr.pick(cand); this.spot = { x: s[0], z: s[1] }; this.take(s[0], s[1], 13, 13); if (zone === 0) this.take(s[0], s[1], 20, 9);
+    const s = sr.pick(cand); this.spot = { x: s[0], z: s[1] }; this.take(s[0], s[1], 13, 13); if (zone === 0) { this.take(s[0], s[1], 20, 9); this.take(s[0], s[1] - 9, 13, 12); }
     this.ground(); this.roads(); this.stationBuild(); this.spotBuild();
     for (const b of this.blocks) this.fill(b); if (this.beach) this.beachBuild();
     this.poles(); this.backdrop();
@@ -98,16 +98,21 @@ export class World extends Kit {
   }
   walk(x, z) { return 0; }
   /* ---------- อาคาร ---------- */
-  stilt() { // บ้านใต้ถุนสูง หน้า +z
-    const R = this.R, wc = R.pick(['#c89b72', '#a87a58', '#9fb2a0', '#8fa9b8', '#d1b48a']), F = 2.35, w = 8, d = 6.4;
-    for (const x of [-3.6, 0, 3.6]) for (const z of [-2.9, 0, 2.9]) { this.box('concrete', '#c9c4b8', x, F / 2, z, .24, F, .24); this.solid(x, z, .3, .3, F); }
-    this.box('wood', '#9a7452', 0, F, .6, w + .4, .16, d + 2.2, { s: 2.5 }); this.solid(0, .6, w, d + 1.6, 9, { y0: F, cam: 1 });
-    this.box('wood', wc, 0, F + 1.25, -.6, w, 2.45, d - 1, { s: 2.5 }); this.win(-2.3, F + 1.4, 2.15, 1.1, 1.1); this.win(2.5, F + 1.4, 2.15, 1.1, 1.1); this.box('wood', '#6d4630', 0, F + 1.1, 2.16, 1, 2, .07); this.win(4.03, F + 1.4, -.6, 1.2, 1, Math.PI / 2); this.win(-4.07, F + 1.4, -.6, 1.2, 1, Math.PI / 2);
-    for (let x = -4; x <= 4; x += .5) if (Math.abs(x - 2.5) > .6) this.box('wood', '#8a6344', x, F + .5, 4.2, .06, .9, .06); this.box('wood', '#8a6344', -1, F + .95, 4.2, 6, .07, .1);
-    for (let i = 0; i < 8; i++) this.box('wood', '#8a6344', 2.5, .2 + i * .29, 6.3 - i * .27, 1, .07, .3); this.solid(2.5, 5.4, 1, 2, 1.6);
-    const M = this.M; this.M = M.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, .3)); this.gable(w, d + 1.3, 2, F + 2.45, 'zinc', R.pick(['#fff', '#c98a74', '#9bb4c9', '#e0d8d0']), .7, ['wood', wc]); this.M = M;
-    for (const x of [-3.2, -2.1]) this.jar(x, 4.9); this.box('wood', '#a87c54', -1.6, .5, -.8, 2.2, .1, 1.6, { s: 2 }); this.solid(-1.6, -.8, 2.2, 1.6, .6); for (const a of [-2.5, -.7]) for (const b of [-1.4, -.2]) this.box('wood', '#8a6344', a, .24, b, .08, .48, .08);
-    if (R() < .7) this.lamp(1.5, F - .25, 2.2, '#ffc26a', 22, 3.2);
+  stilt(hero = false) { // บ้านไม้เก่าใต้ถุนสูง หน้า +z ไม้แผ่นซ้อนเกล็ด หน้าต่างบานไม้เปิดไฟเหลือง หลังคาจั่วสังกะสี
+    const R = this.R, wc = R.pick(['#77706b', '#676462', '#827a72', '#706c66']), dk = '#4c4743', F = 2.5, w = 9, d = 6.4, top = F + 2.5;
+    for (const x of [-4.2, -1.4, 1.4, 4.2]) for (const z of [-2.9, 0, 2.9]) { this.box('concrete', '#d6d0c4', x, F / 2, z, .26, F, .26); this.solid(x, z, .32, .32, F); }
+    this.box('wood', dk, 0, F, 0, w + .5, .18, d + .4, { s: 2.5 }); for (const x of [-3, 0, 3]) this.box('wood', dk, x, F - .16, 0, .14, .16, d); this.solid(0, 0, w, d, 9, { y0: F, cam: 1 });
+    this.box('wood', wc, 0, F + 1.25, 0, w, 2.5, d, { s: 2.5 });
+    for (let y = F + .2; y < top; y += .2) { const c = R.pick([wc, '#5f5b58', '#7d766f', '#6c6762']); for (const s of [1, -1]) { this.box('wood', c, 0, y, s * (d / 2 + .03), w + .08, .19, .05, { s: 2.5, rx: s * -.16 }); this.box('wood', c, s * (w / 2 + .03), y, 0, .05, .19, d + .08, { s: 2.5, rz: s * .16 }); } }
+    const win = (x, z, ry, lit) => this.at(x, z, ry, () => { this.box('wood', dk, 0, F + 1.45, .06, 1.24, 1.44, .1); this.box(lit ? 'glow' : 'glass', lit ? this.glow('#ffc050', hero ? 1.25 : .9) : '#1c2026', 0, F + 1.45, .09, 1.04, 1.24, .06); if (lit) { this.box('wood', '#c98a3a', -.3, F + 1.2, .13, .18, .7, .02); this.sph('glow', this.glow('#fff0c0', 3.4), .2, F + 1.9, .15, .05); } for (let i = -2; i < 3; i++) this.box('dark', '#2a2018', i * .2, F + 1.45, .14, .025, 1.24, .025); for (const s of [1, -1]) { this.box('wood', '#6a4c3a', s * .93, F + 1.45, .14, .6, 1.4, .05, { ry: s * -.25 }); for (const y of [-.35, .35]) this.box('wood', dk, s * .93, F + 1.45 + y, .18, .42, .5, .02, { ry: s * -.25 }); } });
+    const on = k => this.dark && (hero ? k < 2 : R() < .45); win(-2.3, d / 2 + .05, 0, on(0)); win(1.9, d / 2 + .05, 0, on(1)); win(w / 2 + .05, -.6, 1, on(2)); win(-w / 2 - .05, .8, 3, on(2)); win(-w / 2 - .05, -1.6, 3, on(2));
+    this.gable(w, d, 2.1, top, 'zinc', R.pick(['#8d8784', '#9a7a6c', '#7f8890']), .85, ['wood', wc]); for (const s of [1, -1]) { const a = Math.atan2(2.1, d / 2), L = Math.hypot(d / 2 + .85, 2.1 * (d / 2 + .85) / (d / 2)); for (const e of [1, -1]) this.box('wood', '#4a382c', e * (w / 2 + .87), top + 2.1 - Math.sin(a) * L / 2 - .05, s * Math.cos(a) * L / 2, .06, .22, L, { rx: s * a }); }
+    this.box('zinc', '#77736e', 0, top - .12, d / 2 + .75, w + .4, .05, 1.5, { rx: .24, s: 2 });
+    for (let i = 0; i < 9; i++) this.box('wood', dk, 3.1, .22 + i * .28, d / 2 + 2.5 - i * .27, 1.05, .07, .3); for (const x of [2.55, 3.65]) this.box('wood', dk, x, 1.25, d / 2 + 1.35, .07, .14, 3.5, { rx: .8 }); this.solid(3.1, d / 2 + 1.5, 1.1, 2.4, 1.7);
+    this.box('wood', dk, 3.1, F + 1, d / 2 + .07, 1, 2, .08);
+    for (const x of [-4.1, -3.0]) this.jar(x, d / 2 + .9); this.box('wood', '#8a6748', -2, .5, -.8, 2.2, .1, 1.6, { s: 2 }); this.solid(-2, -.8, 2.2, 1.6, .6); for (const a of [-2.9, -1.1]) for (const b of [-1.4, -.2]) this.box('wood', dk, a, .24, b, .08, .48, .08);
+    for (let i = 0; i < 7; i++) this.box('wood', R.pick(['#6a4c3a', '#7a5a44', '#4f3c30']), 2.2 + R() * 1.6, .25 + R() * .5, -2.3 + R() * .5, .1 + R() * .5, .5 + R() * .8, .1 + R() * .3, { ry: R() }); this.solid(2.9, -2.1, 2, .8, 1);
+    if (this.dark && (hero || R() < .6)) { this.box('glow', this.glow('#eafff0', 3), .2, F - .22, 1.6, 1.5, .06, .07); this.box('plaster', '#eee', .2, F - .16, 1.6, 1.6, .07, .12); this.lamp(.2, F - .5, 1.9, '#d8ffe6', hero ? 38 : 24, 3.8); }
   }
   jar(x, z) { this.add(new THREE.LatheGeometry([[.01, 0], [.3, 0], [.48, .35], [.5, .6], [.36, .95], [.38, 1.02], [.3, 1.02]].map(p => new THREE.Vector2(...p)), 16), 'paint', '#6b3a22', x, 0, z); this.solid(x, z, .8, .8, 1); }
   shop(w, d, fl, seed, tall) { // ตึกแถว หน้า +z, จุดกลาง
@@ -147,7 +152,7 @@ export class World extends Kit {
   spotBuild() {
     const R = this.R, g = this.game; this.seats = []; const seat = (x, z, pose, yaw) => this.seats.push({ x: this.spot.x + x, z: this.spot.z + z, pose, yaw: yaw ?? Math.atan2(-x, -z) });
     this.at(this.spot.x, this.spot.z, 0, () => {
-      if (g === 'none') return;
+      if (g === 'none') return; if (this.zone === 0) this.at(0, -9.6, 0, () => this.stilt(true));
       if (this.zone === 0 || this.zone === 2) this.plane('patch', '#fff', 0, .03, 0, 17, 17, 17);
       const roof = (w, d, h, c) => { for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) { this.cyl('wood', '#8a6344', x, h / 2, z, .07, .06, h, 7); this.solid(x, z, .2, .2, h); } this.box('cloth', c, 0, h + .18, d / 4, w + .8, .04, d / 2 + .5, { rx: .2 }); this.box('cloth', c, 0, h + .18, -d / 4, w + .8, .04, d / 2 + .5, { rx: -.2 }); this.solid(0, 0, w, d, h + 1, { y0: h, cam: 1 }); };
       const bulb = (x, z, y = 2.3) => { this.sph('glow', this.glow('#ffd890', this.dark ? 4 : 1.6), x, y, z, .07); this.cyl('dark', '#111', x, y + .3, z, .01, .01, .5, 4); this.lamp(x, y, z, '#ffc874', 34, 3.6, .8); };
@@ -252,9 +257,9 @@ export class World extends Kit {
   }
   makeRice() {
     const g = new THREE.BufferGeometry(), p = [], n = [], c = [], R = rng(4), a = new THREE.Color('#4f6a1e'), b = new THREE.Color('#a8c04a'), gold = new THREE.Color('#d8b84a');
-    for (let i = 0; i < 6; i++) { const t = R() * 6.28, dx = Math.cos(t), dz = Math.sin(t), ox = R.r(-.16, .16), oz = R.r(-.16, .16), H = R.r(.55, .85), w = .022, L = [[0, 0], [.07, H * .6], [.22, H]]; const P = L.map(([o, y], k) => [[ox + dx * o - dz * w * (1 - k * .45), y, oz + dz * o + dx * w * (1 - k * .45)], [ox + dx * o + dz * w * (1 - k * .45), y, oz + dz * o - dx * w * (1 - k * .45)]]); for (let k = 0; k < 2; k++) for (const [u, v] of [[k, 0], [k, 1], [k + 1, 0], [k + 1, 0], [k, 1], [k + 1, 1]]) { p.push(...P[u][v]); n.push(dx * .25, 1, dz * .25); const q = u === 0 ? a : u === 1 ? b : (i % 2 ? gold : b); c.push(q.r, q.g, q.b); } }
+    for (let i = 0; i < (this.q ? 5 : 3); i++) { const t = R() * 6.28, dx = Math.cos(t), dz = Math.sin(t), ox = R.r(-.16, .16), oz = R.r(-.16, .16), H = R.r(.55, .85), w = this.q ? .026 : .044, L = [[0, 0], [.07, H * .6], [.22, H]]; const P = L.map(([o, y], k) => [[ox + dx * o - dz * w * (1 - k * .45), y, oz + dz * o + dx * w * (1 - k * .45)], [ox + dx * o + dz * w * (1 - k * .45), y, oz + dz * o - dx * w * (1 - k * .45)]]); for (let k = 0; k < 2; k++) for (const [u, v] of [[k, 0], [k, 1], [k + 1, 0], [k + 1, 0], [k, 1], [k + 1, 1]]) { p.push(...P[u][v]); n.push(dx * .25, 1, dz * .25); const q = u === 0 ? a : u === 1 ? b : (i % 2 ? gold : b); c.push(q.r, q.g, q.b); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-    const mat = windy(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .75 }), .11), m4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), U = new THREE.Vector3(0, 1, 0), st = this.q ? .62 : .95;
+    const mat = windy(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .75 }), .11), m4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), U = new THREE.Vector3(0, 1, 0), st = this.q ? .72 : 1.12;
     for (const [x, z, w, d, s] of this.rice) { const P = []; for (let i = -w / 2; i < w / 2; i += st) for (let j = -d / 2; j < d / 2; j += st) P.push([x + i + R.r(-.15, .15), z + j + R.r(-.15, .15)]); const I = new THREE.InstancedMesh(g, mat, P.length); P.forEach((a, i) => { const k = s * R.r(.95, 1.5) * (this.q ? 1 : 1.35); I.setMatrixAt(i, m4.compose(new THREE.Vector3(a[0], 0, a[1]), Q.setFromAxisAngle(U, R() * 6.28), new THREE.Vector3(k * 1.2, k, k * 1.2))); }); I.receiveShadow = true; I.computeBoundingSphere(); this.G.add(I); }
   }
   makeGlow() {
