@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>ไถกรุงเทพ</title>
+<meta name="claude:search" content="ไถกรุงเทพ เกมสเก็ตบอร์ด 3 มิติในกรุงเทพฯ ย่อส่วน ผู้เล่นไถบอร์ดเก็บเหรียญสิบและถ่ายรูปเช็กอินที่สยาม วัดพระแก้ว เสาชิงช้า เยาวราช และวัดอรุณ เปลี่ยนเป็นกลางวัน เย็น กลางคืนได้ A 3D Bangkok skateboarding and sightseeing game with temples, tuk-tuks, a skytrain and neon streets.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#1565c8;color:#fff;color-scheme:dark;font:400 16px/1.45 Mitr,"Noto Sans Thai",Thonburi,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:600 17px/1 Mitr,"Noto Sans Thai",Thonburi,sans-serif;border:0;border-radius:14px;min-height:46px;padding:0 20px;cursor:pointer;color:#fff;background:#12307fd9;touch-action:manipulation}
+button:focus-visible{outline:3px solid #ffd35c;outline-offset:3px}
+.main{background:#e8352b;box-shadow:0 5px 0 #98150f;font-size:22px;min-height:60px;padding:0 38px}.main:active{transform:translateY(4px);box-shadow:0 1px 0 #98150f}
+#load{position:fixed;inset:0;z-index:9;background:#1565c8;display:grid;place-content:center;gap:14px;text-align:center;transition:opacity .6s}.ready #load{opacity:0;pointer-events:none}
+#load b{font-size:44px;line-height:1.2}#load div{width:240px;height:8px;border-radius:8px;background:#0c3c86;overflow:hidden;margin:auto}#bar{display:block;height:100%;width:3%;background:#ffd35c;transition:width .3s}#load p{margin:0}
+#title{position:fixed;z-index:3;left:max(24px,env(safe-area-inset-left));right:24px;top:calc(env(safe-area-inset-top) + 5vh);pointer-events:none}
+h1{margin:0;font-size:clamp(50px,13vw,104px);line-height:1.15;font-weight:600;text-shadow:0 4px 0 #0e2f86,0 10px 26px #06245a80}
+#title span{display:inline-block}#title p{margin:0;font-size:clamp(17px,2.4vw,22px);max-width:22em;text-shadow:0 1px 8px #062a66,0 0 2px #062a66}
+#start{position:fixed;z-index:3;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 30px);text-align:center}#start p{margin:16px 16px 0;font-size:15px;text-shadow:0 1px 6px #000,0 0 2px #000}
+.play #title,.play #start,#hud{display:none}.play #hud{display:block}
+#top{position:fixed;z-index:3;top:calc(env(safe-area-inset-top) + 12px);left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#goalb{display:flex;align-items:center;gap:12px;background:#12307fd9;border-radius:16px;padding:9px 16px 9px 11px}#goalb svg{width:34px;height:34px;flex:none}#goal{font-weight:600;line-height:1.25}#dist,#tm{font-size:14px;font-variant-numeric:tabular-nums}
+#dots{display:flex;gap:5px;margin-top:4px}#dots i{width:18px;height:6px;border-radius:4px;background:#ffffff4d}#dots .ok{background:#ffd35c}#dots .now{background:#ff6a4d}
+#right{display:grid;gap:8px;justify-items:end;flex:none}#right button{pointer-events:auto;min-height:44px;padding:0 14px;font-size:15px}
+#money{font:600 24px/1 Mitr,sans-serif;background:#ffd35c;color:#3c2400;border-radius:14px;padding:10px 14px;font-variant-numeric:tabular-nums}
+#stick{position:fixed;z-index:2;left:max(26px,env(safe-area-inset-left));bottom:calc(env(safe-area-inset-bottom) + 34px);width:112px;height:112px;border-radius:50%;border:3px solid #ffffffa6;background:#12307f40;display:grid;place-items:center;pointer-events:none}#knob{width:50px;height:50px;border-radius:50%;background:#fff;opacity:.9}
+#jump{position:fixed;z-index:3;right:max(24px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 42px);width:96px;height:96px;border-radius:50%;padding:0;background:#e8352be6;border:4px solid #fff;font-size:20px;touch-action:none}
+#keys{display:none;position:fixed;z-index:2;left:20px;bottom:18px;margin:0;font-size:15px;text-shadow:0 1px 5px #000,0 0 2px #000}
+@media(hover:hover) and (pointer:fine){#stick,#jump{display:none}#keys{display:block}}
+#card{position:fixed;z-index:4;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);width:min(360px,calc(100vw - 32px));margin-left:calc(min(360px,100vw - 32px)/-2);background:#fff;color:#14234f;border-radius:10px;padding:10px;display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;transform:translateY(220%) rotate(4deg);transition:transform .45s cubic-bezier(.2,1.3,.4,1);pointer-events:none;box-shadow:0 10px 30px #0006}#card.on{transform:rotate(-2deg)}#card canvas{width:96px;height:120px;display:block;border-radius:4px}#pn{font-weight:600;font-size:24px;line-height:1.2}#card small{font-size:15px;line-height:1.35;display:block}#card em{font-style:normal;font-weight:600;color:#c2251c}
+#flash{position:fixed;inset:0;z-index:5;background:#fff;opacity:0;pointer-events:none}
+#end{position:fixed;inset:0;z-index:6;display:grid;align-content:center;justify-items:center;gap:16px;padding:20px 16px;background:#0d2c78e0;overflow:auto;text-align:center}#end h2{margin:0;font-size:38px;line-height:1.2}#end p{margin:0}
+#album{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:860px}#album figure{margin:0;background:#fff;color:#14234f;padding:7px 7px 5px;border-radius:5px;width:clamp(96px,27vw,148px);font-weight:600}#album figure:nth-child(odd){transform:rotate(-2.5deg)}#album figure:nth-child(even){transform:rotate(2deg)}#album canvas{width:100%;display:block;border-radius:3px;background:#1565c8}
+#end div:last-child{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
+@media(min-width:700px){#title p{max-width:17em}#start{text-align:left;left:max(28px,env(safe-area-inset-left))}#start p{margin-left:0}}
+@media(max-height:480px){h1{font-size:54px}#start{text-align:left;left:24px;bottom:18px}#start p{margin-left:0}}
+@media(prefers-reduced-motion:reduce){#card,#load{transition:none}}
+</style></head><body>
+<canvas id="c" aria-label="ฉากเกมกรุงเทพสามมิติ"></canvas>
+<div id="load"><b>ไถกรุงเทพ</b><div><i id="bar"></i></div><p id="lt">กำลังโหลดเมือง</p></div>
+<header id="title"><h1>ไถกรุงเทพ</h1><p>ไถบอร์ดจากสยามถึงเจ้าพระยา <span>เก็บเหรียญสิบ</span> <span>แล้วถ่ายรูปเช็กอิน</span><span>ให้ครบ 5 ที่</span></p></header>
+<div id="start"><button id="go" class="main">ออกไปไถ</button><p>ผังเมืองย่อส่วนเพื่อการเล่น ไม่ใช่แผนที่จริง</p></div>
+<div id="hud"><div id="top"><div id="goalb"><svg id="arrow" viewBox="0 0 34 34"><path d="M17 3 28 29 17 23 6 29Z" fill="#ffd35c"/></svg><div><div id="goal"></div><span id="dist"></span> <span id="tm"></span><div id="dots"></div></div></div><div id="right"><div id="money">฿0</div><button id="mode" aria-label="เปลี่ยนช่วงเวลา">กลางวัน</button><button id="snd">ปิดเสียง</button></div></div>
+<div id="stick"><div id="knob"></div></div><button id="jump">โดด</button><p id="keys">W A S D ไถ &nbsp; Space โดด &nbsp; ลากเมาส์หมุนกล้อง</p></div>
+<div id="card"><div id="pic"></div><div><div id="pn"></div><small id="ps"></small><em>+฿50</em></div></div><div id="flash"></div>
+<div id="end" hidden><h2>เที่ยวครบ 5 ที่แล้ว</h2><p id="res"></p><div id="album"></div><div><button id="again" class="main">ไถอีกรอบ</button><button id="free">เล่นต่ออิสระ</button></div></div>
+<script type="module" src="js/main.js"></script>
+</body></html>
