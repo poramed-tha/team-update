@@ -8,9 +8,9 @@ const PF = {
   'ชาวบ้าน': { g: 'm', p: 1.2, r: 1.12, f0: 160, ro: 0, vb: 3 }, 'วิญญาณ': { g: 'f', p: 1.55, r: .72, f0: 360, ro: .1, vb: 20 }, 'ความทรงจำ': { g: 'f', p: 1.15, r: .8, f0: 260, ro: 0, vb: 5 }, 'เด็ก': { g: 'f', p: 1.95, r: 1.06, f0: 430, ro: 0, vb: 4 }, 'ยาย': { g: 'f', p: .7, r: .84, f0: 210, ro: .3, vb: 14 }
 };
 const AL = { 'แม่นาก': 'nak', 'แม่นากพระโขนง': 'nak', 'กระสือ': 'krasue', 'ยายคำ': 'pop', 'ผีปอบ': 'pop', 'ปอบ': 'ปอบเจ้าถิ่น', 'เปรต': 'pret', 'ยายแก้ว': 'ยาย', 'ยาย': 'ยาย' };
-const prof = w => PF[w] || PF[AL[w]] || (/หนู|เด็ก|ไอ้จุก|แดง/.test(w) ? PF['เด็ก'] : /ยาย|ป้า/.test(w) ? PF['ยาย'] : w ? PF['ชาวบ้าน'] : PF.narr);
+export const pid = w => PF[w] ? w : AL[w] || (/หนู|เด็ก|ไอ้จุก|แดง/.test(w) ? 'เด็ก' : /ยาย|ป้า/.test(w) ? 'ยาย' : w ? 'ชาวบ้าน' : 'narr'), prof = w => PF[pid(w)];
 // บทพากย์ระหว่างสู้: s = ตอนใช้สกิล 1-4
-const BK = {
+export const BK = {
   nak: { start: ['ใครแตะลูกข้า มันต้องตาย', 'คืนนี้ข้าจะไม่รอใครอีก'], s: ['มานี่!', 'มองหน้าแม่สิ', 'เงาไหนคือข้า', 'หลับเถิดลูก แม่อยู่นี่'], ult: ['ไกลแค่ไหน มือข้าก็ถึง!'], low: ['พี่มาก...ช่วยนากด้วย'], ko: ['ลูกแม่...'], hit: ['เจ็บนัก!', 'เอ็งกล้าดียังไง'], tn: ['เอ็งหนีเงาแม่ไม่พ้นหรอก'] },
   krasue: { start: ['หิวจริง ยายหิวเหลือเกิน', 'ขอยายชิมสักคำเถอะหลาน'], s: ['หัวยายไปหาเอ็งแล้ว!', 'ร้อนไหมจ๊ะ', 'ไส้ยายยาวนะ', 'มองไฟยายสิ'], ult: ['หิว! หิว! หิว!'], low: ['ร่างยาย...อยู่ไหน'], ko: ['มืด...มืดไปหมดแล้ว'], hit: ['ไอ้หลานเวร!', 'โอ๊ย คอยาย'], tn: ['หนังเหี่ยว แต่ฟันยังคมนะ'] },
   tani: { start: ['เข้าดงข้าแล้ว อย่าหวังได้กลับ', 'ก้มกราบรากไม้เสียก่อน'], s: ['เถาวัลย์ จงรัดมัน!', 'รากเอ๋ย ตื่นขึ้นมา', 'ใบตองบังข้าไว้', 'หอมไหมเล่า'], ult: ['ป่าทั้งป่า จะฝังเจ้าไว้ที่นี่!'], low: ['ยางข้าไหล...แต่ข้ายังไม่ล้ม'], ko: ['หน่อใหม่...จะงอกอีก'], hit: ['บังอาจ!', 'เจ้าทำข้าช้ำ'], tn: ['มือหนักแค่นี้ ตัดกล้วยยังไม่ขาด'] },
@@ -24,7 +24,17 @@ export const thaiVoice = () => { scan(); return !!syn && ok !== false; };
 // iOS ให้พูดได้ต่อเมื่อเริ่มจากการแตะของผู้เล่น
 export function unlockVoice() { if (unl) return; unl = 1; try { scan(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'th-TH'; syn?.speak(u); } catch { } }
 const male = v => /niwat|pattara|(^|[^e])male|ชาย/i.test(v.name), pick = g => { const a = vs.filter(v => male(v) === (g === 'm')), b = a.length ? a : vs; return [b.find(v => /natural|online|enhanced|premium|google/i.test(v.name)) || b[0], a.length > 0]; };
-export function hush() { busy = 0; cur = null; mumT.forEach(s => { try { s.stop(); } catch { } }); mumT = []; try { syn?.cancel(); } catch { } duck(0); }
+export function hush() { busy = 0; cur = null; mumT.forEach(s => { try { s.stop(); } catch { } }); mumT = []; clipN++; try { clipS?.stop(); } catch { } clipS = null; try { syn?.cancel(); } catch { } duck(0); }
+// ---- เสียงที่อัดไว้: voice/<รหัส>.mp3 ตามรายการใน window.VOX ----
+export const vkey = (w, s) => { let a = 2166136261, b = 5381; for (const c of pid(w) + '|' + clean(s)) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 16777619) >>> 0; b = (Math.imul(b, 33) + n) >>> 0; } return a.toString(36) + b.toString(36); };
+const HAS = new Set(window.VOX || []), BUF = new Map(); let clipS = null, clipN = 0, rev;
+const clip = h => { let p = BUF.get(h); if (!p) { p = fetch('voice/' + h + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => ctx().decodeAudioData(b, y, n))); BUF.set(h, p); p.catch(() => BUF.delete(h)); if (BUF.size > 90) BUF.delete(BUF.keys().next().value); } return p; };
+export const recorded = () => HAS.size > 0;
+// โหลดเสียงของคู่ต่อสู้ไว้ก่อน จะได้ไม่หน่วงตอนสู้
+export const preload = fs => { if (HAS.size && VC.on && ctx()) for (const f of fs) for (const a of Object.values(BK[f.id] || {})) for (const s of a) { const h = vkey(PF[f.name] ? f.name : f.id, s); if (HAS.has(h)) clip(h).catch(() => { }); } };
+// เสียงก้องบาง ๆ ของผี (ผู้บรรยายและชาวบ้านไม่ใส่)
+const WET = { narr: .05, 'ชาวบ้าน': .06, krahang: .1, tani: .2, nak: .22, krasue: .18, pop: .16, pret: .32, 'วิญญาณ': .42, 'ความทรงจำ': .36, 'วิญญาณอาฆาต': .34, 'ราชินีกระสือ': .3, 'ปอบเจ้าถิ่น': .28, 'เปรตเจ้ากรรม': .36 };
+function playClip(b, w, end) { const C = ctx(), s = C.createBufferSource(), g = C.createGain(), q = C.createGain(); if (!rev) { rev = C.createConvolver(); const n = C.sampleRate * 1.7 | 0, B = C.createBuffer(2, n, C.sampleRate); for (let c = 0; c < 2; c++) { const d = B.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { lp += ((Math.random() * 2 - 1) - lp) * .35; d[i] = lp * (1 - i / n) ** 3.2; } } rev.buffer = B; rev.connect(C.master); } s.buffer = b; g.gain.value = 1.15; q.gain.value = WET[pid(w)] ?? .12; s.connect(g).connect(C.master); g.connect(q).connect(rev); s.onended = () => { if (clipS === s) { clipS = null; end(); } }; s.start(); clipS = s; }
 // ---- เสียงร้องสังเคราะห์ด้วยฟอร์แมนต์ ----
 const FM = { a: [800, 1250, 2600], e: [480, 1950, 2600], i: [300, 2250, 3000], o: [480, 850, 2500], u: [330, 760, 2400], m: [250, 1100, 2200] };
 let curve; function vow(t, f0, f1, d, v, k, P, a = .02) {
@@ -44,13 +54,14 @@ const last = {}; export function vox(w, k) {
 }
 // ไม่มีเสียงไทยในเครื่อง: ออกเสียงตามสระของบทแทน
 function mumble(w, s, v = .42) { const C = ctx(); if (!C) return 0; const P = prof(w), q = []; for (const c of s) { const k = /[าะัำ]/.test(c) ? 'a' : /[เแ]/.test(c) ? 'e' : /[ิีึื]/.test(c) ? 'i' : /[โอ]/.test(c) ? 'o' : /[ุู]/.test(c) ? 'u' : /\s/.test(c) ? ' ' : 0; if (k) q.push(k); } let t = C.currentTime + .05; const T0 = t; q.slice(0, 70).forEach((k, i) => { if (k === ' ') { t += .13; return; } const d = .125 / P.r, n = Math.sin(i * 2.3) * .16; const o = vow(t, P.f0 * (1 + n), P.f0 * (.95 + n), d, v, k, P, .012); if (o) mumT.push(o); t += d * .95; }); return t - T0; }
-const clean = s => s.replace(/<[^>]*>/g, '').replace(/[“”"]/g, '').replace(/วี้ด+\S*/g, '').replace(/ฮ่า+\S*/g, '').replace(/\.{2,}/g, ' , ').replace(/\s*,\s*$/, '').replace(/\s+/g, ' ').trim();
+export const clean = s => s.replace(/<[^>]*>/g, '').replace(/[“”"]/g, '').replace(/วี้ด+\S*/g, '').replace(/ฮ่า+\S*/g, '').replace(/\.{2,}/g, ' , ').replace(/\s*,\s*$/, '').replace(/\s+/g, ' ').trim();
 const EM = { angry: [.94, 1.12], sad: [.95, .86], smile: [1.1, .98], shock: [1.2, 1.15] };
 // pr: 0 สวนสนาม 1 สกิล 2 สำคัญ 3 บทสนทนา (ตัดเสียงก่อนหน้า)
 export function speak(w, s, o = {}) {
   if (!VC.on || !ctx()) return 0; const pr = o.pr ?? 3, now = performance.now(); if (busy > now && cur !== null && pr <= cur && pr < 3) return 0; const P = prof(w), E = EM[o.f] || [1, 1];
   if (/วี้ด/.test(s)) sfx('whistle'); if (/ฮ่า/.test(s)) vox(w, 'laugh'); const t = clean(s); if (pr === 3 || busy > now) hush(); cur = pr; if (!t || !/[ก-ฮ]/.test(t)) return 1; busy = now + 500 + t.length * 85 / P.r; duck(1);
   const done = () => { if (cur === pr) { cur = null; busy = 0; duck(0); } };
+  const h = vkey(w, s); if (HAS.has(h) && !o.raw) { const id = ++clipN, t0 = now; busy = now + 20000; clip(h).then(b => { if (id !== clipN || !VC.on) return; if (pr < 3 && performance.now() - t0 > 450) return done(); playClip(b, w, done); }).catch(() => { if (id === clipN) { cur = null; busy = 0; speak(w, s, { ...o, raw: 1 }); } }); return 1; }
   if (!thaiVoice()) { const d = mumble(w, t); setTimeout(done, d * 1000 + 60); return 1; }
   const [v, same] = pick(P.g), parts = []; let b = ''; for (const x of t.split(/(?<=[ ,!?])/)) { if ((b + x).length > 95 && b) { parts.push(b); b = ''; } b += x; } if (b.trim()) parts.push(b); let heard = 0;
   parts.forEach((x, i) => { const u = new SpeechSynthesisUtterance(x.trim()); u.lang = 'th-TH'; if (v) u.voice = v; u.pitch = Math.max(0, Math.min(2, P.p * E[0] * (same || P.g === 'f' ? 1 : .62))); u.rate = Math.max(.5, Math.min(1.6, P.r * E[1] * (pr < 3 ? 1.12 : 1))); u.volume = w ? 1 : .92; u.onstart = () => heard = 1; if (i === parts.length - 1) u.onend = done; u.onerror = e => { if (!heard && !/interrupt|cancel/.test(e.error || '')) { ok = false; mumble(w, t); } done(); }; try { syn.speak(u); } catch { done(); } (speak.keep ||= []).push(u); if (speak.keep.length > 12) speak.keep.shift(); }); return 1;

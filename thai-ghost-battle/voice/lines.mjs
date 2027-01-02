@@ -1,0 +1,15 @@
+// รวบรวมทุกบทพูดในเกม คืน [{ h, w, f, t }] (h = ชื่อไฟล์เสียง)
+import { build } from 'esbuild'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { pathToFileURL } from 'url';
+const SRC = new URL('../src/', import.meta.url).pathname;
+export async function lines() {
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tgb-')), 'l.mjs');
+  await build({ stdin: { contents: "export * from './data.js'; export { CH } from './chapters.js'; export { BK, pid, vkey, clean } from './voice.js';", resolveDir: SRC }, bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
+  globalThis.window ??= globalThis; const m = await import(pathToFileURL(out)), L = new Map();
+  const add = (who, t, f) => { const w = m.pid(who), c = m.clean(t); if (!/[ก-ฮ]/.test(c)) return; const h = m.vkey(who, t); if (!L.has(h)) L.set(h, { h, w, f, t: c }); };
+  const ids = Object.keys(m.BK); for (const a of ids) { for (const b of ids) for (const l of m.challenge(a, b) || []) add(l.w, l.t, l.f); add(a, m.WIN[a], 'win'); const B = m.BK[a]; B.start.forEach(t => add(a, t, 'angry')); for (const [k, f] of [['s', 'call'], ['ult', 'call'], ['tn', 'smile'], ['hit', 'hit'], ['low', 'low'], ['ko', 'ko']]) B[k].forEach(t => add(a, t, f)); const S = m.STORY[a]; [...S.intro, ...S.ch, ...S.end].forEach(t => add('', t)); }
+  m.CH.forEach(c => c.lv.forEach(l => { l.intro.forEach(t => add('', t)); add('', l.out); if (l.boss) { const B = m.BK[l.boss.id], n = l.boss.name; l.talk.forEach(([s, f, t]) => add(s === 'a' ? c.id : n, t, f)); B.start.forEach(t => add(n, t, 'angry')); for (const [k, f] of [['s', 'call'], ['ult', 'call'], ['tn', 'smile'], ['hit', 'hit'], ['low', 'low'], ['ko', 'ko']]) B[k].forEach(t => add(n, t, f)); } for (const fn of Object.values(l)) if (typeof fn === 'function') for (const x of fn.toString().matchAll(/\.win\((["'])(.+?)\1\)/g)) add(c.id, JSON.parse('"' + x[2].replace(/"/g, '\\"') + '"'), 'win'); }));
+  const src = fs.readFileSync(SRC + 'chapters.js', 'utf8'), W = '(แม่นาก|กระสือ|ยายคำ|ยายแก้ว|ผู้ใหญ่บ้าน|เปรต|ปอบ|วิญญาณ|ชาวบ้าน|ความทรงจำ|เด็ก)'; for (const x of src.matchAll(new RegExp(`'${W}', '([^']+)'(?! \\+)`, 'g'))) add(x[1], x[2]); for (const x of src.matchAll(new RegExp(`'${W}', (\\[[^\\]]+\\])\\[a\\.n\\]`, 'g'))) for (const y of x[2].matchAll(/'([^']+)'/g)) add(x[1], y[1]);
+  const arr = (re, who) => { const x = src.match(re); if (!x) throw Error('ไม่พบบท ' + re); for (const y of x[1].matchAll(/'([^']+)'/g)) add(who, y[1]); }; arr(/T2 = \[([^\]]+)\]/, 'ความทรงจำ'); arr(/const C = \[([^\]]+)\]/, 'ยายคำ');
+  for (const x of src.matchAll(/\['(“[^']+ข้าคืออะไร)'/g)) add('วิญญาณ', x[1]); for (const n of [1, 2, 3, 4]) add('กระสือ', `เหลืออีก ${n} ใบ`); for (const k of ['ข้าว', 'น้ำ', 'พวงมาลัย', 'ธูป', 'เทียน']) add('เปรต', `ได้${k}แล้ว`); for (const x of src.matchAll(/hunt\(a, (\[\[.+?\]\])/g)) for (const y of x[1].matchAll(/, '([^']+)'\]/g)) add('ชาวบ้าน', `ไอ้ปอบ! อย่ามายุ่งกับ${y[1]}ของข้า`);
+  return [...L.values()];
+}

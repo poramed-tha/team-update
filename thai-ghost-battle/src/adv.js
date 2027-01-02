@@ -17,7 +17,7 @@ export class Adv {
   say(who, text, t) { if (who) speak(who, text); this.ui.sub = { who, text, t: t || 2.2 + text.length * .055 }; }
   goal(text, tot = 0) { this.ui.goal = text; this.n = 0; this.tot = tot; }
   inc() { this.n++; sfx('heal'); return this.n >= this.tot; }
-  win(msg) { if (this.done) return; this.done = 1; this.dt = 0; this.ok = true; this.G.mode = 'idle'; sfx('win'); if (!this.fly) { this.G.set(this.f, 'win'); } this.f.g.faceN = 'smile'; if (msg) this.say('', msg); }
+  win(msg) { if (this.done) return; this.done = 1; this.dt = 0; this.ok = true; this.G.mode = 'idle'; sfx('win'); if (!this.fly) { this.G.set(this.f, 'win'); } this.f.g.faceN = 'smile'; if (msg) { this.say('', msg); speak(this.f.id, msg); } }
   fail(why) { if (this.done) return; this.done = 1; this.dt = 0; this.ok = false; this.why = why; this.G.mode = 'idle'; sfx('ko'); }
   // ---- สิ่งของ / จุดโต้ตอบ: m = touch (เก็บเอง) | act (ปุ่มโจมตี) | arm (ใช้มือยาว) ----
   item(k, x, y, m, on, o = {}) { const g = prop(k); if (o.s) g.scale.setScalar(o.s); const it = { k, x, y, m, on, r: .75, o: this.add(g, x, y, o.z || 0), bob: m !== 'act', vis: 1, ph: R(6), ...o }; if (it.glow) { const s = this.G.fx.spirit(it.glow, .01), q = s.children[0]; q.geometry.dispose(); q.geometry = new T.PlaneGeometry(1.3, 1.3); g.add(q); } this.its.push(it); return it; }

@@ -1,5 +1,5 @@
 // กติกาการต่อสู้ ตัวละคร AI กล้อง
-import * as T from 'three'; import { Ghost } from './models.js'; import { KIT, BASIC, JUMPATK } from './moves.js'; import { V, R } from './fx.js'; import { wind } from './cloth.js'; import { sfx } from './audio.js'; import { U } from './body.js'; import { bark } from './voice.js';
+import * as T from 'three'; import { Ghost } from './models.js'; import { KIT, BASIC, JUMPATK } from './moves.js'; import { V, R } from './fx.js'; import { wind } from './cloth.js'; import { sfx } from './audio.js'; import { U } from './body.js'; import { bark, preload } from './voice.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, EDGE = 5.7;
 const cache = {}; export const ghost = (id, k = 0) => cache[id + k] ||= (() => { const g = new Ghost(id); g.spec.scaleY = id === 'pret' ? 1.45 : id === 'pop' ? .9 : 1; return g; })();
 export const hasGhost = (id, k = 0) => !!cache[id + k];
@@ -9,7 +9,7 @@ export class Game {
   setup(a, b, o = {}) { this.adv?.dispose(); this.adv = null; this.clearF(); this.o = { ai: [0, 1], diff: 1, rounds: 2, time: 75, ...o }; this.F = b ? [mkF(a, 0, 0), mkF(b, 1, a === b ? 1 : 0)] : [mkF(a, 0, 0)]; if (b) { this.F[0].op = this.F[1]; this.F[1].op = this.F[0]; if (this.o.boss) Object.assign(this.F[1], this.o.boss, { mhp: this.F[1].mhp * this.o.boss.hpx, atk: this.F[1].atk * this.o.boss.atkx }); } for (const f of this.F) { this.scene.add(f.g.obj); f.g.rig.u.fade.value = 1; } this.round = 0; this.stats = {}; this.place(); }
   clearF() { for (const s of this.sh) this.scene.remove(s.o); for (const f of this.F) { f.g.detach(false); this.scene.remove(f.g.obj); } this.F = []; this.fx.clear(); this.q = []; this.sh = []; this.zn = []; }
   place(x = 1.75) { for (const s of this.sh) this.scene.remove(s.o); this.fx.clear(); this.q = []; this.sh = []; this.zn = []; this.cine = null; for (const f of this.F) { Object.assign(f, { x: f.side ? x : -x, y: 0, vx: 0, vy: 0, face: f.side ? -1 : 1, hp: f.mhp, shown: f.mhp, en: this.round > 1 ? f.en || 0 : 0, st: 'idle', t: 0, mv: null, mvT: 0, cds: f.skills.map(() => 0), stun: 0, slow: 0, slowT: 0, bind: 0, silence: 0, inv: 0, buff: 0, reveal: 0, burn: 0, vine: 0, veil: 0, sh: 0, combo: 0, cmb: 0, cmbT: 0, buf: null, low: 0, headFn: null, stI: 0, run: 0, ai: { t: .5, a: 'w' }, guard: 0, slamY: 0, gs: 1, lowS: 0 }); f.g.detach(false); f.g.heartOn = 0; f.g.anim.play('idle'); f.g.faceN = 'normal'; f.g.place(f.x, 0, f.face, 0); f.g.settle(); f.g.rig.root.scale.setScalar(f.g.spec.scale || 1); } }
-  startRound() { this.round++; this.place(); this.clock = this.o.time; this.mode = 'ready'; this.mt = 0; this.ts = 1; }
+  startRound() { preload(this.F); this.round++; this.place(); this.clock = this.o.time; this.mode = 'ready'; this.mt = 0; this.ts = 1; }
   later(t, fn) { this.q.push([this.t + t, fn]); }
   shake(v) { this.shk = Math.max(this.shk, v); }
   bark(f, k, i) { const s = bark(f, k, i); if (s) this.fx.text(V(f.x, 2.15 * f.g.spec.scaleY * (f.big || 1) + (f.y || 0), 0), s, 'voc'); }
