@@ -39,3 +39,6 @@ ol.zones{list-style:none;padding:0;margin:12px 0}ol.zones li{padding:8px 0 8px 2
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #hud::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(8,5,12,.38) 100%)}#hud::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(190,16,24,.55) 100%);opacity:var(--w,0);transition:opacity .15s}
 .chat #obj,.chat #radio,.chat #tb,.chat #joy,.chat #mapBox,.chat #mark,.chat #stam,.chat #gauge,.chat #bubbles{display:none!important}
+#radio{text-wrap:balance}
+@media(max-height:480px) and (min-width:621px){.title{font-size:36px}#screen.left .lead{font-size:14px;margin:3px 0 6px;white-space:nowrap}.pick{margin:5px 0}dl.stat{grid-template-columns:auto 1fr auto auto 1fr auto;gap:3px 10px;font-size:13px;margin:5px 0 8px}#screen .row{position:sticky;bottom:0;padding:4px 0 2px}}
+@media(max-height:480px) and (min-width:621px){#screen.left .lead{font-size:13px}#screen.left .row button{padding-left:13px;padding-right:13px;font-size:14px}#screen.left .row{gap:7px}}
