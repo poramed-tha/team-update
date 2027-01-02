@@ -28,11 +28,11 @@ export class Bike {
     k.box('paint', '#f2f2ee', 0, .62, -.9, .17, .15, .01, { rx: .25 });
     if (pol) {
       k.box('paint', c, 0, 1.0, -.74, .34, .26, .3); k.box('paint', c2, 0, .98, -.74, .345, .07, .305); if (big) for (const x of [.25, -.25]) { k.box('paint', c, x, .62, -.62, .17, .3, .42); k.box('paint', c2, x, .62, -.62, .175, .07, .425); }
-      k.cyl('chrome', '#aaa', .13, 1.25, -.84, .012, .012, .35, 6); k.cyl('chrome', '#aaa', -.13, 1.25, -.84, .012, .012, .35, 6);
+      k.cyl('chrome', '#888', .11, 1.17, -.84, .009, .009, .12, 6); k.cyl('chrome', '#888', -.11, 1.17, -.84, .009, .009, .12, 6); for (const x of [.11, -.11]) k.cyl('paint', '#1b1c20', x, 1.235, -.84, .036, .036, .02, 12);
     }
     this.body = k.build(); this.tilt.add(this.body);
     this.wf = wheel(.3, big ? .11 : .075, big); this.wr = wheel(.3, big ? .13 : .08, big); this.wf.position.set(0, .3, .66); this.wr.position.set(0, .3, -.6); this.tilt.add(this.wf, this.wr); this.tilt.scale.setScalar(s);
-    if (pol) { const mk = (c, x) => { const m = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, 1.45, -.84); this.tilt.add(m); return m; }; this.red = mk(0xff2030, .13); this.blue = mk(0x2050ff, -.13); }
+    if (pol) { const mk = (c, x) => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.03, .035, 5, 12), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, 1.275, -.84); this.tilt.add(m); return m; }; this.red = mk(0xff2030, .11); this.blue = mk(0x2050ff, -.11); }
     this.pos = this.root.position; this.yaw = 0; this.speed = 0; this.lean = 0; this.wheelie = 0; this.scale = s; this.siren = false; this.t = 0;
   }
   seat(h) { h.root.removeFromParent(); this.tilt.add(h.root); h.root.position.set(0, (.83 - .95 * h.scale * .98) / 1, -.24); h.root.rotation.set(0, 0, 0); h.yaw = 0; h.pose = 'ride'; h.seated = this; if (h.helmet) { h.helmet.visible = true; h.cap.visible = false; } }

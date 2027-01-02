@@ -1,5 +1,6 @@
 // ตัวละครมนุษย์: โหลด GLB, ท่าทางคำนวณจากมุมข้อต่อ, สีหน้า, ตรึงเท้ากับพื้น
 import * as THREE from 'three';
+import { SEG, DIM, clip, sample } from './moc';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
@@ -10,11 +11,6 @@ const FACES: Record<Face, Record<string, number>> = {
   normal: {}, serious: { angry: .3, squint: .25 }, command: { angry: .45, jaw: .42 }, angry: { angry: .75, squint: .4 }, smile: { smile: .85, squint: .1 }, shock: { wide: .9, jaw: .34 }, think: { squint: .35, angry: .15 }, hurt: { angry: .5, squint: .9, jaw: .16 },
 };
 // มุมข้อต่อตามรอบก้าว (องศา) เริ่มที่ส้นเท้าแตะพื้น
-const GAIT = {
-  walk: { hip: [27, 22, 10, -3, -12, -4, 17, 29], knee: [4, 17, 12, 5, 11, 40, 60, 24], foot: [2, -6, 4, 9, 6, -20, -4, 3] },
-  run: { hip: [36, 26, 6, -14, -20, 6, 46, 52], knee: [20, 42, 32, 18, 34, 88, 112, 62], foot: [4, 14, 10, -14, -32, -20, 0, 6] },
-};
-function cyc(a: number[], t: number) { const n = a.length, x = ((t % 1) + 1) % 1 * n, i = Math.floor(x), f = x - i, p = (k: number) => a[(i + k + n) % n]; return p(0) + .5 * f * (p(1) - p(-1) + f * (2 * p(-1) - 5 * p(0) + 4 * p(1) - p(2) + f * (3 * (p(0) - p(1)) + p(2) - p(-1)))); }
 const DOWN = new THREE.Vector3(0, -1, 0), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), V = new THREE.Vector3(), M4 = new THREE.Matrix4();
 
 type V3 = [number, number, number];
@@ -57,7 +53,7 @@ export class Character {
   private curl: Record<string, THREE.Vector3> = {}; private morphs: THREE.SkinnedMesh[] = []; private fw: Record<string, number> = {}; private t = Math.random() * 20; private ph = Math.random(); private blinkAt = 2; private hop = 0; private feet: THREE.Object3D[] = []; private ry = 0; private fixY: number | null = null;
   mats: Record<string, THREE.MeshStandardMaterial> = {}; parts: Record<string, THREE.SkinnedMesh> = {};
   private sway = { value: new THREE.Vector3() }; private sv = new THREE.Vector3(); private hp = new THREE.Vector3(); private hq = new THREE.Quaternion(); private first = true;
-  private restY: number[] = []; private jawParts: THREE.Object3D[] = []; radio = new THREE.Group(); private hipY = 1; k = 1; skirt = false; speed = 0; pace = 0; look = 0; talking = false; scene!: THREE.Object3D;
+  private restY: number[] = []; private jawParts: THREE.Object3D[] = []; radio = new THREE.Group(); private hipY = 1; k = 1; skirt = false; speed = 0; pace = 0; look = 0; talking = false; /** ระดับเสียงพากย์จริง 0–1 (-1 = ไม่มีเสียง) */ voice = -1; private vo = 0; scene!: THREE.Object3D;
 
   static file(url: string, onProgress?: (f: number) => void) {
     let c = cache.get(url); if (!c) { const gl = new GLTFLoader(); gl.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'img-textures' }; }); // โหลดพื้นผิวผ่าน <img> เพราะ CSP ของบางเว็บบล็อก fetch(blob:)
@@ -124,16 +120,48 @@ export class Character {
     const s = k === 'l' ? 1 : -1, A = this.align[`thigh_${k}`], B = this.align[`calf_${k}`]; const U = new THREE.Quaternion().setFromEuler(new THREE.Euler(-hip * D, yaw * s * D, out * s * D, 'YZX'));
     this.tgt[`thigh_${k}`].copy(U).multiply(A); this.tgt[`calf_${k}`].copy(A).invert().multiply(Q.setFromAxisAngle(V.set(1, 0, 0), knee * D)).multiply(B); const F = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -foot * D); this.tgt[`foot_${k}`].copy(B).invert().multiply(F);
   }
+  /* ---- ท่าจาก mocap ---- */
+  private mq = new Float32Array(DIM); private sq: Record<string, THREE.Quaternion> = Object.fromEntries(SEG.map(k => [k, new THREE.Quaternion()])); private sway2 = new THREE.Vector2(); private phL = 0;
+  /** นิสัยการเคลื่อนไหวเฉพาะตัว: ท่าวิ่ง ท่าเดิน ท่าพูด และความกว้างของการก้าว */
+  gait = { run: 'run', walk: 'walk', talk: 'talkA', idle: 'idle', amp: 1 }; cuffed = false;
+  private begin() { this.mq.fill(0); }
+  /** แปลงท่อนกระดูกในแกนโลกให้เป็นมุมของโครงกระดูกเรา; amp ขยาย/ลดช่วงก้าว, arms=false ใช้เฉพาะลำตัวกับขา */
+  private apply(amp = 1, arms = true, torso = 1, palm = 20) {
+    const m = this.mq, S = this.sq, T = this.tgt; SEG.forEach((k, i) => S[k].set(m[i * 4], m[i * 4 + 1], m[i * 4 + 2], m[i * 4 + 3]).normalize());
+    const I = new THREE.Quaternion(), inv = (q: THREE.Quaternion) => q.clone().invert(); if (torso < 1) for (const k of ['P', 'S1', 'S2', 'S3', 'N', 'H']) S[k].slerp(I, 1 - torso);
+    T.pelvis.copy(S.P); T.spine_01.copy(inv(S.P)).multiply(S.S1); T.spine_02.copy(inv(S.S1)).multiply(S.S2); T.spine_03.copy(inv(S.S2)).multiply(S.S3); T.neck_01.copy(inv(S.S3)).multiply(S.N);
+    T.head.copy(inv(S.N)).multiply(new THREE.Quaternion().setFromEuler(E.set(0, this.look * D, 0))).multiply(S.H.slerp(I, .55)); const iP = inv(S.P);
+    for (const k of ['l', 'r'] as const) {
+      const K = k === 'l' ? 'L' : 'R', s = k === 'l' ? 1 : -1, A = this.align[`thigh_${k}`], B = this.align[`calf_${k}`], U = S[K + 'T'], C = S[K + 'C'], F = S[K + 'F'], rel = inv(U).multiply(C), foot = inv(C).multiply(F);
+      if (amp !== 1) { const q = U.w < 0 ? new THREE.Quaternion(-U.x, -U.y, -U.z, -U.w) : U.clone(), h = Math.acos(Math.min(1, q.w)), sn = Math.sin(h); if (sn > 1e-4) { const f = Math.sin(h * amp) / sn; U.set(q.x * f, q.y * f, q.z * f, Math.cos(h * amp)); } C.copy(U).multiply(rel); F.copy(C).multiply(foot); }
+      if (this.skirt) { const e = E.setFromQuaternion(U, 'YXZ'); U.setFromEuler(new THREE.Euler(e.x, e.y * .5, e.z * .35, 'YXZ')); C.copy(U).multiply(rel); F.copy(C).multiply(foot); }
+      const WA = U.clone().multiply(A), WB = C.clone().multiply(B); T[`thigh_${k}`].copy(iP).multiply(WA); T[`calf_${k}`].copy(inv(WA)).multiply(WB); T[`foot_${k}`].copy(inv(WB)).multiply(F);
+      if (T[`ball_${k}`]) T[`ball_${k}`].setFromAxisAngle(V.set(1, 0, 0), -Math.max(-.1, Math.min(.75, m[SEG.length * 4 + (k === 'l' ? 1 : 2)])));
+      if (!arms) continue; const u = DOWN.clone().applyQuaternion(S[K + 'U']), h = AX.clone().applyQuaternion(S[K + 'U']), l = DOWN.clone().applyQuaternion(S[K + 'A']);
+      const p = new THREE.Vector3(-s, 0, 0).applyQuaternion(S.S3); p.addScaledVector(l, -p.dot(l)).normalize().applyAxisAngle(l, -palm * s * D); const f = l.clone().multiplyScalar(Math.cos(.14)).addScaledVector(p, Math.sin(.14)); this.place(k, this.chain(k), u, l, h, p.addScaledVector(l, -Math.sin(.14)).normalize(), f);
+    }
+    const o = SEG.length * 4; this.hop = m[o] * this.hipY; this.sway2.set(m[o + 3] * this.hipY, m[o + 4] * this.hipY);
+  }
+  private chain(k: 'l' | 'r') { const q = new THREE.Quaternion(), c: string[] = []; for (let o: THREE.Object3D | null = this.bones[`upperarm_${k}`].parent; o && this.tgt[o.name]; o = o.parent) c.unshift(o.name); for (const n of c) q.multiply(this.tgt[n]); return q; }
+  private still(k: string, arms = true, torso = 1) { this.begin(); const c = clip(k); sample(k, this.t / c.d, 1, this.mq); this.apply(1, arms, torso); }
+  /** เดิน–วิ่งเหยาะ–วิ่งเต็มที่ ผสมกันตามความเร็วจริง ก้าวยาวขึ้นและถี่ขึ้นเหมือนคน เท้าจึงไม่ลื่น */
+  private move(dt: number, v: number) {
+    const leg = this.hipY * .97, u = v / leg, W = clip(this.gait.walk), J = clip('jog'), R = clip(this.gait.run), vw = W.L / W.d, vj = J.L / J.d, vr = R.L / R.d; this.speed = v; this.begin(); let L: number, amp: number;
+    if (u < vw) { const a = Math.pow(Math.max(.15, u / vw), .5); L = W.L * a; amp = a; sample(this.gait.walk, this.ph, 1, this.mq); }
+    else if (u < vj) { const f0 = (u - vw) / (vj - vw), f = Math.max(0, Math.min(1, (f0 - .3) / .3)), g = f * f * (3 - 2 * f); L = W.L * (1 - g) + J.L * g; amp = Math.pow(u / (vw * (1 - g) + vj * g), .45); L *= amp; sample(this.gait.walk, this.ph, 1 - g, this.mq); if (g > 0) sample('jog', this.ph, g, this.mq); }
+    else { const f = Math.min(1, (u - vj) / Math.max(.1, vr - vj)); L = J.L * (1 - f) + R.L * f; amp = Math.max(1, Math.pow(u / (vj * (1 - f) + vr * f), .5)); L *= amp; sample('jog', this.ph, 1 - f, this.mq); sample(this.gait.run, this.ph, f, this.mq); }
+    amp = Math.min(1.18, amp * this.gait.amp) * (this.skirt ? .86 : 1); this.ph += dt * u / L / (this.skirt ? .9 : 1); this.apply(amp); return u > (vw + vj) / 2;
+  }
   private pose(dt: number) {
-    const t = this.t, e = t - this.since, br = Math.sin(t * 1.7), sw = Math.sin(t * .6), sk = this.skirt; for (const n in this.tgt) this.tgt[n].identity(); this.hop = 0; this.speed = 0; this.fixY = null; let fl = .3, fr = .3;
+    const t = this.t, e = t - this.since, br = Math.sin(t * 1.7), sw = Math.sin(t * .6), sk = this.skirt; for (const n in this.tgt) this.tgt[n].identity(); this.hop = 0; this.speed = 0; this.fixY = null; this.sway2.set(0, 0); let fl = .3, fr = .3;
     this.set('spine_02', br * .5); this.set('spine_03', -1 + br * 1.1); this.set('clavicle_l', 0, 0, br * .8); this.set('clavicle_r', 0, 0, -br * .8); const gaze = (a = 1) => this.look + (Math.sin(t * .45) * 9 + Math.sin(t * .17) * 8) * a; this.set('head', 0, gaze(), 0);
-    const stand = (w = 5) => { if (sk) w *= .35; this.leg('l', 2 + sw * .6, w, 9, 3, 1); this.leg('r', -1 - sw * .6, w, 11, 3, -1); this.set('pelvis', 0, 0, sw * .8); }, hang = (k: 'l' | 'r') => this.arm(k, -1 + br, sk ? 10 : 12, -6, 14, 26, 10);
+    const stand = (_w = 5) => this.still(this.gait.idle, false, .8), stiff = (w = 5) => { if (sk) w *= .35; this.leg('l', 2 + sw * .6, w, 9, 3, 1); this.leg('r', -1 - sw * .6, w, 11, 3, -1); this.set('pelvis', 0, 0, sw * .8); }, hang = (k: 'l' | 'r') => this.arm(k, -1 + br, sk ? 10 : 12, -6, 14, 26, 10);
     switch (this.mo) {
       case 'idle': stand(); hang('l'); hang('r'); break;
       case 'arms': stand(9); this.set('clavicle_l', 0, -7, 2); this.set('clavicle_r', 0, 7, -2); this.reach('l', [-.06, 1.215, .185], [.8, -.75, -.1], [.1, -.15, -1], [-1, .2, -.6]); this.reach('r', [.085, 1.262, .25], [-.8, -.75, -.1], [-.35, -.1, -1], [1, .25, -.75]); this.set('spine_03', -3 + br); this.set('head', -2, gaze(.8)); fl = .2; fr = .3; break;
-      case 'salute': stand(1); this.leg('l', 0, -1, 10, 0, 0); this.leg('r', 0, -1, 10, 0, 0); this.arm('l', 0, 5, -4, 5, 5, 2); this.reach('r', [-.235, 1.69, .11], [-1, -.5, .05], [.3, -.85, .35], [.88, .36, .1]); this.set('spine_03', -3); this.set('head', -1); fl = .25; fr = .02; break;
+      case 'salute': stiff(1); this.leg('l', 0, -1, 10, 0, 0); this.leg('r', 0, -1, 10, 0, 0); this.arm('l', 0, 5, -4, 5, 5, 2); this.reach('r', [-.235, 1.69, .11], [-1, -.5, .05], [.3, -.85, .35], [.88, .36, .1]); this.set('spine_03', -3); this.set('head', -1); fl = .25; fr = .02; break;
       case 'radio': if (sk) { stand(); hang('l'); this.reach('r', [-.13, 1.42, .2], [-.8, -.8, .1], [.75, .1, .5], [.3, .8, .4]); this.set('head', 4, -8 + Math.sin(t * .8) * 8); fr = .85; break; } if (sk) { this.leg('l', 92, 0, 3, 124, 14); this.leg('r', 80, 0, 3, 136, -30); } else { this.leg('l', 92, 8, 6, 96, 4); this.leg('r', 4, 4, 0, 98, -42); } this.set('spine_01', 8); this.set('spine_02', 6); this.reach('l', [.14, .66, .36], [.9, .2, -.4], [0, -1, .15], [-.1, -.35, .9]); this.reach('r', [-.15, 1.0, .2], [-.7, -.7, .1], [.75, .1, .5], [.35, .75, .5]); this.set('head', 4, Math.sin(t * .8) * 16); fr = .85; fl = .3; break;
-      case 'talk': stand(); hang('l'); this.reach('r', [-.22 + Math.sin(t * 2.1) * .03, 1.14 + Math.sin(t * 2.7) * .04, .34], [-.6, -.9, -.1], [.25, .75, -.4], [.25, .45, .85]); fr = .22; this.set('head', Math.sin(t * 2.3) * 2, gaze(.6)); break;
+      case 'talk': this.still(this.gait.talk); fl = fr = .24; break;
       case 'think': stand(); this.set('clavicle_l', 0, -5, 0); this.reach('l', [-.06, 1.17, .22], [.8, -.7, .1], [-.2, .9, -.4], [-1, .1, .1]); this.reach('r', [-.035, 1.465, .2], [-.5, -1, .25], [.3, .1, -.9], [.18, .95, -.05]); fr = .75; fl = .45; this.set('head', 7, -6 + sw * 5); break;
       case 'phone': stand(); hang('l'); this.reach('r', [-.1, 1.24, .32], [-.6, -1, 0], [.1, .55, -.8], [.3, .8, .35]); fr = .5; this.set('head', 20, -8); break;
       case 'whistle': stand(); hang('l'); this.reach('r', [-.07, 1.5, .18], [-.9, -.5, .2], [.6, 0, -.7], [.5, .7, .2]); fr = .7; this.set('head', -3); break;
@@ -147,20 +175,17 @@ export class Character {
       case 'inspect': if (sk) { this.leg('l', 98, 0, 3, 128, 16); this.leg('r', 86, 0, 3, 140, -28); } else { this.leg('l', 96, 10, 8, 118, 10); this.leg('r', 40, 4, 0, 132, -50); } this.set('pelvis', 12); this.set('spine_01', 14); this.set('spine_02', 12); this.reach('l', [.16, .62, .3], [.9, .1, -.3], [0, -1, 0], [-.2, -.4, .9]); this.reach('r', [-.05 + Math.sin(t * 2) * .05, .32, .5], [-.8, .2, -.2], [0, -.9, -.2], [.1, -.5, .8]); fr = .3; this.set('head', 22); break;
       case 'ride': { const s = this.rideScale; this.fixY = .87 * s; this.leg('l', 74, 12, 4, 82, 4); this.leg('r', 74, 12, 4, 82, 4); this.set('pelvis', 16); this.set('spine_01', 8); this.set('spine_02', 6); this.reach('l', [.34 * s, 1.05 * s, .47 * s], [.7, -.2, -.5], [0, -.75, -.5], [.1, -.35, .9], true); this.reach('r', [-.34 * s, 1.05 * s, .47 * s], [-.7, -.2, -.5], [0, -.75, -.5], [-.1, -.35, .9], true); fl = fr = .8; this.set('neck_01', -8); this.set('head', -12, this.look); break; }
       case 'lunge': { const q = Math.min(1, e / .42), k = Math.sin(q * Math.PI); this.leg('l', 30 + k * 30, 4, 0, 30 + k * 25, 0); this.leg('r', 6 - k * 26, 4, 0, 24, -18 * k); this.set('pelvis', 10 + k * 14); this.set('spine_02', 6 + k * 8); this.set('head', -12 - k * 14); this.arm('l', 30 + k * 55, 12, 0, 64 - k * 44, 45, -10); this.arm('r', 24 + k * 64, 12, 0, 70 - k * 50, 45, -10); fl = fr = .35 - k * .25; break; }
-      case 'sneak': { const p = this.pace || 1.3; this.ph += dt * p / 1.25; const a = this.ph, c = Math.cos(a * Math.PI * 2); this.speed = p; const go = p > .15 ? 1 : 0; this.leg('l', 48 + c * 20 * go, 4, 4, 62 - c * 14 * go, 8); this.leg('r', 48 - c * 20 * go, 4, 4, 62 + c * 14 * go, 8); this.set('pelvis', 22, c * 4); this.set('spine_01', 10); this.set('spine_02', 6); this.set('neck_01', -16); this.set('head', -14, gaze(.5)); this.arm('l', 24 - c * 10, 16, 0, 62, 30); this.arm('r', 24 + c * 10, 16, 0, 62, 30); break; }
-      case 'walk': case 'run': {
-        const r = this.mo === 'run', G = GAIT[r ? 'run' : 'walk'], v = this.pace || (r ? 4.6 : 1.45), lim = sk ? (r ? .72 : .8) : 1; this.ph += dt * v / (r ? 3.1 : 1.55) / lim ** .7; this.speed = v; const a = this.ph, b = this.ph + .5, s = Math.cos(a * Math.PI * 2);
-        this.leg('l', cyc(G.hip, a) * lim, r ? 1 : 1.5, 3, cyc(G.knee, a), cyc(G.foot, a)); this.leg('r', cyc(G.hip, b) * lim, r ? 1 : 1.5, 3, cyc(G.knee, b), cyc(G.foot, b));
-        const A = r ? 38 : 21; this.arm('l', -s * A + (r ? 2 : 2), r ? 13 : 9, r ? 14 : -4, r ? 86 - s * 12 : 18 - s * 9, r ? 0 : 22, r ? 2 : 8); this.arm('r', s * A + (r ? 2 : 2), r ? 13 : 9, r ? 14 : -4, r ? 86 + s * 12 : 18 + s * 9, r ? 0 : 22, r ? 2 : 8);
-        this.set('pelvis', r ? 7 : 1.5, s * (r ? 8 : 5), Math.sin(a * Math.PI * 2) * (r ? 3 : 2.4)); this.set('spine_01', r ? 4 : 0, -s * (r ? 6 : 3)); this.set('spine_03', r ? 4 : 0, -s * (r ? 9 : 5)); this.set('neck_01', r ? -6 : 0, s * 3); this.set('head', r ? -7 : 0, s * (r ? 4 : 1) + this.look); fl = fr = r ? .62 : .34; this.hop = r ? Math.max(0, Math.sin((a * 2 - .32) * Math.PI * 2)) * .055 : 0;
+      case 'sneak': { const v = this.pace, L = clip('sneak'), u = v / this.hipY, a = Math.max(.3, Math.min(1.25, Math.pow(u / (L.L / L.d), .5))); this.speed = v; if (v > .15) this.ph += dt * u / (L.L * a); this.begin(); sample('sneak', this.ph, 1, this.mq); this.apply(v > .15 ? a : .75); fl = fr = .4; break; }
+      case 'walk': case 'run': { const r = this.move(dt, this.pace || (this.mo === 'run' ? 4.6 : 1.45)); fl = fr = r ? .6 : .32;
       }
     }
+    if (this.cuffed && this.mo !== 'squat') { this.reach('l', [.05, .97, -.2], [.9, 0, -.6], [0, .1, -1], [-.75, -.65, 0]); this.reach('r', [-.05, .95, -.2], [-.9, 0, -.6], [0, .1, -1], [.75, -.65, 0]); fl = fr = .45; }
     const fm: Record<string, number> = { index: .78, middle: .92, ring: 1.06, pinky: 1.16 }; // นิ้วก้อยงอมากกว่านิ้วชี้ตามธรรมชาติ
     for (const n in this.curl) { const g = n.endsWith('_l') ? fl : fr, i = +n[n.length - 3], f = n.slice(0, -5), th = f === 'thumb'; this.tgt[n].setFromAxisAngle(this.curl[n], (th ? (i === 1 ? 14 : 30) * Math.min(g, 1) : (i === 1 ? 62 : i === 2 ? 88 : 55) * g * fm[f]) * D); }
   }
   rideScale = 1;
   update(dt: number) {
-    this.t += dt; this.pose(dt); const k = 1 - Math.exp(-dt * (this.mo === 'run' || this.mo === 'walk' || this.mo === 'lunge' ? 18 : 10));
+    this.t += dt; this.pose(dt); const e = Math.min(1, (this.t - this.since) / .35), k = 1 - Math.exp(-dt * (9 + e * e * (this.mo === 'run' || this.mo === 'walk' || this.mo === 'sneak' ? 70 : 8)));
     for (const n in this.bones) { if (n === 'jaw' || n.startsWith('eye')) continue; this.cur[n].slerp(this.tgt[n], k); this.bones[n].quaternion.copy(this.cur[n]); }
     // สีหน้า + กะพริบตา
     if (this.morphs.length) {
@@ -168,11 +193,11 @@ export class Character {
       for (const n of ['squint', 'wide', 'angry', 'smile', 'jaw']) this.fw[n] = (this.fw[n] || 0) + ((F[n] || 0) - (this.fw[n] || 0)) * k;
       for (const m of this.morphs) { const d = m.morphTargetDictionary!; for (const n in d) m.morphTargetInfluences![d[n]] = n === 'blink' ? bl : this.fw[n] || 0; }
     }
-    const say = this.talking || this.face === 'command' ? Math.max(0, Math.sin(this.t * 11) * .6 + Math.sin(this.t * 7.3) * .4) * 3.2 * D : 0; this.bones.jaw.rotation.x = (this.fw.jaw || 0) * 17 * D + say; for (const p of this.jawParts) p.visible = this.bones.jaw.rotation.x > .015; this.bones.eye_l.rotation.y = this.bones.eye_r.rotation.y = Math.sin(this.t * .9) * 4 * D;
+    this.vo += ((this.voice > 0 ? this.voice : 0) - this.vo) * (1 - Math.exp(-dt * 22)); const say = this.voice >= 0 || this.vo > .02 ? this.vo * 8 * D : this.talking || this.face === 'command' ? Math.max(0, Math.sin(this.t * 11) * .6 + Math.sin(this.t * 7.3) * .4) * 3.2 * D : 0; this.bones.jaw.rotation.x = (this.fw.jaw || 0) * 17 * D + say; for (const p of this.jawParts) p.visible = this.bones.jaw.rotation.x > .015; this.bones.eye_l.rotation.y = this.bones.eye_r.rotation.y = Math.sin(this.t * .9) * 4 * D;
     // เท้าต้องแตะพื้นเสมอ (หรือนั่งตามระดับที่กำหนด)
     const b = this.bones.Root; let want: number;
     if (this.fixY != null) want = this.fixY - this.hipY; else { b.position.y = 0; b.updateMatrixWorld(true); this.root.updateWorldMatrix(true, false); const inv = M4.copy(this.root.matrixWorld).invert(); let low = 9; this.feet.forEach((f, i) => { low = Math.min(low, V.setFromMatrixPosition(f.matrixWorld).applyMatrix4(inv).y - this.restY[i]); }); want = -low + this.hop; if (this.mo === 'radio' || this.mo === 'inspect') want = Math.max(want, this.kneeLift()); }
-    this.ry = want; b.position.y = want; b.updateMatrixWorld(true);
+    this.ry = want; b.position.y = want; const ks = 1 - Math.exp(-dt * 12); b.position.x += (this.sway2.x - b.position.x) * ks; b.position.z += (this.sway2.y - b.position.z) * ks; b.updateMatrixWorld(true);
     if (this.parts.lock && dt > 0) { // สปริงแรงเฉื่อยของผมจากการเคลื่อนที่ของหัว
       const h = this.bones.head, p = V.set(0, .12, .05).applyMatrix4(h.matrixWorld), d = this.first ? new THREE.Vector3() : p.clone().sub(this.hp).divideScalar(dt); this.hp.copy(p); this.first = false; if (d.lengthSq() > 900) d.set(0, 0, 0);
       this.scene.getWorldQuaternion(this.hq).invert(); d.applyQuaternion(this.hq).multiplyScalar(-.0085).clampLength(0, .05); const s = this.sway.value, st = Math.min(dt, .033); this.sv.addScaledVector(d.sub(s), 130 * st).multiplyScalar(Math.exp(-7 * st)); s.addScaledVector(this.sv, st);

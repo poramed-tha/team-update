@@ -1,0 +1,16 @@
+// รวมบทพูดทุกบรรทัดของทุกตัวละคร → JSON [{v: เสียง, t: ข้อความ, e: อารมณ์}]
+import * as D from '../../src/dialog';
+import { missionsOf } from '../../js/data.js';
+const MIS: any[] = []; for (let r = 0; r < 14; r++) MIS.push(...missionsOf(r));
+const out: Record<string, { v: string; t: string; e: string }> = {}, add = (v: string, t?: string, e = 'calm') => { if (t) out[v + '|' + t] = { v, t, e }; };
+const racer = (p: any) => { add(p.n, p.horn, 'shout'); add(p.n, p.near, 'loud'); add(p.n, D.COMMON.stop, 'plead'); };
+const person = (p: any) => { add(p.n, p.alarm, 'shout'); add(p.n, p.run, 'run'); add(p.n, p.tired, 'tired'); add(p.n, p.caught, 'plead'); p.say.forEach((t: string) => add(p.n, t)); add(p.n, D.COMMON.bad, 'angry'); add(p.n, D.COMMON.bribe, 'quiet'); if (p.type === 'tough') add(p.n, D.COMMON.slip, 'shout'); if (p.type === 'hide') add(p.n, D.COMMON.found, 'loud'); };
+D.GAMBLERS.forEach(person); D.LOOKOUTS.forEach(p => { person(p); D.COMMON.look.forEach(t => add(p.n, t, 'loud')); }); D.RACERS.forEach(p => { person(p); racer(p); });
+for (const b of Object.values(D.BOSS) as any[]) { person(b.p); racer(b.p); add('ton', b.end); add('praew', b.end); }
+for (const [id, b] of Object.entries(D.BRIEF) as [string, string[]][]) { const z = (D.NPC as any[])[ZONE(id)]; add(z.n, b[0], 'urgent'); add('ton', b[1]); add('praew', b[2]); add(z.n, b[3]); }
+function ZONE(id: string) { return MIS.find(m => m.id === id)!.zone; }
+for (const m of D.MATES as any[]) { add(m.n, m.ok); add(m.n, m.go, 'run'); add(m.n, m.idle, 'quiet'); add(m.n, D.COMMON.pickup); }
+for (const c of D.CROWD as any[]) for (const [n, t] of c) add(n, t);
+for (const w of ['ton', 'praew'] as const) { Object.values(D.ASK[w]).forEach(t => add(w, t as string, t === D.ASK[w].push ? 'angry' : 'calm')); const s: any = D.SHOUT[w]; for (const k in s) add(w, s[k], k === 'tired' ? 'tired' : k === 'miss' || k === 'crash' ? 'loud' : 'shout'); add(w, D.THANKS[w]); }
+for (const t of Object.values(D.RADIO)) add('ศูนย์วิทยุ', t, 'urgent');
+console.log(JSON.stringify(Object.values(out)));

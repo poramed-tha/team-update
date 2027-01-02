@@ -101,8 +101,8 @@ export async function buildMaterials(aniso, q = 1) {
   const cluster = photo('leaf.webp'); cluster.wrapS = cluster.wrapT = THREE.ClampToEdgeWrapping; const tuft = photo('tuft.webp'); tuft.wrapS = tuft.wrapT = THREE.ClampToEdgeWrapping;
   const frond = leafTex((q, w, R) => { q.strokeStyle = '#8b9a4a'; q.lineWidth = 5; q.beginPath(); q.moveTo(w / 2, w); q.lineTo(w / 2, 6); q.stroke(); for (let i = 0; i < 46; i++) { const y = w - 14 - i * 5.1, L = w * .46 * Math.sin((i + 5) / 52 * Math.PI); for (const s of [-1, 1]) { const l = 80 + R() * 80; q.strokeStyle = `rgb(${l * .7},${l},${l * .36})`; q.lineWidth = 3.6; q.beginPath(); q.moveTo(w / 2, y); q.quadraticCurveTo(w / 2 + s * L * .6, y - 10, w / 2 + s * L, y + 20); q.stroke(); } } });
   const fan = leafTex((q, w, R) => { for (let i = 0; i < 34; i++) { const a = -Math.PI * 1.12 + i / 33 * Math.PI * 1.24, l = 66 + R() * 60; q.fillStyle = `rgb(${l * .72},${l},${l * .42})`; q.beginPath(); const c = Math.cos(a), s = Math.sin(a), cx = w / 2, cy = w * .6, L = w * .5; q.moveTo(cx, cy); q.lineTo(cx + c * L * .6 - s * 8, cy + s * L * .6 + c * 8); q.lineTo(cx + c * L, cy + s * L); q.lineTo(cx + c * L * .6 + s * 8, cy + s * L * .6 - c * 8); q.fill(); } });
-  const lm = (t, a) => windy(new THREE.MeshStandardMaterial({ map: t, alphaTest: .45, side: THREE.DoubleSide, roughness: .8 }), a, 1);
-  MAT.leaf = lm(cluster, .012); MAT.frond = lm(frond, .016); MAT.fan = lm(fan, .008); MAT.tuft = windy(new THREE.MeshStandardMaterial({ map: tuft, alphaTest: .42, side: THREE.DoubleSide, roughness: .9 }), .09);
+  const lm = (t, a) => windy(new THREE.MeshStandardMaterial({ map: t, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .8 }), a, 1);
+  MAT.leaf = lm(cluster, .012); MAT.frond = lm(frond, .016); MAT.fan = lm(fan, .008); MAT.tuft = windy(new THREE.MeshStandardMaterial({ map: tuft, alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .9 }), .09);
   TEX.sky = photo('sky_dusk.jpg'); TEX.sky.wrapT = THREE.ClampToEdgeWrapping;
 
   const glowC = cv(128), gg = glowC.getContext('2d'), gr = gg.createRadialGradient(64, 64, 0, 64, 64, 64);

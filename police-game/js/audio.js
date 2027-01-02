@@ -10,6 +10,7 @@ export const audio = {
     noiseBuf = C.createBuffer(1, C.sampleRate * 2, C.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     eng = engine(6); rac = engine(-14); { const o = C.createOscillator(), g = C.createGain(), f = C.createBiquadFilter(); o.type = 'square'; f.type = 'lowpass'; f.frequency.value = 1900; g.gain.value = 0; o.connect(f).connect(g).connect(out); o.start(); sir = { o, g, t: 0 }; }
   },
+  ctx() { return C; }, bus() { return out; }, duck(s) { if (!C) return; const t = C.currentTime; mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(.13, t, .06); mus.gain.setTargetAtTime(.34, t + s, .3); },
   mute(m) { muted = m; if (C) out.gain.setTargetAtTime(m ? 0 : .8, C.currentTime, .05); },
   suspend(s) { if (C) s ? C.suspend() : C.resume(); },
   engine(on, sp) { eng?.set(on ? .07 + sp * .002 : 0, 42 + (sp % 9) * 7 + sp * 3.2); },
